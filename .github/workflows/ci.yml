@@ -82,9 +82,10 @@ jobs:
       - name: clippy (wasm32)
         working-directory: wasm
         run: cargo clippy --target wasm32-unknown-unknown -- -D warnings
-      - name: web dependencies (for tsc)
-        working-directory: web
-        run: bun install --frozen-lockfile
+      # tsc type-checks web/wasm.ts against the WebAssembly package in web/pkg, a build
+      # output that is never committed, so build it first (this also installs the web deps).
+      - name: web build (for tsc)
+        run: just build::web
       # Each recipe prints one line per finding, so any output fails the step: the 16-line
       # and complexity limits, file length, files per directory and TypeScript errors.
       - name: Code limits and tsc (the per-PR half of just check)
