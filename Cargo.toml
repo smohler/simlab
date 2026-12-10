@@ -47,10 +47,9 @@ members = [
 version = "0.1.0"
 edition = "2024"
 # The toolchain `mise.toml` pins. Declared so resolver 3 picks dependency versions this
-# toolchain can build: Tauri 2.12+ needs Rust 1.90, so `tauri` is held on the 2.11 line.
-# 1.89, not the 1.85 once pinned here (#69): the code uses let chains (1.88), and 1.88's
-# clippy warns on every un-inlined format argument; 1.89 is the oldest that builds and lints.
-rust-version = "1.89"
+# toolchain can build. 1.94, not the 1.89 before it: sqlx 0.9 needs 1.94, and sqlx 0.8's
+# lock pulled rsa 0.9 (RUSTSEC-2023-0071, Marvin) through its unused MySQL driver.
+rust-version = "1.94"
 license = "MIT"
 repository = "https://github.com/smohler/simlab"
 homepage = "https://github.com/smohler/simlab"

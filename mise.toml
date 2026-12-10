@@ -1,11 +1,11 @@
 # Every tool pinned to an exact version (#69), so a fresh checkout gets the toolchain CI
-# builds, tests and lints with. `rust` is the 1.89 that Cargo.toml's
-# `rust-version` declares, the oldest that builds and lints the workspace (Tauri 2.12+ needs
-# 1.90, so the desktop crate stays on 2.11), with the wasm target `just build::web` compiles to
+# builds, tests and lints with. `rust` is the 1.94 that Cargo.toml's
+# `rust-version` declares, the oldest that builds the workspace's locked dependencies (sqlx
+# 0.9 needs 1.94), with the wasm target `just build::web` compiles to
 # and the clippy and rustfmt the gate and CI run. qlty and wasm-pack are not in mise's
 # registry under their bare names, hence the backend prefixes.
 [tools]
-rust = { version = "1.89", components = "clippy,rustfmt", targets = "wasm32-unknown-unknown" }
+rust = { version = "1.94", components = "clippy,rustfmt", targets = "wasm32-unknown-unknown" }
 just = "1.59.0"
 bun = "1.4.4"
 "github:qltysh/qlty" = "0.630.0"

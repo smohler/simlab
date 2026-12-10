@@ -1,6 +1,6 @@
 # Build, test and lint every pull request and every push to main (#68).
 #
-# The toolchain is mise.toml's (Rust 1.89 with the wasm32 target, just, bun, qlty,
+# The toolchain is mise.toml's (Rust 1.94 with the wasm32 target, just, bun, qlty,
 # wasm-pack), installed by jdx/mise-action, so CI builds with exactly what a contributor's
 # `mise install` gives. The tests are hermetic: the fleet's bridge and fidelity tests drive
 # shell-script stubs (SIMLAB_DOCKER / SIMLAB_AWS), so no docker is needed.

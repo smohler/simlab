@@ -100,13 +100,13 @@ removed or edited `rustfmt.toml` is noticed.
 
 ## Toolchain
 
-`mise install` installs every tool at the exact version `mise.toml` pins: Rust 1.89
+`mise install` installs every tool at the exact version `mise.toml` pins: Rust 1.94
 with the `wasm32-unknown-unknown` target, just, bun, qlty and wasm-pack. Without mise,
-install the same versions by hand (`rustup toolchain install 1.89 --target
+install the same versions by hand (`rustup toolchain install 1.94 --target
 wasm32-unknown-unknown`, then just, bun, qlty and wasm-pack at the versions in
 `mise.toml`). There is deliberately no `rust-toolchain.toml`: rustup would then
-switch every build in the checkout to 1.89 on its own, downloading it and rebuilding
-`target/` from scratch for anyone already building on a newer stable. CI builds on 1.89,
+switch every build in the checkout to 1.94 on its own, downloading it and rebuilding
+`target/` from scratch for anyone already building on a newer stable. CI builds on 1.94,
 so code that needs a newer compiler is caught there.
 
 The desktop app (`just build::app`, `just run::app`, `just update::app`) and the
