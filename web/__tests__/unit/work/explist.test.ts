@@ -1,0 +1,83 @@
+// The week as a list of experiments with counts: it becomes the file `--experiments` runs.
+import { describe, it, expect } from "vitest";
+import { EXAMPLES, addBeside, chained, copyOf, listSummary, nextExample, platesText, readPlates, removeStep, toSubmission } from "../../../lib/work/explist.js";
+import { activeExperimentFile, listInForce, onWorkChange, resetWorkFile, setListFile, setWorkSource } from "../../../lib/work/expfile.js";
+
+const one = () => ({ ...copyOf(EXAMPLES[0]), count: 800, plates: 2 });
+
+describe("a list of experiments", () => {
+  it("is a file of counted chains, every plate together, with its names and its due time", () => {
+    const [e] = JSON.parse(toSubmission([one()])).experiments;
+    expect(e).toEqual({
+      name: "Viability assay", count: 800, samples: 2, due_in: 480, measure_min: 10, measure_type: "Plate reader",
+      steps: [
+        { name: "Dispense", type: "Liquid handler", kind: "liquid", samples: [0, 1], deps: [], duration: 15 },
+        { name: "Incubate", type: "Incubator", kind: "incubate", samples: [0, 1], deps: [0], duration: 60 },
+      ],
+    });
+    expect(JSON.parse(toSubmission([{ ...one(), dueHours: 0 }])).experiments[0]).not.toHaveProperty("due_in");
+  });
+
+  it("reads in one line, and adds each example before repeating one", () => {
+    expect(listSummary([one()])).toBe("Viability assay × 800");
+    expect(listSummary([one(), copyOf(EXAMPLES[1]), copyOf(EXAMPLES[2])])).toBe("Viability assay × 800 and 2 more");
+    expect(nextExample([one()]).name).toBe("Time course");
+    expect(nextExample(EXAMPLES).name).toBe("Viability assay");
+  });
+
+  it("hands out copies, so editing one leaves the example alone", () => {
+    const mine = copyOf(EXAMPLES[0]);
+    mine.stages[0][0].minutes = 999;
+    expect(EXAMPLES[0].stages[0][0].minutes).toBe(15);
+  });
+
+  it("splits a stage over its plates and brings them back together", () => {
+    const e = copyOf(EXAMPLES[1]);
+    expect(chained(e).map((c) => [c.step.name, c.samples, c.deps])).toEqual([
+      ["Dispense", [0, 1], []], ["Incubate 1 h", [0], [0]], ["Incubate 2 h", [1], [0]], ["Stain", [0, 1], [1, 2]],
+    ]);
+  });
+
+  it("deals the plates out when a step is added beside another, and gives them back", () => {
+    const e = copyOf(EXAMPLES[0]);
+    addBeside(e, 1);
+    addBeside(e, 1);
+    expect([e.plates, e.stages[1].map((s) => s.plates)]).toEqual([3, [[0], [1], [2]]]);
+    removeStep(e, 1, 0);
+    expect(e.stages[1]).toHaveLength(2);
+    removeStep(e, 1, 0);
+    expect(e.stages[1].map((s) => s.plates)).toEqual([null]);
+    removeStep(e, 1, 0);
+    expect(e.stages.map((g) => g[0].name)).toEqual(["Dispense"]);
+  });
+
+  it("never runs two steps on one plate at once, whatever a stage says", () => {
+    const e = copyOf(EXAMPLES[1]);
+    e.stages[1].forEach((s) => (s.plates = null));
+    expect(chained(e).map((c) => c.deps)).toEqual([[], [0], [1], [2]]);
+  });
+
+  it("reads and writes plates as people count them", () => {
+    const s = { ...EXAMPLES[0].stages[0][0], plates: [0, 1, 2, 4] };
+    expect(platesText(s, 6)).toBe("1-3, 5");
+    expect(platesText(s, 1)).toBe("all");
+    expect(["all", "", "1-3, 5", "2", "1-9", "9", "x", "1-6", "1-999999999"].map((t) => readPlates(t, 6))).toEqual([null, null, [0, 1, 2, 4], [1], null, undefined, undefined, null, null]);
+  });
+
+  it("is the week only while it is chosen, and tells listeners once per change", () => {
+    resetWorkFile();
+    let heard = 0;
+    onWorkChange(() => heard++);
+    const file = (text: string) => ({ name: "experiments.json", text, described: { experiments: 1, samples: [1, 1], steps: [1, 1], last_arrival: 0 } }) as never;
+    setListFile(file("a"), "A × 1");
+    expect([activeExperimentFile(), listInForce(), heard]).toEqual([null, "", 0]);
+    setWorkSource("list");
+    expect([activeExperimentFile()?.text, listInForce(), heard]).toEqual(["a", "A × 1", 1]);
+    setListFile(file("a"), "A × 1");
+    expect(heard).toBe(1);
+    setListFile(file("b"), "B × 2");
+    expect([activeExperimentFile()?.text, heard]).toEqual(["b", 2]);
+    setWorkSource("pattern");
+    expect(activeExperimentFile()).toBeNull();
+  });
+});

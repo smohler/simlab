@@ -1,0 +1,75 @@
+/* "Report a bug" (apps/report/): the header button and the dialog it opens. The button is the
+ * shared .btn; its place in a narrow header is narrow.css's. */
+.report {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: var(--space-5);
+  overflow-y: auto;
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink);
+}
+
+.report::backdrop {
+  background: oklch(0.1 0.014 265 / 0.7);
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.report-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.report-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+textarea.report-said {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2);
+  resize: vertical;
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+}
+
+.report-details summary {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.report-preview {
+  max-height: 240px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--color-bg-sunk);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.report-actions > .fill {
+  min-width: 0;
+}

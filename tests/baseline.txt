@@ -1,0 +1,103 @@
+# ARCHIVED BEFORE-PICTURE for the declared-DAG branch (task 0).
+# Copied from /tmp/expdef/09-baseline-scalars.txt, which does not survive a reboot.
+# A re-record argument with no archived before-value is unfalsifiable: cite THIS file.
+# Never edit a value here. It is history, not an expectation.
+#
+# simlab PRE-REFACTOR BASELINE SCALARS
+# branch=urgent/expdef date=2026-08-06 build=cargo build --release
+# format: key=value  (one per line, # = comment)
+# archive with full tables: /tmp/expdef/09-baseline.md
+
+## group size, tests/syncwait.rs:221 scratch_group_sizes
+## fixture: 900 exps, samples 1-8, steps 2-6, dist_balance 0.5, storage_capacity 20, seed 17
+groupsize.mean.greedy.36inst=1.1142
+groupsize.mean.greedy.100inst=1.0393
+groupsize.mean.greedy.900inst=1.0044
+groupsize.mean.fcfs.36inst=2.0134
+groupsize.mean.fcfs.100inst=2.0175
+groupsize.mean.fcfs.900inst=2.0061
+groupsize.mean.shortestqueue.36inst=2.0142
+groupsize.mean.shortestqueue.100inst=2.0179
+groupsize.mean.shortestqueue.900inst=2.0061
+groupsize.mean.roundrobin.36inst=1.0003
+groupsize.mean.roundrobin.100inst=1.0000
+groupsize.mean.roundrobin.900inst=1.0000
+groupsize.mean.benchaware.36inst=1.6410
+groupsize.mean.benchaware.100inst=1.5201
+groupsize.mean.benchaware.900inst=1.1256
+groupsize.max.greedy.36inst=4
+groupsize.max.fcfs.36inst=7
+groupsize.max.fcfs.900inst=8
+groupsize.max.roundrobin.100inst=1
+groupsize.multivisits.greedy.36inst=11089
+groupsize.multivisits.fcfs.36inst=11237
+groupsize.groups.greedy.36inst=9952
+groupsize.groups.fcfs.36inst=5581
+groupsize.default_scheduler=greedy
+groupsize.greedy_is_uniform_random=true
+
+## sibling / sync wait, tests/syncwait.rs (non-ignored, both PASS)
+sync.min_per_dot.samples_max4=59.9
+sync.idle.samples_max4=3310.7
+sync.share_pct.samples_max4=0.3
+sync.min_per_dot.samples_max1=0.16
+sync.min_per_dot.samples_max8=112.56
+sync.share_pct.max_observed=0.6
+
+## busyratchet.rs — BOTH FAIL under --ignored
+busyratchet.fails=true
+busyratchet.failing_count=2
+busyratchet.worst_wait_min=12435
+busyratchet.node_total_busy_min=2370
+busyratchet.overshoot_factor=5.25
+busyratchet.utilization_pct=11.29
+busyratchet.span_over_workfloor.225exps=13.0
+busyratchet.span_over_workfloor.450exps=8.9
+busyratchet.span_over_workfloor.900exps=8.4
+busyratchet.span_over_workfloor.1800exps=8.3
+
+## full suite
+suite.default.passed=1038
+suite.default.failed=0
+suite.default.ignored=39
+suite.default.targets=47
+suite.ignored_run.failing_count=4
+suite.failing.1=busyratchet::a_wait_cannot_exceed_the_nodes_total_busy_time
+suite.failing.2=busyratchet::adding_demand_must_pack_the_span_not_stretch_it
+suite.failing.3=levers::demand_must_move_utilization
+suite.failing.4=rolemix::role_mix_must_move_overall_occupancy
+
+## schedulerclasses / distinctall
+schedulerclasses.passes=true
+schedulerclasses.class_count=13
+schedulerclasses.scheduler_count=30
+schedulerclasses.largest_class_size=12
+schedulerclasses.matches_expected_constant=true
+distinctall.passes=true
+distinctall.distinct_count=30
+distinctall.seeds=42,12345
+
+## default-config metadata degeneracy (6x6, 400 exps, seed 42)
+meta.dag_depth.distinct=1
+meta.dag_depth.values=4
+meta.priority.distinct=1
+meta.priority.values=0
+meta.critical_path.distinct=1
+meta.critical_path.value=107.0
+meta.total_work.distinct=1
+meta.estimated_burst_time.distinct=1
+
+## baseline operating point (36 inst, 900 exps, defaults)
+baseline.exec_efficiency_pct=90.82
+baseline.facility_utilization_pct=15.17
+baseline.avg_idle=7967.4
+baseline.span=52031
+baseline.complexity=16.0
+
+## scheduler lever spreads, tests/schedlevers.rs
+schedlevers.off.eff_spread_pct=17.5
+schedlevers.off.best=roundrobin:93.73
+schedlevers.off.worst=balanced:79.76
+schedlevers.on.eff_spread_pct=21.7
+schedlevers.on.best=roundrobin:93.78
+schedlevers.on.worst=balanced:77.07

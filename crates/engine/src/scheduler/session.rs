@@ -1,0 +1,117 @@
+//! The rebuilt rule interface (rebuild slice 5a, ENGINE_PLAN 2.1): a stateless POLICY
+//! ([`Scheduler`]) that opens one [`Session`] per run, which holds every bit of the rule's
+//! mutable state. One policy can serve every rayon thread, and no state leaks between runs.
+//!
+//! **Decisions take `&self`**, so a rule cannot change its state while deciding (audit P12):
+//! every answer the engine asks for is executed, and the state moves only in the COMMIT hooks,
+//! which report what happened. Preemption happens only between steps: a running step is never
+//! interrupted, and a time slice is one step.
+//!
+//! - `route`: a step is ready; which instrument takes it (an id among `ctx.candidates`).
+//!   Default: earliest start, the neutral routing every discipline-only rule states.
+//! - `pick`: an instrument freed; whom it serves (an index into `ctx.waiting`). Default FIFO.
+//! - `admit`: who enters storage next (an index into `ctx.backlog`). Default FIFO by
+//!   submission. A committed pick that does not fit blocks the gate (`engine::core::gate`).
+//! - `hold`: keep a plate in place for its next step on the same instrument (Q3). Default:
+//!   only when that step is time-sensitive.
+//!
+//! Reached as `scheduler::Scheduler`; `engine::run` drives the event core with it. (The older
+//! trait, `LegacyRule`, and its adapter were deleted in slice 12 once every rule was native.)
+
+use super::compose;
+use super::context::{AdmitCtx, HoldCtx, PickCtx, RouteCtx};
+use super::inputs::{Input, Need};
+use crate::demand::DemandEvent;
+use crate::engine::core::{Entry, ExpId, ExpView, NodeId};
+use crate::graph::Graph;
+use crate::parameters::Parameters;
+use rand::RngCore;
+
+/// What a session is opened with: the run's seed, the facility, its parameters and the week.
+/// A rule reads what it needs from these (the seed, the plans through the views); the engine
+/// hands it nothing else.
+#[derive(Clone, Copy)]
+pub struct Init<'a> {
+    pub seed: u64,
+    pub graph: &'a Graph,
+    pub params: &'a Parameters,
+    pub events: &'a [DemandEvent],
+    /// The simulated minute the session opens at (0 for a run's first policy, the commit instant for a switched-in one).
+    pub now: f64,
+}
+
+/// A service that ended, with its REAL minutes (`end - start`). `performed` is false for a
+/// refused or abandoned service.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Served {
+    pub entry: Entry,
+    pub node: NodeId,
+    pub start: f64,
+    pub end: f64,
+    pub minutes: f64,
+    pub performed: bool,
+}
+
+/// A rule: stateless and shareable.
+pub trait Scheduler: Send + Sync {
+    fn name(&self) -> &'static str;
+
+    /// The external inputs this rule ranks on (E1), as `scheduler::inputs::reads` states them.
+    fn needs(&self) -> &'static [(Input, Need)] {
+        &[]
+    }
+
+    /// The rule's state for one run.
+    fn session(&self, init: &Init) -> Box<dyn Session>;
+}
+
+/// One run of a rule. Decisions (`&self`) are always executed; commits (`&mut self`) report only
+/// what happened. `rng` is the run's SCHED-salted stream (`scheduler::rng`).
+pub trait Session {
+    fn route(&self, ctx: &RouteCtx, _rng: &mut dyn RngCore) -> NodeId {
+        compose::earliest_start(ctx)
+    }
+
+    fn pick(&self, ctx: &PickCtx, _rng: &mut dyn RngCore) -> usize {
+        compose::fifo(ctx)
+    }
+
+    fn admit(&self, ctx: &AdmitCtx, _rng: &mut dyn RngCore) -> usize {
+        compose::fifo_submit(ctx)
+    }
+
+    fn hold(&self, ctx: &HoldCtx) -> bool {
+        ctx.next_time_sensitive
+    }
+
+    /// May the gate admit with `in_system` admitted and unfinished? The policy-switch barrier.
+    fn may_admit(&self, _in_system: usize) -> bool {
+        true
+    }
+
+    /// Arrived (joined the backlog).
+    fn on_join(&mut self, _exp: &ExpView, _now: f64) {}
+
+    fn on_admit(&mut self, _exp: ExpId, _now: f64) {}
+
+    fn on_enqueue(&mut self, _entry: &Entry, _at: NodeId, _exp: &ExpView) {}
+
+    fn on_start(&mut self, _entry: &Entry, _at: NodeId, _now: f64) {}
+
+    fn on_complete(&mut self, _served: &Served) {}
+
+    /// `entry` left `at`'s queue UNSERVED, to be routed elsewhere: its instrument failed at the
+    /// door, or a failure there moved the queue. It was not started, so `on_start` and
+    /// `on_complete` never name it; a rule that counts what is queued (the fair-share rules) drops
+    /// it here. A new `on_enqueue` follows when the new instrument takes it.
+    fn on_withdraw(&mut self, _entry: &Entry, _at: NodeId, _now: f64) {}
+
+    /// Finished: every plate returned or disposed of.
+    fn on_leave(&mut self, _exp: ExpId, _now: f64) {}
+
+    fn next_timer(&self) -> Option<f64> {
+        None
+    }
+
+    fn on_timer(&mut self, _now: f64) {}
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>simlab · reference</title>
+    <meta name="description" content="The simlab reference: every setting, metric and scheduling rule of the lab simulator, and how a run is computed." />
+    <link href="./dist/styles.css" rel="stylesheet" />
+  </head>
+  <body class="has-nav book-page">
+    <a href="#book-body" class="skip-link">Skip to the reference</a>
+
+    <nav role="navigation" class="nav fixed top-0 left-0 right-0 z-40 h-16">
+      <div class="max-w-full mx-auto px-6 h-full">
+        <div class="flex items-center justify-between h-full gap-6">
+          <div class="flex items-center gap-4">
+            <div class="logo">simlab</div>
+            <div class="hidden lg:flex items-center text-xs border-l nav-subtitle">
+              <span class="nav-subtitle-text">Reference</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 ml-auto">
+            <a href="./index.html" class="tab">Back to simlab</a>
+            <a href="./docs.html" class="tab active">Reference</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Table of contents and chapters are both generated from lib/docs by
+         apps/book — never hand-written here. Anchors are `doc-<id>`, the same
+         ones the sim's tooltips and the parameter drawer link to. -->
+    <div class="book">
+      <aside class="book-toc" aria-label="Contents">
+        <h2 class="section-header first:mt-0">Contents</h2>
+        <nav id="book-toc"></nav>
+      </aside>
+      <main id="book-body" class="book-main"></main>
+    </div>
+
+    <script type="module" src="docs.js"></script>
+  </body>
+</html>

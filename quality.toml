@@ -1,0 +1,23 @@
+# Quality checking thresholds for simlab
+# Used by .just/perl/ scripts and quality checking tools
+
+[thresholds]
+crap_threshold = 30
+cognitive_complexity = 15       # Rust
+cyclomatic_complexity = 30      # JS/TS
+function_length = 16            # Rust
+file_length_target = 250
+file_length_grace = 313         # 25% grace period
+lcom_threshold = 2
+max_files_per_directory = 16    # Max source files per folder
+
+[grace_periods]
+# Function length: 17-20 = warning, 21+ = error
+function_length_warn_start = 17
+function_length_warn_end = 20
+function_length_error = 21
+
+# File length: 251-313 = warning, 314+ = error
+file_length_warn_start = 251
+file_length_warn_end = 313
+file_length_error = 314

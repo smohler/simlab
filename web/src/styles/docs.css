@@ -1,0 +1,152 @@
+/* The parameter-reference drawer (apps/docs) and the affordance that opens it.
+ * Loads after tracker.css — the drawer sits over the tracker — and before
+ * inputs.css, so the panel-variant input rules still land last.
+ *
+ * The drawer is prose, not a control surface: it is the one place in this UI
+ * allowed body leading and sentence case, because it is the only place with
+ * sentences.
+ */
+
+.docs-panel {
+  position: fixed;
+  top: var(--nav-h);
+  right: 0;
+  bottom: 0;
+  width: min(460px, 100vw);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-panel);
+  border-left: 1px solid var(--color-rule-strong);
+  box-shadow: -12px 0 32px oklch(0 0 0 / 0.35);
+}
+
+.docs-panel[hidden] {
+  display: none;
+}
+
+.docs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.docs-close {
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: var(--text-lg);
+  line-height: 1;
+  padding: var(--space-1) var(--space-2);
+}
+
+.docs-close:hover {
+  color: var(--color-ink);
+}
+
+.docs-body {
+  overflow-y: auto;
+  padding: var(--space-4);
+  scroll-behavior: smooth;
+}
+
+.doc-intro {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--color-subtle);
+}
+
+.doc-group-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: var(--space-1);
+}
+
+.doc-group {
+  margin-bottom: var(--space-6);
+}
+
+/* scroll-margin so an anchored entry lands below the sticky header rather than
+   under it when a tooltip link scrolls it into view. */
+.doc-entry {
+  margin-bottom: var(--space-5);
+  scroll-margin-top: var(--space-3);
+  border-left: 2px solid transparent;
+  padding-left: var(--space-3);
+  transition: border-color 0.3s var(--ease);
+}
+
+.doc-entry-target {
+  border-left-color: var(--color-accent);
+}
+
+.doc-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+}
+
+.doc-meta {
+  margin: 2px 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-subtle);
+}
+
+.doc-body {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.doc-see {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-2xs);
+  color: var(--color-subtle);
+}
+
+.doc-see-link,
+.doc-link {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.doc-see-link:hover,
+.doc-link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+.doc-book-link {
+  margin-left: auto;
+  margin-right: var(--space-2);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+/* A param label that has a reference entry: hovering shows the one-line tip,
+   clicking opens the drawer at that entry. Dotted underline is the only hint
+   the cells have room for. */
+.cell-label[data-doc],
+.dist-field-label[data-doc] {
+  cursor: help;
+  text-decoration: underline dotted var(--color-rule-strong);
+  text-underline-offset: 3px;
+}
+
+.cell-label[data-doc]:hover,
+.dist-field-label[data-doc]:hover {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}

@@ -1,0 +1,4 @@
+# Blank issues stay enabled: the page's "Report a bug" button opens /issues/new with the
+# title and body already written (web/lib/bugreport/issue.ts), and that link has to reach
+# the plain issue form rather than a template chooser.
+blank_issues_enabled: true

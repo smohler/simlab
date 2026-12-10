@@ -1,0 +1,45 @@
+/target
+/web/pkg
+/web/render.js
+/web/analysis.js
+/web/docs.js
+/web/scheduler.js
+/web/pibuilder-ui.js
+/web/dist
+/_site
+/web/simlab_wasm_bg.wasm
+node_modules/
+web/node_modules/
+
+# Claude Code agent worktrees
+.claude/worktrees/
+
+# Just command artifacts
+.just/docs/
+
+# Code coverage output
+lcov.info
+crap.info
+*.profraw
+*.profdata
+
+# Static analysis output
+check.info
+ts-errors.txt
+ts-complexity.txt
+rust-complexity.txt
+
+# Mac artifacts
+**/.DS_Store
+
+# Benchmark outputs (`just test::bench`): reports are regenerated in seconds, never tracked
+docs/benchmarks/*.json
+
+# Benchmark reports (`just test::bench`) are generated beside their JSON; the folder's
+# README.md is tracked. Markdown is otherwise tracked like any other file.
+docs/benchmarks/*_report.md
+
+# A maintainer's private notes, never committed
+.private/
+quality-issues.txt
+/crates/desktop/gen

@@ -1,0 +1,162 @@
+/* The shared controls of the app shell: buttons, segmented choices, pickers, number fields
+ * and the speed slider. Split from shell.css at the 250-line limit; the rules are unchanged.
+ *
+ * Loads after inputs.css and editor.css: `input.num` and `select.pick` narrow the generic
+ * input/select base there, at equal specificity, so they must come later.
+ */
+
+/* Buttons. Primary acts, so it is filled; the rest are outlines; a link is prose. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn:hover {
+  border-color: var(--color-subtle);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-compact {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.btn-play {
+  /* Its icon and word apart, and one width for Play, Pause and Replay, so the header holds still. */
+  gap: var(--space-2);
+  justify-content: center;
+  min-width: 7.5em;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg-sunk);
+  font-weight: var(--weight-bold);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-bg-sunk);
+}
+
+.link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.seg-group {
+  display: flex;
+}
+
+.seg {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.seg + .seg {
+  border-left: 0;
+}
+
+.seg.active {
+  background: var(--color-accent-wash);
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+select.pick,
+input.pick {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+}
+
+select.pick-narrow {
+  width: auto;
+  min-width: 200px;
+  min-height: 34px;
+  font-size: var(--text-sm);
+}
+
+input.num {
+  width: 120px;
+  min-height: 34px;
+  text-align: left;
+}
+
+input.num-small {
+  width: 68px;
+}
+
+input.num:disabled,
+select.pick:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The speed slider: a micro-label over a short range and its figure. */
+.control-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.control-slider {
+  width: 96px;
+}
+
+.control-value {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The Lab sheet's hours (apps/render/editor/hours.ts). */
+.sheet-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.sheet-hours .range-pair[hidden] {
+  display: none;
+}

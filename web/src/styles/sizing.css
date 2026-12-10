@@ -1,0 +1,149 @@
+/* Compare's questions of size (apps/analysis/sizeview.ts): the limit, the lab picked, and the
+ * curves and rows measured. */
+
+.size-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+}
+
+.size-limit input.num {
+  width: 80px;
+}
+
+.size-picked {
+  padding: var(--space-3) 0;
+  border-top: 0;
+  min-height: 72px;
+}
+
+/* Its room is kept while no lab is picked, so picking one does not move the rows. */
+.size-picked[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+.size-rows {
+  overflow-x: auto;
+}
+
+.size-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.size-table th,
+.size-table td {
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-ink);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.size-table th {
+  color: var(--color-muted);
+  font-weight: var(--weight-normal);
+}
+
+.size-table td {
+  border-top: 1px solid var(--color-rule);
+}
+
+.size-table th:first-child,
+.size-table td:first-child {
+  padding-left: 0;
+}
+
+.size-charts {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.size-chart {
+  flex: 1 1 460px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-rule);
+}
+
+.size-chart .sweep-chart {
+  cursor: crosshair;
+}
+
+.size-chart .sweep-axis {
+  text-align: center;
+}
+
+.size-chart-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.chart-cursor {
+  stroke: var(--color-muted);
+}
+
+.chart-cursor-dot {
+  fill: var(--color-ink);
+  stroke: var(--color-bg-panel);
+  stroke-width: 2;
+}
+
+/* Time is neither efficiency nor utilization, so it takes neither's colour. */
+.line-avg,
+.line-p90 {
+  stroke: var(--color-ink);
+}
+
+.line-p90 {
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+}
+
+.swatch-avg {
+  background: var(--color-ink);
+}
+
+.swatch-p90 {
+  height: 0;
+  border-top: 2px dotted var(--color-ink);
+}
+
+.size-slider {
+  margin: var(--space-4) 0;
+  width: 100%;
+}
+
+.size-read {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.size-fig {
+  min-width: 96px;
+}
+
+.size-value {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.size-all {
+  margin-top: var(--space-4);
+}
+
+.size-all summary {
+  cursor: pointer;
+}

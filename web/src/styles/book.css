@@ -1,0 +1,98 @@
+/* The served reference book (docs.html, apps/book). Loads after docs.css: the
+ * entry styling (.doc-entry / .doc-label / .doc-meta / .doc-body) is SHARED with
+ * the in-app drawer and lives there, so only the page shell and the contents
+ * column are here. Split out because docs.css reached the 250-line limit; the
+ * move was behaviour-preserving.
+ */
+
+.book-page {
+  padding-top: var(--nav-h);
+  background: var(--color-bg);
+}
+
+.book {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+}
+
+.book-toc {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--space-5));
+  flex: 0 0 240px;
+  max-height: calc(100vh - var(--nav-h) - var(--space-6));
+  overflow-y: auto;
+  border-right: 1px solid var(--color-rule);
+  padding-right: var(--space-4);
+}
+
+.book-main {
+  flex: 1 1 auto;
+  max-width: 72ch;
+  min-width: 0;
+}
+
+.toc-chapter {
+  margin-bottom: var(--space-4);
+}
+
+.toc-chapter-title {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.toc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc-item {
+  margin: 0 0 2px;
+}
+
+.toc-link {
+  font-size: var(--text-2xs);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.toc-link:hover {
+  color: var(--color-accent);
+}
+
+.book-chapter {
+  margin-bottom: var(--space-6);
+  scroll-margin-top: calc(var(--nav-h) + var(--space-3));
+}
+
+.book-chapter-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+}
+
+.book-blurb {
+  margin: var(--space-1) 0 var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--color-subtle);
+}
+
+/* In the book an entry is a landing target for an external link, so it needs
+   clearance under the fixed nav; in the drawer the header is not fixed. */
+.book-main .doc-entry {
+  scroll-margin-top: calc(var(--nav-h) + var(--space-3));
+}
+
+/* The drawer's entries are one paragraph; a book entry runs to several. */
+.doc-body + .doc-body {
+  margin-top: var(--space-3);
+}

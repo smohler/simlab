@@ -1,0 +1,150 @@
+// The Start view: one list (lib/week/start.ts). What the lab runs asks which one; the choice sets
+// the week up (lib/workflows/) and becomes the questions that fit it, with the way back, one level
+// at a time, above them; a question goes where it is answered. Each row shows only its title, its
+// tip appearing under it after a pause on hover or keyboard focus (start.css). Beside it "Your
+// lab", the lab on screen drawn bench by bench.
+//
+// The card follows the lab and the run, not the Start view being looked at. It used to say the
+// run in one line; that was cut (#11), and only a refusal is said there now, so a lab that
+// cannot run says why where it is shown.
+import { labSummary } from "../../../lib/settings/summary.js";
+import { setValues } from "../../../lib/settings/store.js";
+import { labSketch, levelAt, moreText, TOP, type Act, type At, type Destination, type KeyRow } from "../../../lib/week/start.js";
+import type { Choice } from "../../../lib/workflows/choice.js";
+import { showCompare } from "../../analysis/compare.js";
+import { el } from "../editor/dom.js";
+import { openExactLab } from "../editor/labsheet.js";
+import { currentLab, onLabChange } from "../editor/store.js";
+import { onRunApplied } from "../state.js";
+import { classIcon } from "../widgets/classicon.js";
+import { startList } from "../work/listpane.js";
+import { setWorkSource } from "../../../lib/work/expfile.js";
+import { showView } from "./router.js";
+import { closeSheet, openSheet } from "./sheets.js";
+import { declaredLab } from "./speccol.js";
+
+function go(to: Destination): void {
+  if (to.kind === "compare") return showCompare(to.topic);
+  if (to.kind === "work") return openSheet("work");
+  if (to.kind === "rank") return openSheet("rules");
+  if (to.kind === "exact") return openExactLab();
+  closeSheet();
+  showView("lab");
+}
+
+/** A row of the list: its title, and its tip after a pause. */
+function row(title: string, tipSays: string, id: string, act: () => void): HTMLElement {
+  const wrap = el("div", "q-row");
+  const b = el("button", "q");
+  b.type = "button";
+  b.append(el("span", "q-title", title));
+  const tip = el("span", "q-tip", tipSays);
+  tip.id = `q-tip-${id}`;
+  tip.setAttribute("role", "tooltip");
+  b.setAttribute("aria-describedby", tip.id);
+  b.addEventListener("click", act);
+  wrap.append(b, tip);
+  return wrap;
+}
+
+/** The clicks, all in the one list: what the lab runs, which one, then what to know about it. */
+function questions(): HTMLElement {
+  const title = el("h1", "start-title");
+  const crumb = el("button", "link start-back");
+  crumb.type = "button";
+  const list = el("div", "q-list");
+  let up: At | null = null;
+  const show = (at: At, focus = true): void => {
+    const lv = levelAt(at);
+    [title.textContent, crumb.textContent, crumb.hidden, up] = [lv.heading, lv.crumb, !lv.up, lv.up];
+    list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show))));
+    if (focus) list.querySelector("button")?.focus();
+  };
+  crumb.addEventListener("click", () => up && show(up));
+  show(TOP, false);
+  const intro = el("div", "start-intro");
+  intro.append(crumb, title);
+  const col = el("section", "start-questions");
+  col.append(intro, list);
+  return col;
+}
+
+/** A row's click: a question goes where it is answered, a choice sets the week up first. */
+function act(a: Act, show: (at: At) => void): void {
+  if ("go" in a) return go(a.go);
+  if (a.sets) sets(a.sets);
+  show(a.to);
+}
+
+/** The week becomes what was chosen; experiments already written are kept. */
+function sets(c: Choice): void {
+  if (c.setup.kind === "list") return startList(c.setup.list);
+  setValues({ ...c.setup.values });
+  setWorkSource("pattern");
+}
+
+function bench(b: ReturnType<typeof labSketch>["benches"][number]): HTMLElement {
+  const box = el("div", "start-bench");
+  box.append(el("span", "start-bench-name", b.name));
+  for (const line of b.lines) {
+    const dots = el("span", "start-dots");
+    dots.append(...line.map((id) => classIcon(id)));
+    box.appendChild(dots);
+  }
+  return box;
+}
+
+interface Card {
+  key: HTMLElement;
+  title: HTMLElement;
+  drawing: HTMLElement;
+  more: HTMLElement;
+  refusal: HTMLElement;
+}
+
+/** What each icon in the drawing is, and how many. */
+function keyRow(k: KeyRow): HTMLElement {
+  const row = el("span", "start-key-row");
+  row.append(classIcon(k.id), el("span", "", k.name), el("span", "muted-text", `× ${k.count}`));
+  return row;
+}
+
+function paintLab(c: Card): void {
+  const sketch = labSketch(currentLab());
+  c.title.textContent = labSummary(declaredLab()).title;
+  c.drawing.replaceChildren(...sketch.benches.map(bench));
+  c.drawing.hidden = sketch.benches.length === 0;
+  c.key.replaceChildren(...sketch.key.map(keyRow));
+  c.more.textContent = moreText(sketch.more);
+}
+
+function actionButton(text: string, cls: string, act: () => void): HTMLButtonElement {
+  const b = el("button", cls, text);
+  b.type = "button";
+  b.addEventListener("click", act);
+  return b;
+}
+
+function card(): [HTMLElement, Card] {
+  const box = el("aside", "start-card");
+  box.setAttribute("aria-label", "Your lab");
+  const head = el("div", "start-card-head");
+  const c: Card = { key: el("div", "start-key"), title: el("span", "muted-text"), drawing: el("div", "start-benches"), more: el("p", "start-more"), refusal: el("p", "start-refusal") };
+  c.refusal.id = "start-refusal";
+  c.refusal.hidden = true;
+  head.append(el("h2", "start-card-title", "Your lab"), c.title);
+  const acts = el("div", "page-actions");
+  acts.append(actionButton("Open this lab", "btn btn-primary", () => go({ kind: "lab" })), actionButton("Import a lab", "btn", () => openSheet("importlab")));
+  box.append(head, c.drawing, c.key, c.more, c.refusal, acts);
+  return [box, c];
+}
+
+/** Build the Start view into `host` and keep its card on the lab and run on screen. */
+export function mountStart(host: HTMLElement): void {
+  const [box, c] = card();
+  host.replaceChildren(questions(), box);
+  paintLab(c);
+  onLabChange(() => paintLab(c));
+  // Why a run was refused is painted by week.ts with "This week" (#start-refusal).
+  onRunApplied(() => paintLab(c));
+}

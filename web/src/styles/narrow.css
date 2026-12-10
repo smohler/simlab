@@ -1,0 +1,155 @@
+/* Narrow viewports. Every rule here overrides a wide-screen layout in shell.css, labview.css,
+ * start.css, settings.css, help.css or analysis.css, so it is imported after all of them.
+ *
+ * - Below 1100px, with a sheet open, the Lab view gives the sheet the full width beside the
+ *   spec column and wraps the live preview UNDER it, as the prototype's flex-wrap does (sheet
+ *   `flex: 1 1 700px`, preview `1 1 300px`). The fixed three columns left an Exact sheet 443px
+ *   wide at 1024, clipping instrument names and the Add instrument button.
+ * - Below 900px the Lab view is one column; at phone width every other view is too, with a
+ *   16px gutter, the header's views take a row of their own, and nothing scrolls sideways.
+ */
+
+@media (max-width: 1100px) {
+  body.sheet-open .view-lab {
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-rows: 100% 420px;
+    overflow-y: auto;
+  }
+
+  body.sheet-open .spec-col {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  body.sheet-open .lab-main {
+    grid-column: 2;
+    grid-row: 2;
+    border-top: 1px solid var(--color-rule);
+  }
+}
+
+/* Below 900px three columns leave the stage some 200px wide: the Lab view becomes one
+   scrolling column — what the run is made of, a sheet when one is open, the stage at a fixed
+   height, the results strip, then the tracker. */
+@media (max-width: 900px) {
+  .view-lab,
+  body.sheet-open .view-lab {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .spec-col,
+  .sheet,
+  .lab-main,
+  .tracker-col {
+    flex: none;
+    min-width: 0;
+    overflow: visible;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .sheet-body {
+    overflow: visible;
+    padding: var(--space-4);
+  }
+
+  .sheet-head {
+    padding: var(--space-4);
+  }
+
+  .stage {
+    flex: none;
+    height: 360px;
+  }
+
+  /* The bench tiles keep their reserve for the canvas's series band, which leaves them little
+     at this height; benchgrid.ts `fit` steps them down a size to suit, so only the padding. */
+  .bench-grid {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Two rows: the wordmark and the run controls, then the five views (scrolling in their own
+     row if they must). The drawer below the header reads the same height from --nav-h. */
+  :root {
+    --nav-h: 104px;
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    align-content: stretch;
+    padding: 0 var(--space-4);
+    column-gap: var(--space-3);
+  }
+
+  .app-header .fill {
+    display: none;
+  }
+
+  .header-run {
+    margin-left: auto;
+    gap: var(--space-3);
+  }
+
+
+  .report-open {
+    margin-left: auto;
+  }
+
+  .header-run:not([hidden]) + .report-open {
+    margin-left: 0;
+  }
+
+  #lab-title {
+    display: none;
+  }
+
+  .app-nav {
+    order: 3;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  /* Tighter, so all five views fit a 375 px phone without scrolling their row (#83). */
+  .navb {
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+  }
+
+  /* Settings and Help: the group or topic list above what it opens. */
+  .view-settings,
+  .view-help {
+    flex-direction: column;
+  }
+
+  .set-groups,
+  .help-nav {
+    flex: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-rule);
+    padding: var(--space-4);
+  }
+
+  .view-start {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .view-compare {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  /* Compare's five topics ran 7 px past a 375 px screen, the last one cut. */
+  .cmp-bar .seg-group {
+    max-width: 100%;
+  }
+
+  .cmp-bar .seg {
+    padding: 0 var(--space-2);
+  }
+}

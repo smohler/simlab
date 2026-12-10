@@ -1,0 +1,68 @@
+# Dependency updates (issue #67), one grouped pull request per ecosystem each week.
+# Only compatible updates come this way: a major version (for a 0.x crate, a new 0.y)
+# can change behaviour, and for rand every seeded result, so each is its own deliberate
+# change, not a line in a weekly bundle.
+# Security updates are separate: Dependabot raises those as alerts arrive, once
+# Dependabot alerts and security updates are switched on in the repository settings.
+version: 2
+updates:
+  # The whole cargo workspace resolves against the root Cargo.lock.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    # Lockfile only: moves within each Cargo.toml requirement, so a 0.8 crate stays 0.8.
+    versioning-strategy: "lockfile-only"
+    schedule:
+      interval: "weekly"
+    groups:
+      cargo:
+        patterns: ["*"]
+    ignore:
+      # Held at 2.0.0 in Cargo.lock: 2.0.1 and 2.0.2 pin `toml_datetime =0.6.3`, which
+      # drags the whole workspace from toml 0.8.23 down to 0.8.2 (see CLAUDE.md).
+      # Only those versions are held, so the lock's 1.x and 3.x copies still move.
+      - dependency-name: "proc-macro-crate"
+        versions: [">2.0.0, <3"]
+      # Held on the 2.11 line: tauri 2.12+ (and its tauri-build) needs Rust 1.90, and
+      # mise.toml pins 1.89 (see crates/desktop/Cargo.toml). Patch updates still come.
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "tauri-build"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+  # The web page's dev tooling, locked by web/bun.lock.
+  - package-ecosystem: "bun"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+    groups:
+      bun:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # The actions the workflows under .github/workflows use.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # The base images of deploy/fleet.Dockerfile and deploy/simlab.Dockerfile. Both use
+  # floating tags (rust:bookworm, debian:bookworm-slim), so this entry proposes nothing
+  # until they are pinned by version or digest.
+  - package-ecosystem: "docker"
+    directory: "/deploy"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

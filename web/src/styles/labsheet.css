@@ -1,0 +1,303 @@
+/* The Lab sheet (apps/render/editor/labsheet.ts) — Approximate, by class, and Exact, every
+ * instrument — and the Import a lab file sheet. Class icons are icons.css;
+ * the shared callout is week.css's.
+ */
+
+.sheet-lead {
+  display: flex;
+  align-items: center;
+}
+
+.sheet-lead:empty {
+  display: none;
+}
+
+.lab-sheet,
+.sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sheet-section[hidden],
+.sheet-section > [hidden],
+.lab-sheet > [hidden] {
+  display: none;
+}
+
+/* A refusal or a failed save says why, in the warning hue: nothing changed. */
+.sheet-notice {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}
+
+.sheet-notice:empty {
+  display: none;
+}
+
+/* The parser's message points at a column under a quoted line; it needs its own spacing. */
+.sheet-notice-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
+.sheet-note,
+.sheet-callout-line {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+.sheet-callout-line {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-accent-wash);
+  color: var(--color-ink);
+}
+
+/* Approximate: the layout's three figures, then the five classes. */
+.sheet-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-5);
+}
+
+.sheet-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.sheet-field-wide {
+  flex: 0 1 300px;
+}
+
+.sheet-range {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.sheet-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-subtle);
+  font-size: var(--text-xs);
+}
+
+.class-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.class-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(0, 2fr) 56px minmax(180px, 1.2fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 2px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.class-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+}
+
+.class-job {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.class-share,
+.class-fixed {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.class-fixed {
+  color: var(--color-muted);
+}
+
+/* Exact: the lab bench by bench. A `.cell` is an input or button that reads as text until
+   hovered or focused. */
+.exact-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-muted);
+}
+
+.exact-bench {
+  display: flex;
+  flex-direction: column;
+}
+
+.exact-bench-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+
+.cell {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.cell:hover,
+.cell:focus {
+  background: var(--color-bg-sunk);
+  border-color: var(--color-rule-strong);
+  outline: none;
+}
+
+/* Focus outranks hover: the cell being typed in is the accent's, as every field's is. */
+.cell:focus {
+  border-color: var(--color-accent);
+}
+
+.bench-cell {
+  width: 220px;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.lab-name-cell {
+  width: 260px;
+  font-weight: var(--weight-medium);
+}
+
+.exact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(90px, 0.8fr) minmax(170px, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  padding: 2px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.exact-row.on {
+  background: var(--color-bg-secondary);
+}
+
+.exact-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.exact-type {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.exact-time {
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.exact-time.own {
+  color: var(--color-ink);
+}
+
+/* The inspector, opened under the selected row. */
+.exact-bench .lab-inspector {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-rule);
+}
+
+/* Import a lab file. */
+.import-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.import-main {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.import-side {
+  flex: 1.3 1 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--color-rule-strong);
+  text-align: center;
+}
+
+.drop.over {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+
+.drop-line {
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.examples-title {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.example-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-ink);
+}
+
+.code-box {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink);
+  font: var(--text-sm) / 1.6 var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

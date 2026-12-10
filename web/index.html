@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>simlab · lab simulation</title>
+    <meta name="description" content="A discrete-event simulator of samples moving through an automated laboratory. Lay out a lab, run a week of experiments under 29 scheduling rules, and see where the plates wait. Runs in your browser." />
+    <!-- Link previews. og:image must be absolute: the demo's address (#77). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="simlab · lab simulation" />
+    <meta property="og:description" content="Lay out an automated lab, run a week of experiments under 29 scheduling rules, and see where the plates wait. In your browser." />
+    <meta property="og:url" content="https://smohler.github.io/simlab/" />
+    <meta property="og:image" content="https://smohler.github.io/simlab/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="simlab: a lab simulator" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="simlab · lab simulation" />
+    <meta name="twitter:description" content="Lay out an automated lab, run a week of experiments under 29 scheduling rules, and see where the plates wait." />
+    <meta name="twitter:image" content="https://smohler.github.io/simlab/og.png" />
+    <link href="./dist/styles.css" rel="stylesheet" />
+  </head>
+  <body class="app" data-view="start">
+    <noscript>
+      <p class="noscript">simlab runs its simulation in this page and needs JavaScript to do it. The same engine also runs as a command-line tool: see <a href="https://github.com/smohler/simlab">the source and README</a>.</p>
+    </noscript>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- The app shell (apps/render/shell/): five views, switched in place. The run controls
+         on the right belong to the Lab view and hide on the others. -->
+    <header class="app-header">
+      <button type="button" class="wordmark" data-go="start">simlab</button>
+      <nav class="app-nav" aria-label="Main">
+        <button type="button" class="navb" data-go="start">Start</button>
+        <button type="button" class="navb" data-go="lab">Lab</button>
+        <button type="button" class="navb" data-go="compare">Compare</button>
+        <button type="button" class="navb" data-go="settings">All settings</button>
+        <button type="button" class="navb" data-go="help">Help</button>
+      </nav>
+      <div class="fill"></div>
+      <div class="header-run" data-lab-only hidden>
+        <span id="lab-title" class="muted-text">Random layout</span>
+        <button id="play" type="button" class="btn btn-compact btn-play" title="Play">Play</button>
+        <span id="sim-clock" class="header-clock">Day 1, 00:00</span>
+      </div>
+      <button id="report-open" type="button" class="btn btn-compact report-open" aria-label="Report a bug">Report</button>
+    </header>
+
+    <div id="view-lab" class="view view-lab" data-pane="lab" hidden>
+      <aside class="spec-col" aria-label="What this run is made of">
+        <button type="button" class="spec" data-sheet="lab">
+          <span class="spec-head"><span class="spec-name">Lab</span><span id="lab-mode" class="spec-mode"></span></span>
+          <span id="lab-summary" class="spec-text spec-line"></span>
+        </button>
+        <button type="button" class="spec" data-sheet="work">
+          <span class="spec-head"><span class="spec-name">Work</span><span id="work-mode" class="spec-mode"></span></span>
+          <span id="work-summary" class="spec-text spec-line"></span>
+        </button>
+        <section class="spec-rules" aria-label="Rules">
+          <span class="spec-name">Rules</span>
+          <!-- The rule's description opens from the ⓘ that speccol.ts mounts in #rule-info. -->
+          <div class="pick-row">
+            <select id="rule-pick" class="pick" aria-label="Scheduling rule"></select>
+            <span id="rule-info"></span>
+          </div>
+          <button type="button" class="link" data-sheet="rules">Rank all 29</button>
+          <!-- speccol.ts opens the failure settings from this line (failline.ts). -->
+          <button id="fail-line" type="button" class="spec-text spec-line fail-line"></button>
+        </section>
+      </aside>
+
+      <section id="sheet" class="sheet" aria-labelledby="sheet-title" hidden>
+        <div class="sheet-head">
+          <h2 id="sheet-title" class="sheet-title"></h2>
+          <div id="sheet-lead" class="sheet-lead"></div>
+          <div class="fill"></div>
+          <div id="sheet-actions" class="sheet-actions"></div>
+          <button id="sheet-done" type="button" class="btn btn-compact">Done</button>
+        </div>
+        <div id="sheet-body" class="sheet-body"></div>
+      </section>
+
+      <main id="main-content" class="lab-main">
+        <div class="stage-bar">
+          <div class="seg-group" role="group" aria-label="What the canvas shows">
+            <button id="view-2d" type="button" class="seg active">Lab</button>
+            <button id="view-gantt-jobs" type="button" class="seg">Jobs</button>
+            <button id="view-gantt-resources" type="button" class="seg">Instruments</button>
+          </div>
+          <div class="control-cell speed-cell">
+            <label class="cell-label" for="speed">Speed</label>
+            <input type="range" id="speed" min="0" max="100" value="37" class="control-slider" aria-label="Playback speed" />
+            <span id="speedval" class="control-value">10</span>
+          </div>
+          <div class="fill"></div>
+          <button id="sample" type="button" class="btn btn-compact" aria-expanded="false" aria-controls="tracker">Sample experiment</button>
+          <button id="run" type="button" class="btn btn-compact" title="Run the week on the fleet" hidden>Run</button>
+          <button type="button" class="btn btn-compact" data-sheet="deploy">Deploy</button>
+          <button type="button" class="btn btn-compact" data-sheet="logs">Logs</button>
+        </div>
+        <!-- One bench of a big lab, drilled into from the overview (shell/benchgrid.ts). -->
+        <div id="bench-crumb" class="bench-crumb" hidden>
+          <button id="bench-back" type="button" class="btn btn-compact">← All benches</button>
+          <span id="bench-name" class="crumb-name"></span>
+        </div>
+        <div id="stage" class="stage">
+          <canvas id="canvas" class="block"></canvas>
+          <!-- Why there is no run on screen (runstatus.ts). -->
+          <div id="run-status" class="run-status" role="status" hidden></div>
+          <!-- Past four benches: one tile per bench, over the canvas's hourly series. -->
+          <div id="bench-grid" class="bench-grid" role="group" aria-label="Benches" hidden></div>
+          <!-- Plates carried between the tiles (stage/transitlayer.ts). -->
+          <canvas id="transit" class="transit" aria-hidden="true" hidden></canvas>
+        </div>
+        <div class="stage-foot">
+          <span id="stage-key" class="stage-key" aria-label="Instrument marks" hidden>
+            <span class="key"><span class="mark mark-key mark-idle"></span>idle</span>
+            <span class="key"><span class="mark mark-key mark-busy"></span>busy</span>
+            <span class="key"><span class="mark mark-key mark-wait"></span>queue</span>
+            <span class="key"><span class="mark mark-key mark-down"></span>down</span>
+            <span class="key"><span class="key-carry"></span>transit</span>
+          </span>
+          <span id="stage-hint" class="stage-hint">Click an instrument.</span>
+          <div class="fill"></div>
+          <span id="legend"></span>
+        </div>
+        <p id="preview-line" class="preview-line"></p>
+        <section class="week" aria-label="This week">
+          <div id="week-body" class="week-body"></div>
+        </section>
+      </main>
+
+      <aside id="tracker" class="tracker-col" aria-label="Sample experiment" hidden>
+        <div id="tracker-content"></div>
+      </aside>
+    </div>
+
+    <!-- Start (apps/render/shell/start.ts): what your lab runs, the questions that fit it, and "Your lab". -->
+    <!-- The intro inside it is what a crawler, or a browser without JavaScript, sees: start.ts
+         replaces it with the view as the page boots. -->
+    <div id="view-start" class="view view-start" data-pane="start">
+      <section class="start-questions">
+        <div class="start-intro">
+          <h1 class="start-title">simlab</h1>
+          <p class="muted-text">A discrete-event simulator of samples moving through an automated laboratory. Lay out benches of instruments, give it a week of experiments, pick one of 29 scheduling rules, and watch every plate move: where it waits, which instruments are busy, what a failure costs.</p>
+          <p class="muted-text">The engine is compiled to WebAssembly, so a week of the default size runs here in the page.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Compare (apps/analysis/compare.ts): filled from the analysis worker's runs. -->
+    <div id="view-compare" class="view view-compare" data-pane="compare" hidden></div>
+
+    <div id="view-settings" class="view view-settings" data-pane="settings" hidden></div>
+
+    <!-- Help (apps/render/shell/help.ts): the topic list is filled from lib/help/topics.ts;
+         the two references below it are static because apps/docs binds #docs-toggle by id. -->
+    <div id="view-help" class="view view-help" data-pane="help" hidden>
+      <nav class="help-nav" aria-label="Help topics">
+        <div id="help-topics" class="help-topics"></div>
+        <div class="help-more">
+          <button id="docs-toggle" type="button" class="link">Settings reference</button>
+          <a class="link" href="./docs.html">Full reference</a>
+        </div>
+      </nav>
+      <article id="help-main" class="help-main"></article>
+    </div>
+
+    <!-- Parameter reference drawer. Content is generated from
+         lib/docs/params by apps/docs — never hand-written here. -->
+    <aside id="docs-panel" class="docs-panel" aria-labelledby="docs-title" hidden>
+      <header class="docs-header">
+        <h2 id="docs-title" class="section-header first:mt-0">Settings reference</h2>
+        <a href="./docs.html" class="doc-link doc-book-link">full reference →</a>
+        <button id="docs-close" class="docs-close" aria-label="Close docs">×</button>
+      </header>
+      <div id="docs-body" class="docs-body"></div>
+    </aside>
+
+    <!-- Report a bug (apps/report/): what went wrong, and what the page recorded leading to it. -->
+    <dialog id="report" class="report" aria-labelledby="report-title">
+      <div class="report-form">
+        <h2 id="report-title" class="report-title">Report a bug</h2>
+        <label class="report-field">Title
+          <input id="report-subject" type="text" class="pick" maxlength="120" autofocus />
+        </label>
+        <label class="report-field">What happened?
+          <textarea id="report-said" class="report-said"></textarea>
+        </label>
+        <details id="report-details" class="report-details" open>
+          <summary>What will be sent</summary>
+          <pre id="report-preview" class="report-preview"></pre>
+        </details>
+        <div class="report-actions">
+          <a id="report-send" class="btn btn-primary" target="_blank" rel="noopener">Review on GitHub</a>
+          <button id="report-copy" type="button" class="btn">Copy report</button>
+          <span id="report-copied" class="muted-text" role="status"></span>
+          <div class="fill"></div>
+          <button id="report-cancel" type="button" class="btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="render.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- The single-sample flask of web/lib/icons.ts on the canvas ground, in the one accent. -->
+  <rect width="24" height="24" rx="5" fill="#13161d"/>
+  <g transform="translate(2.4 2.4) scale(0.8)">
+    <path fill="#6dbdff" d="M8.5 1.5h7v2h-1v5.2l6.6 10.6a2 2 0 0 1-1.7 3.2H4.6a2 2 0 0 1-1.7-3.2L9.5 8.7V3.5h-1z"/>
+    <path fill="#13161d" d="M12.8 10.5l-4.2 5.6h2.8l-.6 4.4 4.2-5.6h-2.8z"/>
+  </g>
+</svg>

@@ -1,0 +1,207 @@
+// The lab editor's model: a declared lab as the page holds it, and every edit the page can
+// make to it. The shape IS `lab_manifest::Manifest` in JSON — the TOML file's own fields —
+// so the page hands it to `simulate_lab` / `lab_to_toml` untranslated (wasm/src/lab.rs).
+//
+// Pure on purpose: no DOM, no WASM. Every edit returns a NEW lab and refuses (returns a
+// reason) rather than produce one the engine cannot walk, so a lab on screen always runs.
+import { instrumentNames } from "./labsheet/classes.js";
+import type { Graph, NodeTraits } from "./types.js";
+import type { DistValue } from "./settings/types.js";
+
+export type Capacity = "single" | "multi" | "trash";
+export type Duration = "short" | "long";
+/** Minutes, or `{ distribution, ...params }` in the manifest's parameterization. */
+export type Timing = number | ({ distribution: string } & Record<string, number | string>);
+
+export interface Instrument {
+  name: string;
+  capacity: Capacity;
+  duration?: Duration;
+  processing_time?: Timing;
+  /** What kind it is within its class ("Incubator"): a step that names a type runs only on it. */
+  type?: string;
+  // How it operates (crates/lab-manifest/src/model.rs `Instrument`). The page has no control
+  // for these; it keeps them through every edit, and drops one a new class cannot have.
+  hours?: string;
+  finish_in_hours?: boolean;
+  fail_rate?: number;
+  mtbf?: number;
+  repair?: Timing;
+  setup?: { minutes: number; items?: number; lasts?: number; until_close?: boolean };
+  batch?: number;
+  batch_wait?: number;
+  load?: number;
+  unload?: number;
+  holds?: number;
+}
+export interface Bench {
+  name: string;
+  instruments: Instrument[];
+  /** A pod: an experiment of the zone uses only its benches and those in none. */
+  zone?: string;
+}
+export interface Lab {
+  lab: { name?: string };
+  transit: { within_bench?: number; between_benches?: number };
+  bench: Bench[];
+  /** The people who load and unload attended instruments. */
+  operators?: { count: number; hours?: string };
+}
+/** An instrument's place: which bench, which slot on it. */
+export interface Ref {
+  bench: number;
+  index: number;
+}
+export type Edit = { lab: Lab; ref: Ref } | { refused: string };
+
+/** The four timed class keys (Single/Short, Single/Long, Multi/Short, Multi/Long). */
+export type ClassKey = "ss" | "sl" | "ms" | "ml";
+
+const CAPACITY: Record<string, Capacity> = { singlesample: "single", multisample: "multi", trash: "trash" };
+
+export function classOf(traits: NodeTraits): Pick<Instrument, "capacity" | "duration"> {
+  const capacity = CAPACITY[traits.capacity as string];
+  if (capacity === "trash") return { capacity };
+  return { capacity, duration: (traits.duration as string) === "longduration" ? "long" : "short" };
+}
+
+/** "Single/Short", "Trash": the class as the canvas legend writes it. */
+export function className(i: Pick<Instrument, "capacity" | "duration">): string {
+  const up = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return i.capacity === "trash" ? "Trash" : `${up(i.capacity)}/${up(i.duration ?? "short")}`;
+}
+
+export function classKey(i: Instrument): ClassKey | null {
+  if (i.capacity === "trash") return null;
+  return `${i.capacity === "single" ? "s" : "m"}${i.duration === "long" ? "l" : "s"}` as ClassKey;
+}
+
+/** The random facility on screen, as a lab to edit: same benches, same instruments, each
+ * named for its class and numbered (`instrumentNames`), each timed by its class's default until edited. */
+export function fromGraph(graph: Graph): Lab {
+  const benches = Math.max(...graph.nodes.map((n) => n.bench)) + 1;
+  const bench: Bench[] = Array.from({ length: benches }, (_, b) => ({ name: `Bench ${b + 1}`, instruments: [] }));
+  const names = instrumentNames(graph);
+  for (const node of graph.nodes) bench[node.bench].instruments.push({ name: names.get(node.id)!, ...classOf(node.traits), ...(node.type ? { type: node.type } : {}) });
+  return { lab: { name: "Browser lab" }, transit: {}, bench };
+}
+
+/** Node ids are the instruments bench by bench, in order — `Graph::from_lab`'s numbering. */
+export function refOf(lab: Lab, nodeId: number): Ref | null {
+  let id = nodeId;
+  for (let b = 0; b < lab.bench.length; b++) {
+    const n = lab.bench[b].instruments.length;
+    if (id < n) return { bench: b, index: id };
+    id -= n;
+  }
+  return null;
+}
+
+export function nodeIdOf(lab: Lab, ref: Ref): number {
+  return lab.bench.slice(0, ref.bench).reduce((s, b) => s + b.instruments.length, 0) + ref.index;
+}
+
+export function instrumentAt(lab: Lab, ref: Ref): Instrument | undefined {
+  return lab.bench[ref.bench]?.instruments[ref.index];
+}
+
+function copy(lab: Lab): Lab {
+  return structuredClone(lab);
+}
+
+/** Every walk starts and ends at a Single/Short instrument and is measured at a Single/Long
+ * one, and a lab has trash (`graph/lab.rs` `walkable`); an edit removing the last of any is refused. */
+export function walkable(lab: Lab): string | null {
+  const all = lab.bench.flatMap((b) => b.instruments);
+  const has = (d: Duration) => all.some((i) => i.capacity === "single" && i.duration === d);
+  if (!has("short")) return "a lab needs a Single/Short instrument: every experiment starts and ends at one";
+  if (!has("long")) return "a lab needs a Single/Long instrument: every experiment is measured at one";
+  if (!all.some((i) => i.capacity === "trash")) return "a lab needs a Trash instrument";
+  return null;
+}
+
+function commit(lab: Lab, ref: Ref): Edit {
+  const why = walkable(lab);
+  return why ? { refused: why } : { lab, ref };
+}
+
+/** Change fields of one instrument. Trash takes no duration; a sample capacity always has one. */
+export function update(lab: Lab, ref: Ref, patch: Partial<Instrument>): Edit {
+  const next = copy(lab);
+  const inst = { ...next.bench[ref.bench].instruments[ref.index], ...patch };
+  if (inst.capacity === "trash") delete inst.duration;
+  else inst.duration ??= "short";
+  if (!inst.type?.trim() || inst.capacity === "trash") delete inst.type;
+  if (patch.processing_time === undefined && "processing_time" in patch) delete inst.processing_time;
+  dropInvalid(inst);
+  next.bench[ref.bench].instruments[ref.index] = inst;
+  return commit(next, ref);
+}
+
+/** Fields the instrument's class cannot have, after a change of class: a batch is a multi
+ * instrument's, holds a storage (single/short) one's; trash takes none of them. */
+function dropInvalid(inst: Instrument): void {
+  if (inst.capacity !== "multi") {
+    delete inst.batch;
+    delete inst.batch_wait;
+  }
+  if (inst.capacity !== "single" || inst.duration !== "short") delete inst.holds;
+}
+
+/** Move to the END of another bench. A bench left empty is removed, since a lab has none. */
+export function move(lab: Lab, ref: Ref, toBench: number): Edit {
+  if (toBench === ref.bench) return { lab, ref };
+  const next = copy(lab);
+  const [inst] = next.bench[ref.bench].instruments.splice(ref.index, 1);
+  next.bench[toBench].instruments.push(inst);
+  const landed = { bench: toBench, index: next.bench[toBench].instruments.length - 1 };
+  return { lab: dropEmpty(next), ref: shiftFor(next, landed) };
+}
+
+export function remove(lab: Lab, ref: Ref): Edit {
+  const next = copy(lab);
+  next.bench[ref.bench].instruments.splice(ref.index, 1);
+  const kept = dropEmpty(next);
+  return commit(kept, { bench: Math.max(0, Math.min(ref.bench, kept.bench.length - 1)), index: 0 });
+}
+
+export function duplicate(lab: Lab, ref: Ref): Edit {
+  const next = copy(lab);
+  const list = next.bench[ref.bench].instruments;
+  list.splice(ref.index + 1, 0, { ...structuredClone(list[ref.index]), name: `${list[ref.index].name} copy` });
+  return { lab: next, ref: { bench: ref.bench, index: ref.index + 1 } };
+}
+
+/** A new bench, holding one Single/Short instrument: a bench has at least one, and a new
+ * one has to be visible on the canvas to be a place anything can be dragged to. */
+export function addBench(lab: Lab): Edit {
+  const next = copy(lab);
+  const n = next.bench.length + 1;
+  next.bench.push({ name: `Bench ${n}`, instruments: [{ name: `Bench ${n} Hotel`, capacity: "single", duration: "short" }] });
+  return { lab: next, ref: { bench: n - 1, index: 0 } };
+}
+
+/** A new Single/Short instrument at the END of `bench`, named after the bench, to be given its
+ * class and time once added. Nothing it can do makes a lab unwalkable, so it never refuses. */
+export function addInstrument(lab: Lab, bench: number): Edit {
+  const next = copy(lab);
+  const list = next.bench[bench].instruments;
+  list.push({ name: `${next.bench[bench].name} instrument ${list.length + 1}`, capacity: "single", duration: "short" });
+  return { lab: next, ref: { bench, index: list.length - 1 } };
+}
+
+export function renameBench(lab: Lab, bench: number, name: string): Lab {
+  const next = copy(lab);
+  next.bench[bench].name = name;
+  return next;
+}
+
+// Where `ref` ends up once empty benches are dropped: every empty bench before it shifts it.
+function shiftFor(lab: Lab, ref: Ref): Ref {
+  const before = lab.bench.slice(0, ref.bench).filter((b) => b.instruments.length === 0).length;
+  return { bench: ref.bench - before, index: ref.index };
+}
+
+function dropEmpty(lab: Lab): Lab {
+  return { ...lab, bench: lab.bench.filter((b) => b.instruments.length > 0) };
+}

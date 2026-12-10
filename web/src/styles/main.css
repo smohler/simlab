@@ -1,0 +1,64 @@
+/* Style entry point. Import order IS the cascade — tokens first (everything
+ * reads its vars), nav next (the book page's header), inputs after the component
+ * files so the panel variants land after the generic input/select base, and the
+ * app shell after inputs and the editor, because its `input.num` / `select.pick`
+ * narrow that same base at equal specificity. Split from the former
+ * design-system.css + apollo-controls.css pair, both of which were over the
+ * 250-line limit; panel.css and tabs.css went with the ribbon.
+ */
+@import "./tokens.css";
+@import "./nav.css";
+@import "./dist.css";
+@import "./tracker.css";
+@import "./docs.css";
+@import "./book.css";
+@import "./inputs.css";
+/* After inputs.css on purpose: the deploy view's buttons ARE .apollo-btn, and
+ * the only rules here that touch them narrow that variant. */
+@import "./deploy.css";
+/* After inputs.css too: the inspector's fields are .apollo-input and only narrow them. */
+@import "./editor.css";
+@import "./shell.css";
+@import "./controls.css";
+@import "./labview.css";
+/* After labview.css: the bench overview and its key sit in the stage it lays out. */
+@import "./benches.css";
+/* The class icons, sized and grounded by whatever holds them. */
+@import "./icons.css";
+/* After labview.css: the results strip and the sheets' tables sit inside its columns. */
+@import "./week.css";
+/* After week.css and controls.css: a popover's trigger is a strip figure, a chip or an ⓘ, and
+ * its panel must win over whatever row it opens from. */
+@import "./popover.css";
+@import "./labsheet.css";
+/* After labsheet.css: the Work sheet reuses its fields, drop zone and code box and narrows them. */
+@import "./work.css";
+/* After work.css: the Work sheet's experiment cards narrow its fields. */
+@import "./experiments.css";
+@import "./settings.css";
+@import "./help.css";
+@import "./start.css";
+/* Last: the Compare view and the Rules sheet reuse .seg, .btn and the class icons. */
+@import "./analysis.css";
+@import "./chart.css";
+/* After analysis.css: the lab picked narrows its .cmp-next. */
+@import "./sizing.css";
+/* After controls.css: the dialog's buttons and fields are .btn and .pick. */
+@import "./report.css";
+/* After every view's stylesheet: narrow.css only overrides their wide-screen layouts. */
+@import "./narrow.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}

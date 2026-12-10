@@ -1,0 +1,27 @@
+[package]
+name = "bridge"
+description = "The guest side of the fidelity boundary (bin `netbridge`): brings the fleet up and down and hands a run to it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# The bin is `netbridge`, not `bridge`, for the same reason `net/server`'s bin is
+# `netserver`: `cargo build` output that says `bridge` reads as a host crate, and
+# the host looks the binary up by this exact name (`fidelity::BRIDGE_BIN`).
+[[bin]]
+name = "netbridge"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `shared` holds the `LabConfig` / workflow / graph types the translation encodes into.
+shared = { path = "../shared" }

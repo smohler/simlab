@@ -1,0 +1,38 @@
+//! What the textbook suites assume about the harness, checked under a rule-independent
+//! scenario: one experiment, nothing to choose, so every rule must produce the same walk.
+
+use crate::harness::{chain, file, run};
+
+const LAB: &str = r#"
+[lab]
+name = "one of each"
+[transit]
+within_bench = 0.0
+between_benches = 0.0
+[[bench]]
+name = "A"
+instruments = [
+  { name = "Store",  capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "long",  processing_time = 5.0 },
+  { name = "Bin", capacity = "trash" },
+]
+"#;
+
+/// A declared duration is honoured literally, an undeclared one takes the instrument's own
+/// time, and the walk is retrieve, the steps, measurement, return.
+#[test]
+fn a_lone_experiment_walks_its_declared_chain() {
+    let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("liquid", 30.0), ("liquid", 0.0)])]));
+    assert_eq!(r.path(0), ["Store", "Liquid", "Liquid", "Reader", "Store"]);
+    let liquid = r.at("Liquid");
+    assert_eq!(liquid[0].end - liquid[0].start, 30.0);
+    assert_eq!(liquid[1].end - liquid[1].start, 10.0);
+}
+
+/// Ids follow arrival order, ties in file order.
+#[test]
+fn ids_follow_arrival_order() {
+    let r = run("fcfs", LAB, &file(vec![chain(50.0, &[("liquid", 1.0)]), chain(0.0, &[("liquid", 1.0)])]));
+    assert!(r.start(0, "Liquid") < r.start(1, "Liquid"));
+}

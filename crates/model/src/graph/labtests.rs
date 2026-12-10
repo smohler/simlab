@@ -1,0 +1,136 @@
+//! A declared lab becomes exactly the graph it describes, is timed by its own instruments,
+//! and leaves every statistical graph's draws where they were.
+
+use super::*;
+use crate::graph::TRASH_TRAITS;
+use rand::SeedableRng;
+use rand::rngs::StdRng;
+
+const LAB: &str = r#"
+[lab]
+name = "Unit"
+[transit]
+within_bench = 0.25
+between_benches = 7
+[[bench]]
+name = "Prep"
+instruments = [
+  { name = "Hotel", capacity = "single", duration = "short", processing_time = 2 },
+  { name = "Fast LH", capacity = "multi", duration = "short", processing_time = 10 },
+  { name = "Slow LH", capacity = "multi", duration = "long" },
+]
+[[bench]]
+name = "Read"
+instruments = [
+  { name = "Incubator", capacity = "single", duration = "long", processing_time = { distribution = "uniform", min = 30.0, max = 50.0 } },
+  { name = "Reader", capacity = "single", duration = "long", processing_time = 5 },
+  { name = "Bin", capacity = "trash" },
+]
+"#;
+
+fn manifest(text: &str) -> Manifest {
+    lab_manifest::parse(text).expect("test manifest is valid")
+}
+
+fn lab() -> (Graph, Parameters) {
+    let m = manifest(LAB);
+    let mut p = Parameters::default();
+    apply(&mut p, &m);
+    (Graph::from_lab(&m, &p).expect("walkable"), p)
+}
+
+#[test]
+fn nodes_are_the_instruments_bench_by_bench_in_file_order() {
+    let (g, _) = lab();
+    let got: Vec<(usize, usize, &str)> = g.nodes.iter().map(|n| (n.id, n.bench, n.name.as_deref().unwrap())).collect();
+    assert_eq!(got, [(0, 0, "Hotel"), (1, 0, "Fast LH"), (2, 0, "Slow LH"), (3, 1, "Incubator"), (4, 1, "Reader"), (5, 1, "Bin")]);
+    let info = g.lab.as_ref().unwrap();
+    assert_eq!((info.name.as_deref(), info.benches.as_slice()), (Some("Unit"), ["Prep".to_string(), "Read".to_string()].as_slice()));
+}
+
+#[test]
+fn every_stated_class_is_exactly_the_node_traits_it_names() {
+    use NodeCapacity::*;
+    use NodeDuration::*;
+    let want = [
+        ("single", Some("short"), STORAGE_TRAITS),
+        ("single", Some("long"), MEASUREMENT_TRAITS),
+        ("multi", Some("short"), NodeTraits::new(MultiSample, ShortDuration)),
+        ("multi", Some("long"), NodeTraits::new(MultiSample, LongDuration)),
+        ("trash", None, TRASH_TRAITS),
+    ];
+    for (cap, dur, traits) in want {
+        let dur = dur.map(|d| format!(", duration = \"{d}\"")).unwrap_or_default();
+        let m = manifest(&format!("[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"x\", capacity = \"{cap}\"{dur} }}]"));
+        assert_eq!(traits_of(&m.benches[0].instruments[0]), traits, "{cap}{dur}");
+    }
+}
+
+#[test]
+fn a_lab_without_a_single_short_or_a_single_long_instrument_is_refused() {
+    let p = Parameters::default();
+    let no_storage = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"r\", capacity = \"single\", duration = \"long\" }]");
+    assert!(Graph::from_lab(&no_storage, &p).unwrap_err().contains("single/short"));
+    let no_reader = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, { name = \"l\", capacity = \"multi\", duration = \"short\" }]");
+    assert!(Graph::from_lab(&no_reader, &p).unwrap_err().contains("single/long"));
+    }
+
+#[test]
+fn a_declared_time_is_drawn_and_an_omitted_one_is_its_bins() {
+    let (g, p) = lab();
+    let mut rng = StdRng::seed_from_u64(1);
+    assert_eq!(g.sample_duration(1, &p, &mut rng), 10.0, "fixed is fixed");
+    let incubation = g.sample_duration(3, &p, &mut rng);
+    assert!((30.0..50.0).contains(&incubation), "{incubation}");
+    assert_eq!(g.nodes[2].processing.as_ref().unwrap().mean(), p.multi_long_time.mean(), "Slow LH is its bin");
+    assert_eq!(g.sample_duration(5, &p, &mut rng), 1.0, "trash defaults to the bin's fixed minute");
+    assert_eq!(g.lab.as_ref().unwrap().defaulted, [2], "the Bin's fixed minute is not the parameters'");
+}
+
+/// The regression guard for every recorded baseline: on a statistical graph a draw by node
+/// is the draw by traits it replaced, value for value and rng step for rng step.
+#[test]
+fn a_statistical_graph_draws_exactly_what_its_bins_drew() {
+    let p = Parameters::default();
+    let g = Graph::build(&p);
+    let (mut by_node, mut by_traits) = (StdRng::seed_from_u64(9), StdRng::seed_from_u64(9));
+    for n in &g.nodes {
+        let a = g.sample_duration(n.id, &p, &mut by_node);
+        let b = n.traits.sample_processing_time(&p, &mut by_traits);
+        assert_eq!(a.to_bits(), b.to_bits(), "node {}", n.id);
+    }
+    assert_eq!(rand::Rng::r#gen::<u64>(&mut by_node), rand::Rng::r#gen::<u64>(&mut by_traits), "rng streams diverged");
+}
+
+#[test]
+fn transit_and_scale_land_on_the_parameters_and_the_edges() {
+    let (g, p) = lab();
+    assert_eq!((p.i2i_time, p.b2b_time, p.bpa_num, p.ipb_num), (0.25, 7.0, 2, 3));
+    assert_eq!(g.edge_weight(0, 2), 0.25, "same bench");
+    assert_eq!(g.edge_weight(0, 4), 7.0, "across benches");
+}
+
+#[test]
+fn an_unstated_transit_keeps_the_parameters_own() {
+    let m = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }]");
+    let mut p = Parameters { i2i_time: 1.5, b2b_time: 4.0, ..Default::default() };
+    apply(&mut p, &m);
+    assert_eq!((p.i2i_time, p.b2b_time), (1.5, 4.0));
+}
+
+#[test]
+fn every_distribution_keeps_its_mean_across_the_conversion() {
+    use lab_manifest::Distribution as D;
+    for t in [
+        Timing::Fixed(3.0),
+        Timing::Distribution(D::Normal { mean: 12.0, std_dev: 2.0 }),
+        Timing::Distribution(D::Uniform { min: 2.0, max: 6.0 }),
+        Timing::Distribution(D::LogNormal { mu: 1.0, sigma: 0.5 }),
+        Timing::Distribution(D::Exponential { mean: 8.0 }),
+        Timing::Distribution(D::Gamma { shape: 3.0, scale: 2.0 }),
+        Timing::Distribution(D::Beta { alpha: 2.0, beta: 6.0, min: 1.0, max: 9.0 }),
+    ] {
+        assert!((distribution(&t).mean() - t.mean()).abs() < 1e-9, "{t:?}");
+    }
+}
+

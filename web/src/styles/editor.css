@@ -1,0 +1,97 @@
+/* The lab editor: the instrument inspector. Every value
+ * is a token (tokens.css); the canvas-side marks it pairs with (selection ring, drop target)
+ * are DESIGN.colors.selectRing / dropTarget.
+ */
+
+/* Under the selected instrument's row in the Lab sheet's Exact table (labsheet.css places it).
+   It floated over the canvas first and covered a whole bench — the very place a drag needs to
+   land — then sat atop the tracker, which is hidden while a sheet is open. */
+.lab-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-rule-strong);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.lab-inspector[hidden] {
+  display: none;
+}
+
+.lab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.lab-head .section-header {
+  margin: 0;
+}
+
+.lab-id {
+  font-family: var(--font-mono);
+  color: var(--color-subtle);
+}
+
+.lab-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lab-field .apollo-input {
+  width: 100%;
+}
+
+.lab-check {
+  accent-color: var(--color-accent);
+  align-self: flex-start;
+}
+
+.lab-hint {
+  margin: 0;
+  color: var(--color-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.lab-actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-rule);
+}
+
+/* A refused edit says why, in the warning hue: nothing changed, and that is the news. */
+.lab-notice {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--text-xs);
+}
+
+.lab-notice:empty {
+  display: none;
+}
+
+.apollo-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* An instrument under the pointer can be picked up. */
+#canvas.over-node {
+  cursor: grab;
+}
+
+.control-slider:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Names read left to right; the shared .apollo-input centres its figures. */
+.lab-field input:not([type="number"]) {
+  text-align: left;
+}

@@ -1,0 +1,9 @@
+# Formatting policy: opt out of rustfmt (#70).
+#
+# The code is deliberately dense to fit the 16-line function limit in
+# quality.toml, and rustfmt would rewrite 460 of 587 files (even
+# max_width = 120 with use_small_heuristics = "Max" leaves 1 362 hunks).
+# With this set, `cargo fmt` and format-on-save change nothing, so an
+# editor cannot turn a small change into a whole-file diff. See
+# CONTRIBUTING.md, "Formatting".
+disable_all_formatting = true

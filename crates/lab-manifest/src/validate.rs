@@ -1,0 +1,73 @@
+//! What TOML's grammar cannot say: a lab has benches, a bench has instruments, a name
+//! is not blank, and a time is a time. Every message names WHERE, by bench and
+//! instrument name, because a 200-instrument file has no other way to point.
+
+use crate::error::Error;
+use crate::model::{Bench, Capacity, Instrument, Manifest, Transit};
+
+pub(crate) fn check(m: &Manifest) -> Result<(), Error> {
+    lab(m).map_err(Error::Invalid)
+}
+
+fn lab(m: &Manifest) -> Result<(), String> {
+    if m.benches.is_empty() {
+        return Err("the manifest declares no benches; add at least one [[bench]]".into());
+    }
+    let count = m.instruments().count();
+    if count > crate::MOST_INSTRUMENTS {
+        return Err(format!("the manifest declares {count} instruments; the most a lab may hold is {}", crate::MOST_INSTRUMENTS));
+    }
+    transit(&m.transit)?;
+    m.operators.as_ref().map_or(Ok(()), crate::ops::Operators::check)?;
+    m.benches.iter().enumerate().try_for_each(|(i, b)| bench(i, b))
+}
+
+fn transit(t: &Transit) -> Result<(), String> {
+    let pairs = [("within_bench", t.within_bench), ("between_benches", t.between_benches)];
+    for (name, value) in pairs {
+        if let Some(v) = value.filter(|v| !v.is_finite() || *v < 0.0) {
+            return Err(format!("[transit] {name} must be a non-negative number of minutes, got {v}"));
+        }
+    }
+    Ok(())
+}
+
+fn bench(index: usize, b: &Bench) -> Result<(), String> {
+    if b.name.trim().is_empty() {
+        return Err(format!("bench #{} has a blank name", index + 1));
+    }
+    if b.instruments.is_empty() {
+        return Err(format!("bench '{}' has no instruments", b.name));
+    }
+    if b.zone.as_deref().is_some_and(|z| z.trim().is_empty()) {
+        return Err(format!("bench '{}' has a blank zone", b.name));
+    }
+    b.instruments.iter().enumerate().try_for_each(|(i, inst)| instrument(b, i, inst))
+}
+
+fn instrument(b: &Bench, index: usize, inst: &Instrument) -> Result<(), String> {
+    if inst.name.trim().is_empty() {
+        return Err(format!("bench '{}': instrument #{} has a blank name", b.name, index + 1));
+    }
+    class(inst).map_err(|why| format!("bench '{}', instrument '{}': {why}", b.name, inst.name))?;
+    if inst.instrument_type.as_deref().is_some_and(|t| t.trim().is_empty()) {
+        return Err(format!("bench '{}', instrument '{}': a blank type", b.name, inst.name));
+    }
+    crate::ops::check(inst).map_err(|why| format!("bench '{}', instrument '{}': {why}", b.name, inst.name))?;
+    let Some(timing) = &inst.processing_time else { return Ok(()) };
+    timing
+        .check()
+        .map_err(|why| format!("bench '{}', instrument '{}': processing_time: {why}", b.name, inst.name))
+}
+
+/// The class is stated in full or not at all: `single` and `multi` need a `duration`, and
+/// `trash` refuses one — a Trash/Long node is a class no stage of the walk ever asks for.
+fn class(inst: &Instrument) -> Result<(), String> {
+    match (inst.capacity, inst.duration) {
+        (Capacity::Trash, Some(d)) => Err(format!("capacity \"trash\" takes no duration (got \"{}\")", d.name())),
+        (c, None) if c != Capacity::Trash => {
+            Err(format!("capacity \"{}\" needs a duration: \"short\" or \"long\"", c.name()))
+        }
+        _ => Ok(()),
+    }
+}

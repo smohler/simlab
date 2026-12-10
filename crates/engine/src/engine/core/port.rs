@@ -1,0 +1,195 @@
+//! The loop (rebuild slice 5a2, ENGINE_PLAN 1.2, 1.5): the core's internal events and the
+//! `Devices` port's completions, in simulated time.
+//!
+//! ```text
+//! loop:
+//!   h = the next internal event's time (or infinity)
+//!   a completion the port can settle by h  -> the clock moves to it; it is applied
+//!   else an internal event at h            -> the clock moves to h
+//!   else                                   -> done
+//!   then the instant runs to a fixpoint:
+//!     every completion due by now, then every internal event due (Up, Arrive, Join, Timer, Open),
+//!     then admission, then dispatch, again until nothing changes at this instant
+//! ```
+//!
+//! `Devices::next_completion_by(h)` never hands over an answer while an unanswered operation
+//! could still settle before it, so the answers arrive in `(departure, ticket)` order under any
+//! transport that reports the told duration, and a cloud run settles in the order a local one
+//! does. A refusal can come back before its own predicted end; it is answered at the later of its
+//! start and the clock, so the clock still only moves forward. Every move is told to the internal
+//! heap too (`Events::advance`), so nothing can be pushed behind a completion's instant.
+//!
+//! The clock's wall budget (`Clock::exhausted`, S-114) stops ARRIVALS and nothing else: what was
+//! admitted drains. A session's timer (`next_timer`) is armed at the start and after each firing,
+//! and only while work is left, so a periodic timer cannot keep an empty run alive.
+
+use super::events::Kind;
+use super::state::{Core, Setup};
+use crate::engine::{Outcome, Results, TimeSensitive};
+use crate::scheduler::Scheduler;
+use crate::transport::{Clock, Devices, Settled, Ticket};
+
+/// Run `rule` over `setup` on the event core, against `devices` on `clock`. The same `Results`
+/// as `engine::run_with_devices` reports, from the same metric code.
+pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> Results {
+    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills }) = drive_all(setup, rule, devices, clock);
+    // The warm-up (issue #33): what was submitted before it ran and is in the timetable
+    // (`experiments`), but no figure counts it.
+    let outcomes: Vec<Outcome> = every.iter().filter(|o| o.requested >= setup.params.warmup).cloned().collect();
+    let events = super::derived::as_run(setup.events, &arrivals);
+    let deadlines = crate::engine::Deadlines::of(&events, &outcomes);
+    let by_experiment = crate::engine::byexperiment::of(&events, &outcomes);
+    let mut results = super::super::runner::results(outcomes, (setup.graph, setup.params, &events), rule, devices.calendar().watermarks());
+    (results.cancelled, results.warmup, results.batch_fill) = (cancelled, setup.params.warmup, fills);
+    if setup.params.warmup > 0.0 {
+        results.experiments = every;
+    }
+    (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
+    (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
+    results.by_experiment = by_experiment;
+    results
+}
+
+/// What a run counts besides its outcomes: the time-sensitive steps, the plate-visits given up
+/// on, the windows' report (expired, by step) and the breakdowns.
+struct Tally {
+    late: TimeSensitive,
+    abandoned: usize,
+    windows: (usize, Vec<crate::engine::StepResult>),
+    breakdowns: Vec<crate::engine::Breakdown>,
+    operators: Option<crate::engine::OperatorUse>,
+    arrivals: super::entry::Map<usize, f64>,
+    cancelled: usize,
+    fills: Vec<crate::engine::BatchFill>,
+}
+
+/// The finished experiments, and what the run counted ([`Tally`]).
+fn drive_all(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> (Vec<Outcome>, Tally) {
+    #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
+    let started = std::time::Instant::now();
+    let mut core = Core::new(setup, rule, devices, clock);
+    core.start();
+    while let Some(t) = core.next_instant() {
+        while core.step(t) {}
+        #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
+        crate::engine::profiling::ENGINE_INSTANTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
+    crate::engine::profiling::ENGINE_CORE_NS.fetch_add(started.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+    let windows = std::mem::take(&mut core.windows).report();
+    let operators = core.crew_report(core.now);
+    let (arrivals, cancelled) = (std::mem::take(&mut core.derived.arrived), core.derived.cancelled);
+    let fills = core.fills.report(setup.graph);
+    let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills };
+    (core.finish(), tally)
+}
+
+impl Core<'_> {
+    fn start(&mut self) {
+        let own = |e: &&&crate::demand::DemandEvent| e.dag.as_ref().is_none_or(|d| d.spawned.is_none());
+        let mut arrivals: Vec<(f64, usize)> = self.demand.values().filter(own).map(|e| (e.time, e.experiment_id)).collect();
+        arrivals.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        arrivals.into_iter().for_each(|(t, id)| self.events.push(t, Kind::Arrive(id)));
+        self.schedule_breakdowns();
+        self.arm_timer();
+    }
+
+    /// Move to the next instant, applying the completion that set it, if one did.
+    fn next_instant(&mut self) -> Option<f64> {
+        if !self.work_left() {
+            return None;
+        }
+        let horizon = self.events.peek_time().unwrap_or(f64::INFINITY);
+        if let Some((ticket, settled)) = self.devices.next_completion_by(horizon) {
+            self.settle(ticket, settled);
+            return Some(self.now);
+        }
+        horizon.is_finite().then(|| self.advance(horizon))
+    }
+
+    /// One pass of the instant `t`. True if anything happened.
+    fn step(&mut self, t: f64) -> bool {
+        let mut moved = false;
+        while let Some((ticket, settled)) = self.devices.next_completion_by(t) {
+            self.settle(ticket, settled);
+            moved = true;
+        }
+        while let Some(event) = self.events.pop_due(t) {
+            self.apply(event.kind);
+            moved = true;
+        }
+        let admitted = self.admit_all();
+        let dispatched = self.dispatch_all();
+        self.arm_timer();
+        dispatched || admitted || moved
+    }
+
+    /// An answer from the port: the clock moves to it, then it is applied.
+    fn settle(&mut self, ticket: Ticket, settled: Settled) {
+        let (node, start) = self.service.remove(&ticket).unwrap_or_else(|| panic!("an answer for {ticket:?}, never issued"));
+        let _refuser = self.devices.refused();
+        match settled {
+            Settled::Done(c) => {
+                self.advance(c.departure);
+                self.done(node, start, c);
+            }
+            Settled::Refused(_) => {
+                self.advance(start);
+                self.refused(node, start);
+            }
+        }
+    }
+
+    fn apply(&mut self, kind: Kind) {
+        match kind {
+            Kind::Up(node) => self.repaired(node),
+            Kind::Breakdown(node) => self.breakdown(node),
+            Kind::Unloaded(node) => self.unloaded(node),
+            Kind::Crew(true) => self.operator_free(),
+            Kind::Crew(false) => self.crew_wake(),
+            Kind::Arrive(exp) => self.arrive(exp),
+            Kind::Join { job, node, minutes } => self.arrive_at(job, node, minutes),
+            Kind::Release(exp) => self.release_due(exp),
+            Kind::Expire(key) => self.expire(key),
+            Kind::Timer => {
+                self.session.on_timer(self.now);
+                self.arm_timer();
+            }
+            Kind::Open(node) => self.servers.touch(node),
+        }
+    }
+
+    /// `exp` was submitted: it joins the backlog, unless the wall budget is spent.
+    fn arrive(&mut self, exp: usize) {
+        self.to_arrive -= 1;
+        if self.clock.exhausted() {
+            return;
+        }
+        self.session.on_join(self.exps.get(exp), self.now);
+        self.gate.arrive(exp);
+    }
+
+    fn arm_timer(&mut self) {
+        let Some(t) = self.session.next_timer().filter(|&t| t > self.now && t != self.armed) else { return };
+        if self.work_left() {
+            self.armed = t;
+            self.events.push(t, Kind::Timer);
+        }
+    }
+
+    /// The clock moves to `t` (never back).
+    fn advance(&mut self, t: f64) -> f64 {
+        self.now = self.now.max(t);
+        self.clock.advance_to(self.now);
+        self.events.advance(self.now);
+        self.now
+    }
+
+    /// The run is over: everything admitted must have finished.
+    fn finish(self) -> Vec<Outcome> {
+        assert!(self.service.is_empty(), "{} operations still on the port and none answers", self.service.len());
+        let open = self.record.open_count() + self.gate.backlog().len();
+        assert_eq!(open, 0, "the run ended with {open} experiments unfinished");
+        self.record.outcomes()
+    }
+}

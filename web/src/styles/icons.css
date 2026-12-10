@@ -1,0 +1,41 @@
+/* The instrument class icons (lib/icons.ts, apps/render/widgets/classicon.ts): the hue is the
+ * class (the --color-node-* tokens the canvas paints with), the shape its capacity and duration.
+ * Solid unless something says otherwise; the bench overview's hollow and struck forms are in
+ * benches.css. `--icon-ground` is what shows through the glyph.
+ */
+
+.class-icon {
+  flex: none;
+  width: var(--icon, 18px);
+  height: var(--icon, 18px);
+  overflow: visible;
+}
+
+.icon-ss {
+  --icon-c: var(--color-node-ss);
+}
+
+.icon-sl {
+  --icon-c: var(--color-node-sl);
+}
+
+.icon-ms {
+  --icon-c: var(--color-node-ms);
+}
+
+.icon-ml {
+  --icon-c: var(--color-node-ml);
+}
+
+.icon-tr {
+  --icon-c: var(--color-node-tr);
+}
+
+.icon-body {
+  fill: var(--icon-c);
+}
+
+.icon-glyph {
+  fill: var(--icon-ground, var(--color-paper));
+  fill-rule: evenodd;
+}

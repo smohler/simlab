@@ -1,0 +1,99 @@
+//! How a declared instrument OPERATES (issues #25-#29), read off its manifest entry: its own
+//! hours, and whether it starts only what it can finish within them. A statistical node, and a
+//! lab node that states none of it, carries the default and runs exactly as before.
+
+use lab_manifest::Instrument;
+
+use crate::distributions::TimingDistribution;
+use crate::parameters::Hours;
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct NodeOps {
+    /// Its own hours, in place of the lab's (issue #25).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hours: Option<Hours>,
+    /// A step starts only if its planned minutes end within the hours.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub finish_in_hours: bool,
+    /// Its own chance of failing a step, in place of the run's `fail_rate` (issue #29).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fail_rate: Option<f64>,
+    /// Mean minutes of calendar time between breakdowns.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mtbf: Option<f64>,
+    /// Minutes a failure keeps it down, in place of the run's `downtime`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repair: Option<TimingDistribution>,
+    /// A preparation paid before a run when none is good (issue #26).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub setup: Option<lab_manifest::Setup>,
+    /// Items of different experiments one run takes together; 1 when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub batch: Option<usize>,
+    /// Minutes an under-full batch waits to fill (issue #41).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub batch_wait: Option<f64>,
+    /// Minutes of attended work at the start (`load`) and end (`unload`) of each run (#28).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub load: f64,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub unload: f64,
+    /// Its bench's zone (issue #30): only an experiment of that zone, or of none, uses it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// Plates it holds, a storage instrument's own capacity (issue #37).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub holds: Option<usize>,
+}
+
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
+}
+
+/// The operators on shift (`[operators]`, issue #28): how many, and their hours (absent: the lab's).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct Crew {
+    pub count: usize,
+    pub hours: Option<Hours>,
+}
+
+impl Crew {
+    pub fn of(o: &lab_manifest::Operators) -> Self {
+        Self { count: o.count, hours: o.hours.as_deref().map(hours_of) }
+    }
+}
+
+/// Validated `"HH:MM-HH:MM"` as `Hours`.
+fn hours_of(text: &str) -> Hours {
+    let (open, close) = lab_manifest::parse_hours(text).expect("validated with the manifest");
+    Hours::of(open, close)
+}
+
+impl NodeOps {
+    pub fn is_default(&self) -> bool {
+        let plain = self.hours.is_none() && !self.finish_in_hours && self.repair.is_none() && self.setup.is_none();
+        plain && self.fail_rate.is_none() && self.mtbf.is_none() && self.batch.is_none() && self.batch_wait.is_none() && self.load == 0.0 && self.unload == 0.0 && self.zone.is_none() && self.holds.is_none()
+    }
+
+    /// The instrument's manifest entry, already validated (`lab_manifest::parse`).
+    pub fn of(inst: &Instrument) -> Self {
+        let hours = inst.hours.as_deref().map(hours_of);
+        let repair = inst.repair.as_ref().map(super::lab::distribution);
+        let (setup, batch, load, unload) = (inst.setup.clone(), inst.batch, inst.load.unwrap_or(0.0), inst.unload.unwrap_or(0.0));
+        Self { hours, finish_in_hours: inst.finish_in_hours, fail_rate: inst.fail_rate, mtbf: inst.mtbf, repair, setup, batch, batch_wait: inst.batch_wait, load, unload, zone: None, holds: inst.holds }
+    }
+
+    /// May an experiment of `zone` use this instrument? Every one may use an instrument in no
+    /// zone, and an experiment in no zone may use any.
+    pub fn admits(&self, zone: Option<&str>) -> bool {
+        match (self.zone.as_deref(), zone) {
+            (Some(own), Some(wanted)) => own == wanted,
+            _ => true,
+        }
+    }
+
+    /// Its chance of failing a step: its own, else none when it fails by the clock, else `run`'s.
+    pub fn step_fail_rate(&self, run: f64) -> f64 {
+        self.fail_rate.unwrap_or(if self.mtbf.is_some() { 0.0 } else { run })
+    }
+}

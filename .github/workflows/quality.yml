@@ -1,0 +1,43 @@
+# The slow half of `just check`, nightly instead of per pull request (#68): CRAP needs an
+# instrumented coverage build of the whole workspace (12-20 minutes). LCOM rides along
+# because it needs qlty, which only this job uses.
+#
+# Each recipe prints one line per finding, or `SKIPPED: <tool> missing` when its tool is
+# absent (#69), so any output at all fails the job: a missing tool is never a silent pass.
+name: Quality (nightly)
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  APT_DEPS: >-
+    libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libgtk-3-dev
+    librsvg2-dev libssl-dev libfontconfig1-dev libfreetype6-dev libdbus-1-dev pkg-config
+
+jobs:
+  crap-lcom:
+    name: CRAP and LCOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y $APT_DEPS
+      - uses: jdx/mise-action@v2
+      - uses: Swatinem/rust-cache@v2
+      # Named toolchain, so the component lands on mise.toml's pin, not the runner's stable.
+      - name: llvm-tools for coverage
+        run: rustc --version && rustup component add llvm-tools-preview --toolchain 1.89
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-crap
+      - name: CRAP (coverage) and LCOM
+        run: |
+          out=$(just check::_check-crap-rust; just check::_check-lcom)
+          printf '%s\n' "$out"
+          [ -z "$out" ]

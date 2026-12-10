@@ -1,0 +1,59 @@
+# The static demo on GitHub Pages (#77): the page built for a host with no simlab server
+# (SIMLAB_STATIC=1, lib/staticmode.ts), every run in the visitor's tab through WASM.
+#
+# The site is the runtime file set only, staged by web/tools/stage.ts: never web/ itself
+# (node_modules, the sources, the tests), and never deployed from a branch, since the built
+# web/pkg/ is git-ignored. Staging stamps the two pages' entry bundle and stylesheet with the
+# commit the build stamped into the bundles (#78), so Pages' cache cannot pair files of two
+# builds. Asset URLs are relative, so the site works under the /simlab/ sub-path.
+#
+# Every push to main builds and stages the site, so a broken demo build is seen at once. The
+# deploy job runs only while the repository is public: Pages on a private repository needs a
+# paid plan, and until the visibility switch (#60) there is no site to deploy to.
+name: Demo (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling one halfway through.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and stage the static page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # mise.toml's toolchain: Rust with the wasm32 target, wasm-pack, bun and just.
+      - uses: jdx/mise-action@v2
+      - uses: Swatinem/rust-cache@v2
+      - name: SIMLAB_STATIC=1 just build::web
+        run: SIMLAB_STATIC=1 just build::web
+      # The same commit string the build stamped into the bundles; stage.ts refuses another.
+      - name: Stage the runtime file set
+        run: bun web/tools/stage.ts "$(git describe --always --dirty)" _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

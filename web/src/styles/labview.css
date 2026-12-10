@@ -1,0 +1,234 @@
+/* The Lab view (index.html #view-lab): the spec column, the stage with the results strip under it,
+ * and the sample experiment's column, closed until its button is pressed. A sheet opens between the spec column and the stage, which then
+ * narrows to a live preview and the tracker steps aside (body.sheet-open). The canvas is
+ * sized off #stage by apps/render/canvas.ts, so every column change here refits it.
+ */
+
+.view-lab {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+/* The sample experiment's column, opened from its button (apps/tracker/toggle.ts). */
+body.tracker-open .view-lab {
+  grid-template-columns: 280px minmax(0, 1fr) 280px;
+}
+
+body.sheet-open .view-lab {
+  grid-template-columns: 280px minmax(0, 1.6fr) minmax(300px, 1fr);
+}
+
+/* Beside a sheet the stage is a preview: no tracker, no results, no playback controls — only
+   what you need while a sheet is open (Run, and the other sheets). */
+body.sheet-open #tracker,
+body.sheet-open .week,
+body.sheet-open .stage-foot,
+body.sheet-open #sample,
+body.sheet-open .stage-bar .seg-group,
+body.sheet-open .stage-bar .speed-cell {
+  display: none;
+}
+
+/* Spec column: what this run is made of. */
+.spec-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--color-rule);
+  overflow-y: auto;
+}
+
+.spec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: 1px solid transparent;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.spec:hover,
+.spec.on {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-rule);
+}
+
+.spec-head {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.spec-name {
+  font-weight: var(--weight-bold);
+}
+
+.spec-mode {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.spec-text {
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+/* One line each, its whole text in its title (speccol.ts) when the column cuts it short. */
+.spec-line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spec-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-1);
+  border-top: 1px solid var(--color-rule);
+}
+
+/* The sheet: a document of its own, scrolling inside its column. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--color-rule);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheet-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 300;
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.sheet-pane[hidden] {
+  display: none;
+}
+
+.sheet-lede {
+  margin: 0;
+  max-width: 620px;
+  color: var(--color-muted);
+}
+
+/* The stage: the canvas and the bar of things you do to what it shows. */
+.lab-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.stage {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  /* The bench overview's tiles are laid over the canvas (benches.css). */
+  position: relative;
+}
+
+/* Why nothing is on the stage: over the empty canvas, in its middle. */
+.run-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.run-status[hidden] {
+  display: none;
+}
+
+.run-status .readout-row {
+  border: 0;
+  max-width: 60ch;
+}
+
+/* A Gantt view is taller than the stage; the stage scrolls, never the page. */
+.stage.stage-scroll {
+  overflow-y: auto;
+}
+
+/* Kept from S-148: Tailwind's `.block` beat `[hidden]` on order alone, so the canvas needs a
+   rule specific enough (1-1-0) to win on specificity instead. */
+#canvas[hidden] {
+  display: none;
+}
+
+/* "This week": the results strip under the lab. No scroll box of its own: the strip's
+   popovers open upward over the stage, and a box that scrolls would clip them. */
+.week {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-rule);
+}
+
+.week-body .readout {
+  flex-wrap: wrap;
+  margin-left: 0;
+  row-gap: var(--space-3);
+}
+
+/* The tracker: a column of its own, scrolling inside it. */
+.tracker-col {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-left: 1px solid var(--color-rule);
+  background: var(--color-bg-panel);
+  color: var(--color-muted);
+}

@@ -1,0 +1,25 @@
+[package]
+name = "simlab-desktop"
+description = "The simlab web UI in a desktop window, served by the in-process Rocket app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+simlab = { path = "../.." }
+rocket = { version = "0.5.1", default-features = false, features = ["json"] }
+tauri = { version = "~2.11.6", features = [] }
+
+[build-dependencies]
+tauri-build = { version = "~2.6.3", features = [] }
+
+[features]
+# Must NOT be in `default`: `cargo test --workspace` and `cargo clippy --workspace` unify
+# features across members, so a default-on `cloud` would reach every crate and the
+# `cfg(not(feature = "cloud"))` tests would silently vanish from the gate.
+cloud = ["simlab/cloud"]

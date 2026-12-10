@@ -1,0 +1,22 @@
+[package]
+name = "simlab-analysis"
+description = "Analysis: the scheduler comparison harness (benchmark) and the human-readable report"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+simlab-engine = { workspace = true }
+lab-manifest = { workspace = true }
+
+# The comparison harness runs its scenarios in parallel; wasm32 has no threads here.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.10"

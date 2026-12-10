@@ -1,0 +1,199 @@
+/* All settings (apps/render/settings/) and the settings rows the Lab and Work sheets reuse:
+ * a group list, the search and changed-only filter, the command line, and one row per
+ * setting — name and meaning, control, command-line name, and a dot when it differs from the
+ * command-line default.
+ */
+
+.view-settings {
+  display: flex;
+  align-items: stretch;
+}
+
+.view-settings[hidden] {
+  display: none;
+}
+
+.set-groups {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-5) var(--space-3);
+  border-right: 1px solid var(--color-rule);
+}
+
+.set-group {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+}
+
+.set-count {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.set-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.set-head,
+.set-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.set-head .page-title {
+  font-size: 1.875rem;
+}
+
+input.set-search {
+  flex: 0 1 340px;
+}
+
+.set-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.set-said {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.set-said:empty {
+  display: none;
+}
+
+.set-said-error {
+  color: var(--color-warning);
+}
+
+.set-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule);
+}
+
+.set-command-label {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.set-command-text {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.set-group-head {
+  margin: 0;
+  padding: var(--space-5) 2px var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.set-group-head[hidden],
+.set-row[hidden],
+.set-none[hidden] {
+  display: none;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(170px, 1fr) minmax(150px, 0.9fr) 10px;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 2px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.set-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.set-desc:empty {
+  display: none;
+}
+
+.set-desc {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* A baked setting costs a fleet rebuild; in Cloud its command-line name says so in the warning
+   hue (S-133). Local has no fleet, so there nothing is baked into anything. */
+body[data-fidelity="cloud"] .set-baked .set-cli {
+  color: var(--color-warning);
+}
+
+.set-cli {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.set-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.set-dot.on {
+  background: var(--color-accent);
+}
+
+.set-none {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* A distribution or the class mix is a button that says its value and opens to its editor
+   (settings/disclosure.ts): the chip of dist.css, sized as the row's other buttons. */
+.set-control .dist-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+  background: transparent;
+  list-style: none;
+}
+
+.set-control .dist-summary::-webkit-details-marker {
+  display: none;
+}
+
+.set-control .dist-control:not([open]) {
+  align-items: flex-start;
+}
+
+.set-control .dist-fields {
+  flex-wrap: wrap;
+}
+
+.dist-control.locked > .dist-summary {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

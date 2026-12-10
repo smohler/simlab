@@ -1,0 +1,84 @@
+//! The analysis worker's entry: one run, answered as its headline figures only.
+//!
+//! `simulate` / `simulate_lab` return the whole run — the graph and every plate's recorded
+//! visits — because the page animates it. A batch (all 30 rules, a lever table, a sweep) only
+//! reads a handful of numbers per run, and the full JSON is megabytes at a screen-sized week
+//! (`computeroute.ts` measured 1.8 MB at 900 experiments of 3 plates x 5 rounds), so parsing it
+//! thirty times would cost more than the runs. This runs exactly what those two run, with the
+//! same params, lab and seed, and serializes only `Summary`.
+//!
+//! A refusal is `{"error": "..."}`, never a panic, for BOTH layouts: a worker that panics is
+//! dead for every batch after it, where `simulate` only loses the one frame.
+//!
+//! An experiment file in force IS the week (`--experiments`), so it is part of a run's
+//! configuration here as it is in `simulate_experiments`: empty means generated work.
+
+use simlab::{demand, engine, graph, labweek, parameters, protocol, scheduler};
+use wasm_bindgen::prelude::*;
+
+use crate::lab::{error, manifest};
+
+/// The figures a comparison reads, as `engine::Results` holds them (percentages are 0-100).
+#[derive(serde::Serialize)]
+struct Summary {
+    total: usize,
+    completed: usize,
+    rerouted: usize,
+    avg_time: f64,
+    avg_idle_time: f64,
+    avg_backlog_time: f64,
+    execution_efficiency: f64,
+    facility_utilization: f64,
+    system_efficiency: f64,
+    total_instruments: usize,
+    class_use: Vec<engine::ClassUse>,
+}
+
+impl From<&engine::Results> for Summary {
+    fn from(r: &engine::Results) -> Self {
+        Summary {
+            total: r.total,
+            completed: r.completed,
+            rerouted: r.rerouted,
+            avg_time: r.avg_time,
+            avg_idle_time: r.avg_idle_time,
+            avg_backlog_time: r.avg_backlog_time,
+            execution_efficiency: r.execution_efficiency,
+            facility_utilization: r.facility_utilization,
+            system_efficiency: r.system_efficiency,
+            total_instruments: r.total_instruments,
+            class_use: r.class_use.clone(),
+        }
+    }
+}
+
+/// Run once and answer the headline figures. An empty `lab_json` runs the random layout the
+/// params describe; otherwise it is a declared lab in the page's JSON, as `simulate_lab` takes.
+/// A non-empty `experiments_json` is an experiment file, run as `simulate_experiments` runs it.
+#[wasm_bindgen]
+pub fn summarize(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64) -> String {
+    match run(params_json, lab_json, experiments_json, seed) {
+        Ok(r) => serde_json::to_string(&Summary::from(&r)).expect("a summary serializes"),
+        Err(why) => error(&why),
+    }
+}
+
+type Scenario = (graph::Graph, Vec<demand::DemandEvent>);
+
+fn run(params_json: &str, lab_json: &str, experiments: &str, seed: u64) -> Result<engine::Results, String> {
+    let mut params = crate::lab::params(params_json)?;
+    let (g, events) = scenario(&mut params, lab_json, experiments, seed)?;
+    let sched = scheduler::from_name(&params.scheduler_type);
+    Ok(engine::run(&g, &params, &events, seed, &*sched))
+}
+
+fn scenario(params: &mut parameters::Parameters, lab_json: &str, experiments: &str, seed: u64) -> Result<Scenario, String> {
+    let lab = if lab_json.trim().is_empty() { None } else { Some(manifest(lab_json)?) };
+    if !experiments.trim().is_empty() {
+        return protocol::scenario(params, experiments, lab.as_ref(), seed);
+    }
+    match lab {
+        Some(m) => labweek::scenario(&m, params, seed),
+        None => params.validate().and_then(|()| labweek::check_layout(params)).map(|()| (graph::Graph::build(params), demand::generate(params, seed))),
+    }
+}

@@ -1,0 +1,18 @@
+# The docker build context for every `deploy/*.Dockerfile` is this directory — the repo
+# root, so the images build against the REAL `Cargo.toml` and `Cargo.lock` instead of
+# re-resolving their dependency graph from crates.io at build time. See
+# `deploy/fleet.Dockerfile` for the whole story.
+#
+# This file is mandatory, not an optimization: without it the context is the whole repo,
+# which is a 1.2 GB `target/` and a 191 MB `web/`. What is left is ~7 MB.
+#
+# `net/bridge/src/cluster/imagetests.rs` pins the two lines that are load-bearing.
+target/
+.git/
+.github/
+web/
+docs/
+lcov.info
+**/*.md
+.DS_Store
+*.tmp

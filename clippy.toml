@@ -1,0 +1,8 @@
+# Clippy configuration for simlab
+# Enforces coding standards from CLAUDE.md global rules
+
+# Function length limit: "No function may be longer than 16 lines"
+too-many-lines-threshold = 16
+
+# Additional complexity thresholds
+cognitive-complexity-threshold = 15

@@ -1,0 +1,34 @@
+[package]
+name = "simlab-wasm"
+description = "The simulator compiled to WebAssembly for the web page: runs, rankings and lab editing in the browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# `path = ".."` resolves to the root PACKAGE, not the workspace — correct only
+# because the root is both. `default-features = false` is what keeps `net/` out of
+# the wasm build: it drops `server` (Rocket and tokio), and the networked feature
+# stays off, so no axum or reqwest either; none support wasm32 at all. Restoring default
+# features here does not fail at resolve time; it fails at link time, deep in a
+# dependency nobody was looking at.
+simlab = { path = "..", default-features = false }
+wasm-bindgen = "0.2"
+serde = { workspace = true }
+# `float_roundtrip` comes with the workspace entry; see the root Cargo.toml.
+serde_json = { workspace = true }
+# Not used directly: `rand` 0.8 draws OS entropy through getrandom 0.2, which has no
+# source on wasm32-unknown-unknown and fails to compile there unless `js` points it at the
+# browser's `crypto.getRandomValues`. Every run is seeded, so it only has to compile.
+getrandom = { version = "0.2", features = ["js"] }
+console_error_panic_hook = "0.1"
+# The lab editor's manifest type, so a lab crosses the JS boundary as the crate's own JSON.
+lab-manifest = { workspace = true }

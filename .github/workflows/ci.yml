@@ -1,0 +1,107 @@
+# Build, test and lint every pull request and every push to main (#68).
+#
+# The toolchain is mise.toml's (Rust 1.89 with the wasm32 target, just, bun, qlty,
+# wasm-pack), installed by jdx/mise-action, so CI builds with exactly what a contributor's
+# `mise install` gives. The tests are hermetic: the fleet's bridge and fidelity tests drive
+# shell-script stubs (SIMLAB_DOCKER / SIMLAB_AWS), so no docker is needed.
+#
+# `--workspace` includes crates/desktop (Tauri), whose Linux build links WebKitGTK; the
+# system libraries below are what it and the root crate (fontconfig and freetype through
+# plotters, OpenSSL through the cloud transport) need. Installing them keeps the desktop
+# crate under the same tests and lints as the rest, rather than excluding it.
+#
+# The cheap half of `just check` (function length and complexity, file length, files per
+# directory, tsc) runs here on every pull request; CRAP/coverage (12-20 minutes) and LCOM run
+# nightly, in quality.yml.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  APT_DEPS: >-
+    libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libgtk-3-dev
+    librsvg2-dev libssl-dev libfontconfig1-dev libfreetype6-dev libdbus-1-dev pkg-config
+
+jobs:
+  rust:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y $APT_DEPS
+      - uses: jdx/mise-action@v2
+      # The toolchain this run built with, in the log, and a failure if it is not the pin.
+      - name: Toolchain
+        run: rustc --version && cargo --version && rustc --version | grep -q ' 1\.89\.'
+      - uses: Swatinem/rust-cache@v2
+      - name: just test::rust (lib, integration and doc tests, with and without cloud)
+        run: just test::rust
+
+  web:
+    name: Web tests and CLI flags
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y $APT_DEPS
+      - uses: jdx/mise-action@v2
+      - uses: Swatinem/rust-cache@v2
+      - name: just test::web (builds the wasm, the page and the server, then vitest)
+        run: just test::web
+      - name: just test::cli (every CLI flag family exits 0)
+        run: just test::cli
+
+  lint:
+    name: Format and clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y $APT_DEPS
+      - uses: jdx/mise-action@v2
+      - uses: Swatinem/rust-cache@v2
+      # rustfmt.toml disables formatting (#70); this fails if that file goes.
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+      - name: clippy (native, every feature and target)
+        run: cargo clippy --workspace --all-targets --features server,cloud -- -D warnings
+      # The wasm build compiles cfg(wasm32) paths the native one never sees.
+      - name: clippy (wasm32)
+        working-directory: wasm
+        run: cargo clippy --target wasm32-unknown-unknown -- -D warnings
+      - name: web dependencies (for tsc)
+        working-directory: web
+        run: bun install --frozen-lockfile
+      # Each recipe prints one line per finding, so any output fails the step: the 16-line
+      # and complexity limits, file length, files per directory and TypeScript errors.
+      - name: Code limits and tsc (the per-PR half of just check)
+        run: |
+          out=$(just check::_check-clippy; just check::_check-file-length; just check::_check-directory-size; just check::_check-typescript)
+          printf '%s\n' "$out"
+          [ -z "$out" ]
+
+  deny:
+    name: cargo deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      # Licences, advisories, bans and sources, as deny.toml states them.
+      - name: cargo deny check
+        run: cargo deny check

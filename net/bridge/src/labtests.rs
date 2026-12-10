@@ -1,0 +1,163 @@
+//! Tests for [`super`]: the device count, the kind table's coverage, and that
+//! `dist_balance` actually reaches the layout. Split out of `lab.rs` the same way
+//! `lib.rs` keeps `tests.rs` — included by `#[path]` because `src/` here is flat.
+
+use super::*;
+
+fn spec(bpa_num: usize, ipb_num: usize, dist_balance: f64) -> Facility {
+    Facility {
+        bpa_num,
+        ipb_num,
+        dist_balance,
+        storage_capacity: 8,
+        fail_rate: 0.0,
+        downtime: 0.0,
+        sim_duration: 480.0,
+        seed: 7,
+        time_factor: 1.0,
+        time_budget_secs: 60,
+        node_type_ratios: [0.2; 5],
+        poll_interval_ms: 1000,
+        scheduler: "fcfs".to_string(),
+    }
+}
+
+/// The device types on one bench, sorted — a bench owns `ipb` consecutive slots.
+fn bench_types(lab: &LabConfig, bench: usize, ipb: usize) -> Vec<String> {
+    let mut types: Vec<String> = lab.equipment[bench * ipb..(bench + 1) * ipb]
+        .iter()
+        .map(|e| e.device_type.clone())
+        .collect();
+    types.sort();
+    types
+}
+
+#[test]
+fn device_count_is_bpa_times_ipb() {
+    // Across balances, because the host's rounding fix-up is what makes this hold:
+    // most per-slot counts round, and an unadjusted bench misses its own size.
+    for &(bpa, ipb) in &[(1usize, 1usize), (3, 6), (10, 10), (12, 18), (5, 5), (2, 9)] {
+        for &balance in &[0.0, 0.25, 0.5, 0.9, 1.0] {
+            let lab = build(&spec(bpa, ipb, balance)).expect("a non-empty facility builds");
+            assert_eq!(lab.equipment.len(), bpa * ipb, "{bpa}x{ipb} at balance {balance}");
+        }
+    }
+}
+
+/// An operation no device advertises makes the workflow unschedulable, which the
+/// kernel expresses as a HANG rather than an error — so pin it, including in the
+/// degenerate single-bench specialized layouts where the bench builds one slot only.
+#[test]
+fn every_host_kind_maps_to_a_covered_operation() {
+    for &(bpa, ipb, bal) in &[(1usize, 1usize, 1.0f64), (1, 10, 1.0), (3, 6, 0.5), (10, 10, 0.0)] {
+        let lab = build(&spec(bpa, ipb, bal)).expect("a non-empty facility builds");
+        for kind in kind_names() {
+            let op = operation_for(kind).expect("an advertised kind must resolve");
+            assert!(
+                lab.equipment.iter().any(|e| e.operations.contains(&op)),
+                "kind '{kind}' -> {op} uncovered at {bpa}x{ipb} balance {bal}"
+            );
+        }
+    }
+}
+
+/// The resilience hypothesis IS this difference. Identical spreads mean `dist_balance`
+/// never reached the layout and distributed mode tests nothing. 5x5 because that is
+/// where the host's interpolation is exact: fair share = 5/5 = 1 of every slot, so no
+/// rounding fix-up can be mistaken for the effect being measured.
+#[test]
+fn mixed_and_specialized_benches_spread_differently() {
+    let mixed = build(&spec(5, 5, 0.0)).unwrap();
+    let specialized = build(&spec(5, 5, 1.0)).unwrap();
+    let mixed_types: Vec<_> = (0..5).map(|b| bench_types(&mixed, b, 5)).collect();
+    let spec_types: Vec<_> = (0..5).map(|b| bench_types(&specialized, b, 5)).collect();
+
+    let every_slot = ["liquid", "liquidslow", "measure", "storage", "trash"];
+
+    assert_ne!(mixed_types, spec_types, "dist_balance does not reach the layout");
+    assert!(mixed_types.iter().all(|b| *b == mixed_types[0]), "balance 0.0: benches are alike");
+    assert_eq!(mixed_types[0], every_slot, "balance 0.0: one instrument of every slot per bench");
+    assert!(spec_types.iter().all(|b| b.iter().all(|t| *t == b[0])), "balance 1.0: one slot each");
+    assert_eq!(spec_types[3][0], "liquidslow", "bench 3 must specialize in slot 3 % 5");
+}
+
+/// Never a default: a kind the host adds without updating the table must stop the run
+/// loudly instead of being translated into somebody else's instrument.
+#[test]
+fn an_unknown_kind_is_rejected_and_names_it() {
+    let err = operation_for("centrifuge").expect_err("an unmapped kind must not resolve");
+    assert!(err.contains("unknown kind 'centrifuge'"), "{err}");
+    assert!(err.contains("liquidslow"), "the error must list the valid kinds: {err}");
+    assert_eq!(KIND_OPS.len(), 7, "the host advertises exactly 7 kinds");
+    assert!(kind_names().iter().all(|k| operation_for(k).is_ok()), "every listed kind resolves");
+}
+
+/// Two host kinds sharing one node type must land on ONE instrument advertising both
+/// operations — the host's Single/Long device is its measurement device AND its
+/// incubator (`traits.rs:180`) — and a slot whose kinds request the same operation
+/// must advertise it once, not twice.
+#[test]
+fn kinds_sharing_a_node_type_share_one_device() {
+    let lab = build(&spec(5, 5, 0.0)).unwrap();
+    let ops = |t: &str| {
+        let d = lab.equipment.iter().find(|e| e.device_type == t).expect("slot present");
+        d.operations.clone()
+    };
+    assert_eq!(ops("measure"), [Operation::Read, Operation::Incubate], "one Single/Long device");
+    assert_eq!(ops("liquid"), [Operation::Transfer], "liquid + liquidfast dedupe to one op");
+    assert_eq!(ops("storage"), [Operation::Wait], "storage does no chemistry");
+    assert_eq!(ops("trash"), [Operation::Wait], "nor does trash");
+}
+
+/// The whole table, pinned. This map is duplicated in `workflow::operation` (a
+/// submitted STEP's requested op) and the two MUST agree: a step whose op no device of
+/// that kind advertises is silently scheduled onto whichever other slot happens to
+/// list it, so the run finishes on the wrong instrument class and only the reported
+/// numbers are wrong. That is not a failure any other assertion in the batch catches.
+#[test]
+fn every_kind_maps_to_its_pinned_operation() {
+    let want = [
+        ("storage", Operation::Wait),
+        ("measure", Operation::Read),
+        ("incubate", Operation::Incubate),
+        ("liquid", Operation::Transfer),
+        ("liquidfast", Operation::Transfer),
+        ("liquidslow", Operation::Dispense),
+        ("trash", Operation::Wait),
+    ];
+    for (kind, op) in want {
+        assert_eq!(operation_for(kind).unwrap(), op, "kind '{kind}'");
+    }
+    assert_eq!(kind_names().len(), want.len(), "a kind was added without pinning its operation");
+}
+
+/// T-234 addresses devices by this convention, and so does
+/// `devices.json` (`cluster::manifest`) — 1-based, gapless, flat across benches.
+#[test]
+fn device_ids_follow_the_sim_device_convention() {
+    let lab = build(&spec(2, 3, 0.5)).unwrap();
+    let ids: Vec<_> = lab.equipment.iter().map(|e| e.id.as_str()).collect();
+    let want = ["sim-device-1", "sim-device-2", "sim-device-3", "sim-device-4", "sim-device-5",
+        "sim-device-6"];
+    assert_eq!(ids, want);
+    assert!(lab.equipment.iter().all(|e| e.available), "a fresh facility is all up");
+    assert_eq!(lab.name, "sim-facility-7", "the lab name must carry the spec's seed");
+}
+
+/// Zero instruments is a spec error, not an empty lab: an empty lab schedules nothing
+/// and would hang exactly like an uncovered operation.
+#[test]
+fn a_facility_with_no_instruments_is_an_error() {
+    let err = build(&spec(4, 0, 0.5)).expect_err("0 instruments must not build");
+    assert!(err.contains("no instruments"), "{err}");
+    assert!(build(&spec(0, 8, 0.5)).is_err(), "no benches means no instruments either");
+}
+
+/// A device advertising nothing is a device the scheduler can never place work on.
+#[test]
+fn every_device_advertises_at_least_one_operation() {
+    for &balance in &[0.0, 0.5, 1.0] {
+        let lab = build(&spec(5, 4, balance)).unwrap();
+        assert!(lab.equipment.iter().all(|e| !e.operations.is_empty()), "balance {balance}");
+    }
+}

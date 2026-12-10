@@ -1,0 +1,160 @@
+/* Form controls: the generic input/select base, then the panel's variants.
+ *
+ * Order matters and is preserved from the pre-split cascade: the bare
+ * input[type="number"] rules come first, and `.apollo-input[type="number"]`
+ * outranks them on specificity rather than on source order.
+ *
+ * Borders went 2px/3px to 1px throughout. Weight was doing the work colour
+ * should: the primary action is now a filled accent button, secondary is an
+ * outline, and hover no longer promises every control is about to act.
+ */
+
+.input,
+input[type="number"],
+input[type="text"],
+select {
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule-strong);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+
+/* Number inputs need extra right padding for spinner buttons */
+input[type="number"] {
+  padding-right: 4px;
+  text-align: right;
+}
+
+.input:focus,
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.input:hover,
+input:hover,
+select:hover {
+  border-color: var(--color-subtle);
+}
+
+input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+/* Panel inputs */
+.apollo-input {
+  width: 56px;
+  height: 28px;
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+  text-align: center;
+  padding: 0 var(--space-1);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+
+/* Dropdowns must fit their longest option label ("constant", "lognormal") plus
+   the native arrow — the fixed 56px number width clips them to "con". */
+select.apollo-input {
+  width: auto;
+  min-width: 88px;
+  font-family: var(--font-ui);
+  text-align: left;
+  padding: 0 var(--space-2);
+}
+
+.apollo-input:hover {
+  border-color: var(--color-subtle);
+}
+
+.apollo-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.apollo-input::-webkit-outer-spin-button,
+.apollo-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.apollo-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Panel buttons */
+.apollo-btn {
+  min-width: 64px;
+  height: 30px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background 0.12s var(--ease),
+    border-color 0.12s var(--ease),
+    color 0.12s var(--ease);
+  position: relative;
+  white-space: nowrap;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Focus ring is drawn on ::before so it sits outside the border without
+   shifting layout. */
+.apollo-btn::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+}
+
+.apollo-btn-secondary {
+  background: transparent;
+  border-color: var(--color-rule-strong);
+  color: var(--color-muted);
+}
+
+.apollo-btn-secondary:hover {
+  border-color: var(--color-subtle);
+  color: var(--color-ink);
+}
+
+.apollo-btn-secondary:active {
+  transform: translateY(1px);
+}
+
+/* The current view. index.html has carried `.active` on the view buttons all
+   along with no rule to render it, so which view you were in was invisible. */
+.apollo-btn-secondary.active {
+  background: var(--color-accent-wash);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--weight-bold);
+}
+
+.apollo-btn:focus-visible {
+  outline: none;
+}
+
+.apollo-btn:focus-visible::before {
+  border-color: var(--color-accent);
+}

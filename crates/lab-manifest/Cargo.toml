@@ -1,0 +1,20 @@
+[package]
+name = "lab-manifest"
+description = "Parse and validate a TOML lab manifest: benches, named instruments, per-instrument processing times"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+# Deliberately knows nothing about `simlab`: the manifest is a DESCRIPTION of a lab, and
+# turning it into a facility graph is the simulator's job (`simlab::graph::lab`). Keeping
+# the dependency one-way is what lets this crate leave the workspace unchanged later.
+[dependencies]
+serde = { workspace = true }
+# 0.8 because the root lock already resolves 0.8.23 (through Rocket's figment), so this
+# crate adds no new version of anything.
+toml = "0.8"

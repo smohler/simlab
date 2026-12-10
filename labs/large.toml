@@ -1,0 +1,281 @@
+# A large, fully declared lab: 12 benches of unequal size, 192 instruments.
+#
+#   simlab --lab labs/large.toml
+#   simlab --lab labs/large.toml -v --compare schedulers random,heft,edf
+#
+# The format, and what each capacity x duration class does, is documented at the top of
+# labs/small.toml. This lab is laid out the way a production screening facility often is:
+# work cells that specialize (intake, liquid handling, bulk dispense, incubation, readout)
+# plus two mixed cells that can do a bit of everything. Every instrument but the waste bins states its own processing time; the
+# bins take the trash default (1 minute).
+
+[lab]
+name = "Large Screening Facility"
+
+[transit]
+within_bench = 0.75
+between_benches = 4.0
+
+# 16 instruments
+[[bench]]
+name = "Sample Intake A"
+instruments = [
+  { name = "Plate Hotel A-01",       capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Plate Hotel A-02",       capacity = "single", duration = "short", processing_time = 1.7 },
+  { name = "Plate Hotel A-03",       capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Plate Hotel A-04",       capacity = "single", duration = "short", processing_time = 1.6 },
+  { name = "Plate Hotel A-05",       capacity = "single", duration = "short", processing_time = 2.3 },
+  { name = "Plate Hotel A-06",       capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Plate Hotel A-07",       capacity = "single", duration = "short", processing_time = 1.6 },
+  { name = "Plate Hotel A-08",       capacity = "single", duration = "short", processing_time = 2.3 },
+  { name = "96-Channel Handler A-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.6, std_dev = 1.2 } },
+  { name = "96-Channel Handler A-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.8, std_dev = 1.3 } },
+  { name = "96-Channel Handler A-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.7, std_dev = 1.2 } },
+  { name = "96-Channel Handler A-4", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.8, std_dev = 1.2 } },
+  { name = "8-Channel Pipettor A-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 16.8, std_dev = 2.0 } },
+  { name = "8-Channel Pipettor A-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 18.0, std_dev = 2.2 } },
+  { name = "8-Channel Pipettor A-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 15.9, std_dev = 1.9 } },
+  { name = "Intake Waste A",         capacity = "trash" },
+]
+
+# 16 instruments
+[[bench]]
+name = "Sample Intake B"
+instruments = [
+  { name = "Plate Hotel B-01",       capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Plate Hotel B-02",       capacity = "single", duration = "short", processing_time = 2.4 },
+  { name = "Plate Hotel B-03",       capacity = "single", duration = "short", processing_time = 2.9 },
+  { name = "Plate Hotel B-04",       capacity = "single", duration = "short", processing_time = 2.4 },
+  { name = "Plate Hotel B-05",       capacity = "single", duration = "short", processing_time = 2.1 },
+  { name = "Plate Hotel B-06",       capacity = "single", duration = "short", processing_time = 3.0 },
+  { name = "Plate Hotel B-07",       capacity = "single", duration = "short", processing_time = 1.6 },
+  { name = "Plate Hotel B-08",       capacity = "single", duration = "short", processing_time = 2.8 },
+  { name = "96-Channel Handler B-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.4, std_dev = 1.2 } },
+  { name = "96-Channel Handler B-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.9, std_dev = 1.2 } },
+  { name = "96-Channel Handler B-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.9, std_dev = 1.2 } },
+  { name = "96-Channel Handler B-4", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.4, std_dev = 1.3 } },
+  { name = "8-Channel Pipettor B-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 17.9, std_dev = 2.2 } },
+  { name = "8-Channel Pipettor B-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 16.0, std_dev = 1.9 } },
+  { name = "8-Channel Pipettor B-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 17.2, std_dev = 2.1 } },
+  { name = "Intake Waste B",         capacity = "trash" },
+]
+
+# 17 instruments
+[[bench]]
+name = "Liquid Handling North"
+instruments = [
+  { name = "96-Channel Handler N-1",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.4, std_dev = 1.4 } },
+  { name = "96-Channel Handler N-2",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.6, std_dev = 1.3 } },
+  { name = "96-Channel Handler N-3",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.1, std_dev = 1.3 } },
+  { name = "96-Channel Handler N-4",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.7, std_dev = 1.2 } },
+  { name = "96-Channel Handler N-5",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.7, std_dev = 1.2 } },
+  { name = "96-Channel Handler N-6",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.1, std_dev = 1.2 } },
+  { name = "384-Channel Handler N-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.5, std_dev = 1.1 } },
+  { name = "384-Channel Handler N-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 8.8, std_dev = 1.1 } },
+  { name = "384-Channel Handler N-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 8.4, std_dev = 1.0 } },
+  { name = "384-Channel Handler N-4", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.3, std_dev = 1.1 } },
+  { name = "Acoustic Dispenser N-1",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 5.9, std_dev = 0.7 } },
+  { name = "Acoustic Dispenser N-2",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 5.4, std_dev = 0.6 } },
+  { name = "Plate Stacker N-1",       capacity = "single", duration = "short", processing_time = 2.7 },
+  { name = "Plate Stacker N-2",       capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Plate Stacker N-3",       capacity = "single", duration = "short", processing_time = 1.9 },
+  { name = "Plate Stacker N-4",       capacity = "single", duration = "short", processing_time = 2.4 },
+  { name = "Tip Waste N",             capacity = "trash" },
+]
+
+# 17 instruments
+[[bench]]
+name = "Liquid Handling South"
+instruments = [
+  { name = "96-Channel Handler S-1",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.1, std_dev = 1.3 } },
+  { name = "96-Channel Handler S-2",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 12.1, std_dev = 1.5 } },
+  { name = "96-Channel Handler S-3",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.7, std_dev = 1.4 } },
+  { name = "96-Channel Handler S-4",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.4, std_dev = 1.2 } },
+  { name = "96-Channel Handler S-5",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 12.4, std_dev = 1.5 } },
+  { name = "96-Channel Handler S-6",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.9, std_dev = 1.2 } },
+  { name = "384-Channel Handler S-1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 8.8, std_dev = 1.1 } },
+  { name = "384-Channel Handler S-2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.8, std_dev = 1.2 } },
+  { name = "384-Channel Handler S-3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 8.0, std_dev = 1.0 } },
+  { name = "384-Channel Handler S-4", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 9.0, std_dev = 1.1 } },
+  { name = "Acoustic Dispenser S-1",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 4.6, std_dev = 0.6 } },
+  { name = "Acoustic Dispenser S-2",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 6.5, std_dev = 0.8 } },
+  { name = "Plate Stacker S-1",       capacity = "single", duration = "short", processing_time = 2.6 },
+  { name = "Plate Stacker S-2",       capacity = "single", duration = "short", processing_time = 2.4 },
+  { name = "Plate Stacker S-3",       capacity = "single", duration = "short", processing_time = 2.8 },
+  { name = "Plate Stacker S-4",       capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Tip Waste S",             capacity = "trash" },
+]
+
+# 14 instruments
+[[bench]]
+name = "Bulk Dispense"
+instruments = [
+  { name = "Bulk Reagent Dispenser 1", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 37.0, max = 51.7 } },
+  { name = "Bulk Reagent Dispenser 2", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 35.8, max = 49.4 } },
+  { name = "Bulk Reagent Dispenser 3", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 38.4, max = 56.0 } },
+  { name = "Bulk Reagent Dispenser 4", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 34.7, max = 50.1 } },
+  { name = "Bulk Reagent Dispenser 5", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 30.6, max = 46.2 } },
+  { name = "Bulk Reagent Dispenser 6", capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 36.5, max = 54.4 } },
+  { name = "Plate Washer 1",           capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 38.2, max = 50.5 } },
+  { name = "Plate Washer 2",           capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 33.9, max = 49.2 } },
+  { name = "Plate Washer 3",           capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 30.2, max = 43.9 } },
+  { name = "Plate Washer 4",           capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 31.7, max = 42.6 } },
+  { name = "Plate Washer 5",           capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 30.6, max = 46.7 } },
+  { name = "Bulk Plate Hotel 1",       capacity = "single", duration = "short", processing_time = 1.7 },
+  { name = "Bulk Plate Hotel 2",       capacity = "single", duration = "short", processing_time = 1.9 },
+  { name = "Bulk Plate Hotel 3",       capacity = "single", duration = "short", processing_time = 2.1 },
+]
+
+# 18 instruments
+[[bench]]
+name = "Incubation Bay 1"
+instruments = [
+  { name = "CO2 Incubator 1-01",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "CO2 Incubator 1-02",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 1-03",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 1-04",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "CO2 Incubator 1-05",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "CO2 Incubator 1-06",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 1-07",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 1-08",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "CO2 Incubator 1-09",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 1-10",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "Shaking Incubator 1-1", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.38 } },
+  { name = "Shaking Incubator 1-2", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.02 } },
+  { name = "Shaking Incubator 1-3", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 3.66 } },
+  { name = "Shaking Incubator 1-4", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 3.48 } },
+  { name = "Shaking Incubator 1-5", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 3.3 } },
+  { name = "Incubation Buffer 1-1", capacity = "single", duration = "short", processing_time = 1.7 },
+  { name = "Incubation Buffer 1-2", capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Incubation Buffer 1-3", capacity = "single", duration = "short", processing_time = 1.5 },
+]
+
+# 18 instruments
+[[bench]]
+name = "Incubation Bay 2"
+instruments = [
+  { name = "CO2 Incubator 2-01",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 2-02",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 2-03",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 2-04",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 2-05",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 2-06",    capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "CO2 Incubator 2-07",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 2-08",    capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "CO2 Incubator 2-09",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "CO2 Incubator 2-10",    capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "Shaking Incubator 2-1", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 3.75 } },
+  { name = "Shaking Incubator 2-2", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.25 } },
+  { name = "Shaking Incubator 2-3", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.34 } },
+  { name = "Shaking Incubator 2-4", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.02 } },
+  { name = "Shaking Incubator 2-5", capacity = "single", duration = "long",  processing_time = { distribution = "gamma", shape = 9.0, scale = 3.87 } },
+  { name = "Incubation Buffer 2-1", capacity = "single", duration = "short", processing_time = 2.1 },
+  { name = "Incubation Buffer 2-2", capacity = "single", duration = "short", processing_time = 2.1 },
+  { name = "Incubation Buffer 2-3", capacity = "single", duration = "short", processing_time = 2.2 },
+]
+
+# 16 instruments
+[[bench]]
+name = "Readout East"
+instruments = [
+  { name = "Absorbance Reader E-1",   capacity = "single", duration = "long",  processing_time = 8 },
+  { name = "Absorbance Reader E-2",   capacity = "single", duration = "long",  processing_time = 5 },
+  { name = "Absorbance Reader E-3",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Absorbance Reader E-4",   capacity = "single", duration = "long",  processing_time = 5 },
+  { name = "Absorbance Reader E-5",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Fluorescence Reader E-1", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.3, std_dev = 0.9 } },
+  { name = "Fluorescence Reader E-2", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.3, std_dev = 0.8 } },
+  { name = "Fluorescence Reader E-3", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.8, std_dev = 1.0 } },
+  { name = "Fluorescence Reader E-4", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.3, std_dev = 0.8 } },
+  { name = "Fluorescence Reader E-5", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.7, std_dev = 1.0 } },
+  { name = "High-Content Imager E-1", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 3.01, sigma = 0.25 } },
+  { name = "High-Content Imager E-2", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 3.18, sigma = 0.25 } },
+  { name = "High-Content Imager E-3", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 3.05, sigma = 0.25 } },
+  { name = "Readout Buffer E-1",      capacity = "single", duration = "short", processing_time = 1.6 },
+  { name = "Readout Buffer E-2",      capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Readout Waste E",         capacity = "trash" },
+]
+
+# 16 instruments
+[[bench]]
+name = "Readout West"
+instruments = [
+  { name = "Absorbance Reader W-1",   capacity = "single", duration = "long",  processing_time = 8 },
+  { name = "Absorbance Reader W-2",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Absorbance Reader W-3",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Absorbance Reader W-4",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Absorbance Reader W-5",   capacity = "single", duration = "long",  processing_time = 6 },
+  { name = "Fluorescence Reader W-1", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.4, std_dev = 0.9 } },
+  { name = "Fluorescence Reader W-2", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.3, std_dev = 0.8 } },
+  { name = "Fluorescence Reader W-3", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.5, std_dev = 0.9 } },
+  { name = "Fluorescence Reader W-4", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 10.9, std_dev = 1.1 } },
+  { name = "Fluorescence Reader W-5", capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.4, std_dev = 0.9 } },
+  { name = "High-Content Imager W-1", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 2.92, sigma = 0.25 } },
+  { name = "High-Content Imager W-2", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 2.86, sigma = 0.25 } },
+  { name = "High-Content Imager W-3", capacity = "single", duration = "long",  processing_time = { distribution = "lognormal", mu = 3.1, sigma = 0.25 } },
+  { name = "Readout Buffer W-1",      capacity = "single", duration = "short", processing_time = 2.6 },
+  { name = "Readout Buffer W-2",      capacity = "single", duration = "short", processing_time = 2.2 },
+  { name = "Readout Waste W",         capacity = "trash" },
+]
+
+# 15 instruments
+[[bench]]
+name = "Mixed Cell 1"
+instruments = [
+  { name = "Cell 1 Hotel 1",              capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Cell 1 Hotel 2",              capacity = "single", duration = "short", processing_time = 2.3 },
+  { name = "Cell 1 Hotel 3",              capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Cell 1 96-Channel Handler 1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 12.4, std_dev = 1.5 } },
+  { name = "Cell 1 96-Channel Handler 2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 10.6, std_dev = 1.3 } },
+  { name = "Cell 1 96-Channel Handler 3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.6, std_dev = 1.4 } },
+  { name = "Cell 1 Dispenser",            capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 39.1, max = 55.2 } },
+  { name = "Cell 1 Incubator 1",          capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "Cell 1 Incubator 2",          capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "Cell 1 Incubator 3",          capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "Cell 1 Incubator 4",          capacity = "single", duration = "long",  processing_time = 45 },
+  { name = "Cell 1 Reader 1",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 10.7, std_dev = 1.1 } },
+  { name = "Cell 1 Reader 2",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.1, std_dev = 0.9 } },
+  { name = "Cell 1 Reader 3",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.7, std_dev = 0.9 } },
+  { name = "Cell 1 Waste",                capacity = "trash" },
+]
+
+# 15 instruments
+[[bench]]
+name = "Mixed Cell 2"
+instruments = [
+  { name = "Cell 2 Hotel 1",              capacity = "single", duration = "short", processing_time = 2.3 },
+  { name = "Cell 2 Hotel 2",              capacity = "single", duration = "short", processing_time = 2.3 },
+  { name = "Cell 2 Hotel 3",              capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Cell 2 96-Channel Handler 1", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.3, std_dev = 1.4 } },
+  { name = "Cell 2 96-Channel Handler 2", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.9, std_dev = 1.4 } },
+  { name = "Cell 2 96-Channel Handler 3", capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 11.8, std_dev = 1.4 } },
+  { name = "Cell 2 Dispenser",            capacity = "multi",  duration = "long",  processing_time = { distribution = "uniform", min = 32.0, max = 43.9 } },
+  { name = "Cell 2 Incubator 1",          capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "Cell 2 Incubator 2",          capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "Cell 2 Incubator 3",          capacity = "single", duration = "long",  processing_time = 30 },
+  { name = "Cell 2 Incubator 4",          capacity = "single", duration = "long",  processing_time = 60 },
+  { name = "Cell 2 Reader 1",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 9.1, std_dev = 0.9 } },
+  { name = "Cell 2 Reader 2",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.1, std_dev = 0.8 } },
+  { name = "Cell 2 Reader 3",             capacity = "single", duration = "long",  processing_time = { distribution = "normal", mean = 8.1, std_dev = 0.8 } },
+  { name = "Cell 2 Waste",                capacity = "trash" },
+]
+
+# 14 instruments
+[[bench]]
+name = "Overflow & Waste"
+instruments = [
+  { name = "Overflow Hotel 01", capacity = "single", duration = "short", processing_time = 1.9 },
+  { name = "Overflow Hotel 02", capacity = "single", duration = "short", processing_time = 1.9 },
+  { name = "Overflow Hotel 03", capacity = "single", duration = "short", processing_time = 2.5 },
+  { name = "Overflow Hotel 04", capacity = "single", duration = "short", processing_time = 2.9 },
+  { name = "Overflow Hotel 05", capacity = "single", duration = "short", processing_time = 2.2 },
+  { name = "Overflow Hotel 06", capacity = "single", duration = "short", processing_time = 2.9 },
+  { name = "Overflow Hotel 07", capacity = "single", duration = "short", processing_time = 3.0 },
+  { name = "Overflow Hotel 08", capacity = "single", duration = "short", processing_time = 2.9 },
+  { name = "Overflow Hotel 09", capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Overflow Hotel 10", capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Overflow Hotel 11", capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Overflow Hotel 12", capacity = "single", duration = "short", processing_time = 1.8 },
+  { name = "Central Waste 1",   capacity = "trash" },
+  { name = "Central Waste 2",   capacity = "trash" },
+]

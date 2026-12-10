@@ -1,0 +1,25 @@
+//! The event core, run whole (rebuild slice 5a2), on declared labs (`lab`) and two test transports
+//! (`fleet`: a polling stand-in for the cloud fleet that can refuse, and a scripted failure):
+//!
+//! Moved from `src/sim/engine/core/tests/` (crates phase 1, behaviour-preserving): `lab` reads
+//! the timetable through `report::schedule::rows`, a layer above the engine, so the helper and
+//! every test built on it became integration tests.
+//! - `fcfsrun`: native fcfs on a small lab, the timetable worked by hand; native random.
+//! - `hold`: Q3, park only when others wait, continue in place, hold a time-sensitive step.
+//! - `failure`: a failure drains back through routing; a job whose whole class is down waits in
+//!   a queue for the repair; a cloud refusal answered the same way.
+//! - `repair`: the first repair in a class re-offers work waiting at a still-down instrument; a
+//!   week of failing services under the fair-share rules.
+//! - `hours`: outside the lab's hours nothing new starts and what is running finishes.
+//! - `types`: a step that names an instrument type is served only by that type.
+//! - `order`: local and the fleet stand-in settle a generated week identically.
+
+mod failure;
+mod fcfsrun;
+mod fleet;
+mod hold;
+mod hours;
+mod lab;
+mod order;
+mod repair;
+mod types;

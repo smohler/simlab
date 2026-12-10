@@ -1,0 +1,84 @@
+# cargo-deny configuration: `cargo deny --workspace check` (licences, advisories, bans, sources).
+#
+# simlab is MIT. Every dependency has to be under a licence that lets an MIT
+# project be used inside any company, so the allow-list below admits only
+# permissive licences and blocks anything copyleft (GPL, AGPL, LGPL as the sole
+# option, SSPL, ...). A crate offered under several licences (`MIT OR LGPL-2.1`)
+# passes when one of them is allowed.
+
+[graph]
+# The `cloud` feature pulls the `net/` fleet's crates (axum, reqwest, sqlx); check
+# them too, not only what a default build links.
+all-features = true
+
+[licenses]
+# The licence-identifier confidence below which a licence text is not trusted.
+confidence-threshold = 0.93
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  # The LLVM exception only relaxes Apache-2.0's attribution terms for binaries.
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "0BSD",
+  "ISC",
+  "Zlib",
+  "BSL-1.0",
+  "CC0-1.0",
+  "Unlicense",
+  "Unicode-3.0",
+  # File-level copyleft: fine for UNMODIFIED dependencies (cssparser, selectors and
+  # dwrote through Tauri, option-ext through dirs). A modified copy would have to
+  # publish its changed files under MPL-2.0.
+  "MPL-2.0",
+  # Fonts only: IBM Plex Mono ships in web/fonts/ under the OFL (see NOTICE). No
+  # crate uses it today; it is listed so a font crate would not need a new decision.
+  "OFL-1.1",
+]
+# An allowed licence no crate uses (OFL-1.1, above) is not an error.
+unused-allowed-license = "allow"
+
+[advisories]
+# Every advisory fails the check unless it is listed here with the reason it cannot be
+# fixed yet. Re-read this list whenever Rocket, Tauri, plotters or the toolchain pin moves:
+# each entry names what would let it go.
+ignore = [
+  # chrono: unmaintained, not vulnerable. Used for timestamps in the CLI, the analysis
+  # report and the fleet; plotters needs it too. Replace when a maintained successor is chosen.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (no vulnerability); used by plotters and for timestamps" },
+  # ttf-parser 0.20: unmaintained, through plotters' font support. It parses fonts the
+  # machine already has, never input from a person or the network. Goes with plotters.
+  { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained, via plotters; parses local system fonts only" },
+  # quick-xml 0.38 (two DoS advisories) through plist 1.8, through Tauri: it parses the
+  # app's own Info.plist and bundle files at build time, never untrusted XML. The fixed
+  # plist 1.10 needs Rust 1.88, which the 1.89 pin (mise.toml) now allows; taking it is a
+  # lock update of its own (mind the proc-macro-crate trap in CLAUDE.md).
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml via plist/Tauri parses only the app's own plist; fixed plist (1.10) awaits a lock update kept apart from the proc-macro-crate pin" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml via plist/Tauri parses only the app's own plist; fixed plist (1.10) awaits a lock update kept apart from the proc-macro-crate pin" },
+  # proc-macro-error 1 (unmaintained, compile-time only) through glib-macros, which only
+  # the desktop app's Linux GTK stack pulls; held by Tauri 2.11 and the 1.89 pin.
+  { id = "RUSTSEC-2024-0370", reason = "proc-macro-error unmaintained, a compile-time macro crate via Tauri's Linux GTK deps" },
+  # unic-* (unmaintained) through urlpattern 0.3, through tauri-utils; they classify
+  # Unicode identifiers in Tauri's own URL patterns. Held by Tauri 2.11 and the 1.89 pin.
+  { id = "RUSTSEC-2025-0075", reason = "unic-char-range unmaintained, via urlpattern/Tauri" },
+  { id = "RUSTSEC-2025-0080", reason = "unic-common unmaintained, via urlpattern/Tauri" },
+  { id = "RUSTSEC-2025-0081", reason = "unic-char-property unmaintained, via urlpattern/Tauri" },
+  { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version unmaintained, via urlpattern/Tauri" },
+  { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident unmaintained, via urlpattern/Tauri" },
+]
+
+[bans]
+# Rocket 0.5 (hyper 0.14), the fleet (hyper 1) and Tauri each bring their own major
+# versions of shared crates, and none of them can be unified from here. Duplicates are
+# allowed rather than reported on every run.
+multiple-versions = "allow"
+# Workspace members depend on each other by path; that is not a wildcard on crates.io.
+allow-wildcard-paths = true
+
+[sources]
+# Everything comes from crates.io; a git or other-registry dependency has to be argued
+# for here first.
+unknown-registry = "deny"
+unknown-git = "deny"

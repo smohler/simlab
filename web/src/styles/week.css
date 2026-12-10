@@ -1,0 +1,170 @@
+/* "This week" (apps/render/shell/week.ts): the run as ONE row of figures, each opening the
+ * sentence that explains it (popover.css), its chips, and at most one suggestion on one line
+ * under it; then the same run in one line under the preview while a sheet is open. The callout
+ * box below is the Work and Import a lab file sheets' preview (filepane.ts, importsheet.ts).
+ */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.strip-title {
+  font-weight: var(--weight-bold);
+}
+
+.strip-note {
+  color: var(--color-muted);
+}
+
+/* A figure: its number and what it counts, underlined as something that opens. */
+.fig {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--color-rule-strong);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.fig:hover,
+.fig[aria-expanded="true"] {
+  border-bottom-color: var(--color-accent);
+}
+
+.fig-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-label {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.chip {
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 13px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover,
+.chip[aria-expanded="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* Each experiment's own figures, in the "by experiment" chip's panel: as wide as its columns. */
+.pop-panel.pop-fit {
+  max-width: calc(100vw - 32px);
+}
+
+.strip-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.strip-table th,
+.strip-table td {
+  padding: 2px 0 2px var(--space-4);
+  color: var(--color-ink);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-table th {
+  color: var(--color-muted);
+  font-weight: var(--weight-normal);
+}
+
+.strip-table th:first-child,
+.strip-table td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+/* The one suggestion: its line, its action and the ⓘ for why. */
+.week-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.week-tip[hidden] {
+  display: none;
+}
+
+.tip-text {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.callout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-accent-wash);
+}
+
+.callout-narrow {
+  max-width: 620px;
+}
+
+.callout-text {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+
+.callout-title {
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+.callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The readout strip below the figures says what only a Cloud run has: the fleet's counts. */
+body:not([data-fidelity="cloud"]) .week-body .readout {
+  display: none;
+}
+
+.week-body .readout {
+  margin-top: var(--space-3);
+}
+
+/* Beside a sheet the stage is a preview, and this one line is all it says of the run. */
+.preview-line {
+  display: none;
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  color: var(--color-ink);
+  line-height: 1.55;
+}
+
+body.sheet-open .preview-line {
+  display: block;
+}

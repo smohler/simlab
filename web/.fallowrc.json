@@ -1,0 +1,23 @@
+{
+  "entry": [
+    "*.html",
+    "apps/render/index.ts",
+    "apps/analysis/worker.ts",
+    "apps/book/index.ts"
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/pkg/**",
+    "**/dist/**",
+    "**/*.test.ts",
+    "**/*.test.js"
+  ],
+  "health": {
+    "crapThreshold": 500,
+    "cognitiveThreshold": 50,
+    "cyclomaticThreshold": 30
+  },
+  "duplicates": {
+    "threshold": 100
+  }
+}

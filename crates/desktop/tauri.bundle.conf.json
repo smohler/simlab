@@ -1,0 +1,20 @@
+{
+  "build": {
+    "beforeBuildCommand": { "script": "just build::web", "cwd": "../.." }
+  },
+  "bundle": {
+    "resources": {
+      "../../web/index.html": "web/index.html",
+      "../../web/docs.html": "web/docs.html",
+      "../../web/favicon.ico": "web/favicon.ico",
+      "../../web/icon.svg": "web/icon.svg",
+      "../../web/apple-touch-icon.png": "web/apple-touch-icon.png",
+      "../../web/render.js": "web/render.js",
+      "../../web/analysis.js": "web/analysis.js",
+      "../../web/docs.js": "web/docs.js",
+      "../../web/dist/": "web/dist/",
+      "../../web/pkg/": "web/pkg/",
+      "../../web/fonts/": "web/fonts/"
+    }
+  }
+}

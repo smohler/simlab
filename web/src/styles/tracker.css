@@ -1,0 +1,109 @@
+/* The sample experiment's column, and the class legend's rows. */
+
+.panel {
+  background: var(--color-bg-panel);
+  border-right: 1px solid var(--color-rule);
+}
+
+#tracker {
+  background: var(--color-bg-panel);
+  border-left: 1px solid var(--color-rule);
+  color: var(--color-muted);
+}
+
+#tracker-content {
+  font-size: var(--text-sm);
+}
+
+/* .readout itself is now the nav status strip (see nav.css). The row/value
+   classes below stay here: the tracked experiment's timing rows use them. */
+/* Tight line-height on purpose: sixteen of these rows plus the flow diagram
+   share one 600px column, and at body leading (1.55) the diagram never fit.
+   A label/figure pair is not prose, so it does not need prose leading. */
+.readout-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  padding: 3px 0;
+  line-height: 1.35;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.readout-row:last-child {
+  border-bottom: 0;
+}
+
+.readout-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+/* Out-of-band and in-band are different findings, so they are different hues.
+   Both were the accent, which meant the accent said nothing. */
+.readout-val.readout-low,
+.readout-val.readout-high {
+  color: var(--color-warning);
+}
+
+.readout-val.readout-ok {
+  color: var(--color-ok);
+}
+
+/* Tracked experiment: id, then its state as inline chips. The id was a
+   `text-accent` line and the state was `text-accent-red`/`text-accent-blue`,
+   two colors that were never in the theme, so status rendered as body text.
+   The id is a heading in the app's own face, as h1-h6 are (tokens.css); it was
+   the mono face, the only heading in it (#12). */
+.tracked-id {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.tracked-status {
+  display: inline-block;
+  margin: var(--space-1) var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  border: 1px solid currentColor;
+  color: var(--color-muted);
+}
+
+.status-active {
+  color: var(--color-accent);
+}
+
+.status-complete {
+  color: var(--color-ok);
+}
+
+.status-rerouted {
+  color: var(--color-warning);
+}
+
+/* Sized in JS to the room the rows left over, so the one picture of the tracked
+   experiment is visible without scrolling. Was a fixed 280x600 below the fold.
+   The frame is an inset outline, not a border, so the canvas's client box is its
+   drawing: the backing store is that box times the screen's density (#13), and
+   a border would have squeezed it 2px off the store, blurring every line. */
+.flow-canvas {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-3);
+  outline: 1px solid var(--color-rule);
+  outline-offset: -1px;
+}
+
+/* The class legend's rows (apps/render/legend.ts), in its popover. */
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

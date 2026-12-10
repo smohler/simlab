@@ -1,0 +1,179 @@
+[workspace]
+# Explicit, not inherited. A workspace with a root package takes its resolver from
+# that package's edition, so this is already 3 via `edition = "2024"` below — but
+# only for as long as the root stays a package. A workspace that loses its root
+# package (or whose root drops to an older edition) falls back to resolver v1
+# SILENTLY, and v1 unifies features across target-specific dependencies: the wasm
+# build would start pulling the feature set `net/*` asks for.
+resolver = "3"
+# The 5 `net/*` crates are what a `--fidelity cloud` run actually deploys or drives:
+# `shared` (library), `server` (queue), `client` (devices), `database` (state) and
+# `bridge` (the host's guest-side binary). They are workspace *members*, and only
+# optional `simlab` dependencies (see the `cloud` feature), so they never enter the
+# default or wasm dependency graph — tokio/axum/reqwest have no wasm32
+# support at all.
+members = [
+  "wasm",
+  "net/shared",
+  # `net/bridge` (bin `netbridge`) is the guest side of the fidelity boundary. A
+  # member, never a default member: every unqualified `cargo` command here relies
+  # on `workspace_default_members` resolving to `simlab` alone.
+  "net/bridge",
+  "net/server",
+  "net/client",
+  "net/database",
+  # The lab manifest parser (`--lab`), the first of the crates the root package is to be
+  # broken into. A plain library with no feature gate: it pulls serde and toml only, both
+  # wasm-safe, and it depends on nothing in this workspace.
+  "crates/lab-manifest",
+  # The host's run journal (`say`/`tail`): the first leaf split out of the root package.
+  "crates/journal",
+  # Distributions, parameters and the instrument graph.
+  "crates/model",
+  # Arrivals, demand, plans and the experiment-file protocol.
+  "crates/workload",
+  # The event core, the scheduling rules and the device transports.
+  "crates/engine",
+  # The scheduler comparison harness and the report.
+  "crates/analysis",
+  # The desktop app: the only crate under `crates/` that depends on the root `simlab` (it serves
+  # the root's Rocket app in a Tauri window), so it is the top layer. Never a default member:
+  # a plain `cargo build` must link no Tauri, and `workspace_default_members` stays `simlab`.
+  "crates/desktop",
+]
+
+# Package fields every member inherits (`<field>.workspace = true`), so the 14 cannot drift.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# The toolchain `mise.toml` pins. Declared so resolver 3 picks dependency versions this
+# toolchain can build: Tauri 2.12+ needs Rust 1.90, so `tauri` is held on the 2.11 line.
+# 1.89, not the 1.85 once pinned here (#69): the code uses let chains (1.88), and 1.88's
+# clippy warns on every un-inlined format argument; 1.89 is the oldest that builds and lints.
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/smohler/simlab"
+homepage = "https://github.com/smohler/simlab"
+keywords = ["simulation", "laboratory", "scheduling", "discrete-event", "automation"]
+# Nothing here goes to crates.io: five members have generic names (`server`, `client`,
+# `database`, `shared`, `bridge`) that a `cargo publish` must never claim.
+publish = false
+
+# Hoisted from the former net/Cargo.toml so both halves resolve one version each.
+[workspace.dependencies]
+tokio = { version = "1.40", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+# `float_roundtrip`: parse every float to the exact f64 that wrote it. Without it serde_json's
+# fast path is off by an ulp now and then (191.85944363103954 read back as ...0395), and a
+# saved week (`protocol::export`) then arrives a hair earlier than the run it came from.
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+async-trait = "0.1"
+futures = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+reqwest = { version = "0.12", features = ["json"] }
+rand = "0.8"
+proptest = "1.5"
+lab-manifest = { path = "crates/lab-manifest" }
+simlab-journal = { path = "crates/journal" }
+simlab-model = { path = "crates/model" }
+simlab-workload = { path = "crates/workload" }
+simlab-engine = { path = "crates/engine" }
+simlab-analysis = { path = "crates/analysis" }
+chrono = "0.4"
+rand_distr = "0.4"
+
+[package]
+name = "simlab"
+description = "Simulates a week in an automated laboratory: experiments, instruments, failures and the scheduling rules that run them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+# serde/serde_json/rand/tokio come from [workspace.dependencies] so the
+# two halves cannot drift. `tokio` stays optional (`server`); the
+# workspace entry only fixes the version and feature set.
+serde = { workspace = true }
+serde_json = { workspace = true }
+rand = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true, optional = true }
+rocket = { version = "0.5.1", default-features = false, features = ["json"], optional = true }
+plotters = { version = "0.3.7", features = ["svg_backend"] }
+# `--lab <file>`: a fully declared facility instead of the statistical one.
+lab-manifest = { workspace = true }
+simlab-journal = { workspace = true }
+simlab-model = { workspace = true }
+simlab-workload = { workspace = true }
+simlab-engine = { workspace = true }
+simlab-analysis = { workspace = true }
+
+# The `net/*` path dep (`shared`, net's wire vocabulary) is now an OPTIONAL dependency of
+# `simlab-engine`, behind its `cloud` feature (S-34): off by default is what holds B-28's invariant —
+# a default `cargo build` compiles no axum or reqwest — and keeps them out of the wasm graph,
+# where neither has a wasm32 target at all.
+# Blocking, not async (S-36): `engine::run` is a synchronous loop and one device
+# operation is sequential for the dot that asked for it, so an async client would only
+# need a runtime here to be awaited from a sync caller. The root keeps its own copy for
+# `fidelity/queue.rs`'s health probe; the transport's copy is `simlab-engine`'s.
+reqwest = { workspace = true, optional = true, features = ["blocking"] }
+
+[features]
+default = ["server"]
+server = ["tokio", "rocket"]
+# Turns on the atomic counters in graph/, scheduler/ and engine/. It needs
+# no crates: `flame` mode profiles via cargo-flamegraph (external) and the bench
+# gets criterion from [dev-dependencies], so the former `["criterion", "pprof"]`
+# deps were compiled but never imported.
+profiling = ["simlab-model/profiling", "simlab-engine/profiling"]
+# The `cloud` transport (`transport::Cloud`, `--fidelity cloud`/`--deploy`/`--detach`):
+# net's wire vocabulary and an HTTP client. NOT in `default`, and never to be added
+# there: the whole point is that a plain `cargo build` cannot become a networked binary.
+cloud = ["simlab-engine/cloud", "reqwest"]
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.10"
+
+# Signals, for one job only: `fidelity::teardown` has to take a container fleet down
+# when Ctrl-C ends a `cloud` run (S-54), and `Drop` does not run on a signal. `std` has
+# no signal API at all, and the surface used here is three items — `signal`, `SIGINT`,
+# `SIGTERM`. Unix-only because that is where those items mean something; the module has
+# a no-op arm everywhere else.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[[bench]]
+name = "paths_hotspots"
+harness = false
+
+[profile.release]
+debug = 1  # Enable line-number debug info for flamegraph (not full symbols)
+
+[profile.bench]
+inherits = "release"
+
+# The suite is simulation-heavy, and at the dev default (opt-level 0) the five slowest
+# targets (then distinctall, utilceiling, schedlevers, utilaudit, utilmono) took 190 s; at
+# opt-level 1 they take 19 s, for about the same cold compile. Debug assertions and
+# overflow checks are separate settings and stay ON.
+#
+# On `dev`, not `test`: `test` inherits it, so `cargo build` and `cargo test` share ONE set
+# of dependency artifacts. With the setting on `test` alone every dependency compiled twice
+# (8 copies of tokio in target/debug). Line tables for our crates keep backtraces readable;
+# dependencies carry no debuginfo at all, which is most of an rlib's size.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

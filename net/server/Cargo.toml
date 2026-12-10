@@ -1,0 +1,40 @@
+[package]
+name = "server"
+description = "The fleet's queue (bin `netserver`): hands device operations out and collects their completions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+# The bin is `netserver`, not `server`: simlab already ships src/bin/server.rs, and
+# two bins with the same name in one workspace write the same target/debug/server,
+# so `cargo build --workspace` warned and the artifact was whichever built last.
+# The package/lib name is untouched, so no Rust `use` site changes.
+[[bin]]
+name = "netserver"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+shared = { path = "../shared" }
+tracing = { workspace = true }
+axum = "0.7"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+chrono = { workspace = true, features = ["serde"] }
+
+# Test-only: `StateDatabase` is an `#[async_trait]` trait, so a recording fake of it
+# (S-102b, `coordinator/statustests.rs`) needs the same attribute. Nothing in `src/`
+# implements the trait, which is why it is not a normal dependency. `tower` drives the
+# router in-process (`ServiceExt::oneshot`) in the route tests; axum serves without it.
+[dev-dependencies]
+async-trait = { workspace = true }
+tower = { version = "0.4", features = ["util"] }

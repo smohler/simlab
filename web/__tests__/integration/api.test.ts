@@ -1,0 +1,139 @@
+// @vitest-environment node
+// (happy-dom's fetch enforces CORS from an about:blank origin; these calls are server-to-server.)
+//
+// The Rocket routes the page depends on, against a REAL server: `just test` and
+// `just test::web` start one on its own port (SIMLAB_API) before running vitest. No Rust test mounts these routes,
+// so this is the only place their contract is pinned. The wrong port or a stale binary
+// fails here.
+import { describe, it, expect, beforeAll } from "vitest";
+import { EXAMPLES, toSubmission } from "../../lib/work/explist.js";
+import { typeLab } from "../../lib/work/typelab.js";
+import { PAGE_DEFAULTS } from "../../lib/settings/store.js";
+import { LABS, ONE } from "../../lib/workflows/index.js";
+import { SHAPES } from "../../lib/workflows/shapes.js";
+
+const BASE = process.env.SIMLAB_API ?? "http://localhost:3030";
+
+beforeAll(async () => {
+  const up = await fetch(`${BASE}/health`).then((r) => r.ok, () => false);
+  if (!up) throw new Error(`no server on ${BASE}: run via \`just test::web\`, which starts one`);
+});
+
+describe("Rocket routes", () => {
+  it("GET /health answers OK", async () => {
+    const res = await fetch(`${BASE}/health`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("OK");
+  });
+});
+
+// The page opens on a lab that copes, and that gets steadily worse as it is asked for more: the
+// old defaults opened on one with 0% of its week on time (user, 2026-11-30).
+describe("the page's default lab", () => {
+  const week = async (over: Record<string, unknown> = {}, seed = 42) => {
+    const params = { ...PAGE_DEFAULTS, ...over };
+    const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params, seed }) });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const r = (await res.json()).results;
+    return { onTime: r.deadlines.met / r.deadlines.with, waiting: r.avg_idle_time / r.avg_time, busy: r.facility_utilization, days: r.sim_span / 1440, worst: Math.max(...r.class_use.map((c: { busy_pct: number }) => c.busy_pct)) };
+  };
+
+  it("copes with its week, whatever the seed", async () => {
+    for (const seed of [1, 7, 42, 99, 123]) {
+      const w = await week({}, seed);
+      expect(w.onTime, `seed ${seed}`).toBeGreaterThan(0.7);
+      expect(w.waiting, `seed ${seed}`).toBeLessThan(0.25);
+      expect(w.busy, `seed ${seed}`).toBeGreaterThan(25);
+      expect(w.worst, `seed ${seed}`).toBeLessThan(70);
+      expect(w.days, `seed ${seed}`).toBeLessThan(7.5);
+    }
+  });
+
+  it("waits more and is busier as the week grows, without falling off a cliff", async () => {
+    const steps = await Promise.all([600, 800, 1000, 1200].map((n) => week({ total_experiments: n })));
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i].waiting).toBeGreaterThan(steps[i - 1].waiting);
+      expect(steps[i].busy).toBeGreaterThan(steps[i - 1].busy);
+    }
+    expect(steps[3].days).toBeLessThan(8);
+  });
+
+  it("still runs with one class to a bench, as Compare's arrangement asks", async () => {
+    expect((await week({ dist_balance: 1 })).days).toBeLessThan(8);
+  });
+});
+
+// A list of experiments with counts is what the Work sheet's "Experiments" posts.
+describe("experiments with counts", () => {
+  const run = async (experiments: unknown, scheduler_type = "fcfs") => {
+    const body = JSON.stringify({ params: { ...PAGE_DEFAULTS, scheduler_type }, seed: 42, experiments });
+    const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    return { ok: res.ok, text: await res.text() };
+  };
+
+  it("runs each example on the default lab, and every copy of it", async () => {
+    for (const e of EXAMPLES) {
+      const out = await run(JSON.parse(toSubmission([e])));
+      expect(out.ok, out.text).toBe(true);
+      const r = JSON.parse(out.text).results;
+      expect([r.total, r.deadlines.with], e.name).toEqual([e.count, e.count]);
+      expect(r.deadlines.met / r.deadlines.with, e.name).toBeGreaterThan(0.8);
+    }
+  });
+
+  // The Start view's choices (lib/workflows/): every workflow and every lab of variants is a week
+  // the engine takes, on the default layout and on that layout given the workflow's instruments.
+  it("runs every workflow the Start view offers, every copy of it, on the default lab", async () => {
+    for (const c of [...ONE, ...LABS]) {
+      if (c.setup.kind !== "list") continue;
+      const out = await run(JSON.parse(toSubmission(c.setup.list)));
+      expect(out.ok, `${c.id}: ${out.text}`).toBe(true);
+      expect(JSON.parse(out.text).results.total, c.id).toBe(c.setup.list.reduce((n, e) => n + e.count, 0));
+    }
+  });
+
+  it("runs every shape of a discovery lab", async () => {
+    for (const s of SHAPES) {
+      const values = s.setup.kind === "pattern" ? s.setup.values : {};
+      const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: { ...PAGE_DEFAULTS, ...values }, seed: 42 }) });
+      expect(res.status, s.id).toBe(200);
+      expect((await res.json()).results.total, s.id).toBe(values.total_experiments);
+    }
+  });
+
+  it("gives edf the due time it ranks on, and refuses it without one", async () => {
+    expect((await run(JSON.parse(toSubmission([EXAMPLES[0]])), "edf")).ok).toBe(true);
+    const none = await run(JSON.parse(toSubmission([{ ...EXAMPLES[0], dueHours: 0 }])), "edf");
+    expect([none.ok, none.text.includes("edf needs a deadline")]).toEqual([false, true]);
+  });
+});
+
+// The lab the page builds for the experiments keeps each step on its own instrument.
+describe("a lab given its experiments' instruments", () => {
+  it("is taken by the engine, types and all, and refused when it lacks one", async () => {
+    const bench = { name: "A", instruments: [
+      { name: "H", capacity: "single", duration: "short" }, { name: "W", capacity: "trash" }, { name: "M", capacity: "multi", duration: "short" },
+      ...Array.from({ length: 6 }, (_, i) => ({ name: `L${i}`, capacity: "single", duration: "long" })),
+    ] } as never;
+    const e = { ...EXAMPLES[0], count: 60 };
+    const lab = typeLab({ lab: {}, transit: {}, bench: [bench] }, [e]);
+    const post = (experiments: unknown) => fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: PAGE_DEFAULTS, seed: 1, lab, experiments }) });
+    const out = await (await post(JSON.parse(toSubmission([e])))).json();
+    const type = new Map(out.graph.nodes.map((n: { id: number; type?: string }) => [n.id, n.type]));
+    for (const x of out.results.experiments) for (const d of x.path.dots) d.steps.forEach((n: number, i: number) => {
+      const m = Math.round(d.departures[i] - d.arrivals[i] - d.idles[i]);
+      if (m === 60) expect(type.get(n)).toBe("Incubator");
+      if (m === 10) expect(type.get(n)).toBe("Plate reader");
+    });
+    for (const c of LABS) {
+      if (c.setup.kind !== "list") continue;
+      const classes = (cap: string, dur: string | undefined, n: number) => Array.from({ length: n }, (_, i) => ({ name: `${cap}${dur}${i}`, capacity: cap, ...(dur ? { duration: dur } : {}) }));
+      const wide = { name: "B", instruments: [...classes("single", "short", 3), ...classes("single", "long", 6), ...classes("multi", "short", 4), ...classes("multi", "long", 4), ...classes("trash", undefined, 1)] } as never;
+      const typed = typeLab({ lab: {}, transit: {}, bench: [wide] }, c.setup.list);
+      const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: PAGE_DEFAULTS, seed: 1, lab: typed, experiments: JSON.parse(toSubmission(c.setup.list)) }) });
+      expect(res.ok, `${c.id}: ${await res.clone().text()}`).toBe(true);
+    }
+    const missing = await post(JSON.parse(toSubmission([{ ...e, read: { ...e.read, type: "Imager" } }])));
+    expect([missing.ok, (await missing.text()).includes('needs a Single/Long "Imager"')]).toEqual([false, true]);
+  });
+});

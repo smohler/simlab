@@ -1,0 +1,9 @@
+[default]
+port = 3030
+address = "127.0.0.1"
+
+[debug]
+port = 3030
+
+[release]
+port = 3030

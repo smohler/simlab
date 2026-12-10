@@ -1,0 +1,25 @@
+[package]
+name = "client"
+description = "The fleet's devices: each pod polls the queue and performs the operations it is given"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rand = { workspace = true }
+shared = { path = "../shared" }
+tracing = { workspace = true }
+reqwest = { workspace = true }
+
+[dev-dependencies]
+async-trait = { workspace = true }
+# `start_paused` for the registration backoff test; the build itself does not use it.
+tokio = { workspace = true, features = ["test-util"] }

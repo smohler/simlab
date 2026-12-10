@@ -1,0 +1,138 @@
+# Contributing to simlab
+
+Thank you for taking an interest. This page says how to set up, what a change has to
+meet, and how to send it. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code
+is laid out and [docs/TESTING.md](docs/TESTING.md) how it is tested. Everyone taking part
+follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Setting up
+
+```bash
+git clone https://github.com/smohler/simlab.git
+cd simlab
+mise install        # Rust with the wasm32-unknown-unknown target, just, bun, qlty, wasm-pack
+just test           # the Rust tests and the web tests
+just check          # the quality gate
+```
+
+Without mise, `rustup target add wasm32-unknown-unknown` and install wasm-pack yourself (see
+[Toolchain](#toolchain)): the web page's engine is the Rust code compiled to WebAssembly, so
+`just build::web`, `just test::web` and `just run::web` need both. `just` alone lists every
+recipe; `cargo test --test it textbook` runs one area of the integration tests.
+
+## What a change has to meet
+
+The limits are in `quality.toml`, and `just check` enforces them:
+
+- a function of at most 16 lines (17-20 warns);
+- a file of at most 250 lines (251-313 warns);
+- at most 16 files in a directory (`mod.rs` is not counted);
+- cognitive complexity at most 15, and a CRAP score (complexity against test coverage)
+  below 30;
+- LCOM at most 2: the methods of one `impl` block should work on the same fields.
+
+When a file outgrows its limit, split it and leave a header comment in the new file saying
+what moved and that the move did not change behaviour. Code goes in the crate of the layer
+it belongs to (docs/ARCHITECTURE.md, "Path indirection"); the CLI, the web page and the
+desktop app are presentation layers over one engine, so logic another layer would need goes
+in the shared crates.
+
+Two things in the repository exist only for the gate. `.just/perl/` holds the Perl scripts
+that turn clippy's, qlty's, fallow's and tsc's output into the gate's tables and its
+verdict: Perl ships with macOS and every CI image, so the gate needs nothing extra to read
+its own tools. `.qlty/qlty.toml` is committed because without a config file qlty prints
+`No qlty config file found` and the LCOM check silently reports nothing.
+
+## Tests
+
+- **A new test must fail on the code before the fix.** Check it: run the test, revert the
+  fix, and see it fail. A test that passes either way proves nothing.
+- **Each scheduling rule is the algorithm its name says, on real inputs.** Its test asserts
+  the algorithm's defining property on a timetable worked out by hand
+  (`tests/it/textbook/`). docs/TESTING.md lists the forbidden bars: "the rules produce
+  different numbers", a hand-built context the engine never builds, today's output
+  recorded as the expected value, and an order driven by a label. Each once let fake rules
+  pass hundreds of green tests.
+- Integration tests are one target, `tests/it/main.rs`: add a suite as a file under its
+  area and a `mod` line, not a new `tests/*.rs`.
+
+## Numbers in comments
+
+Comments and commit messages before the first public release cite internal tickets as
+`S-123` or `B-28`, and rebuild "slices". Those trackers were never public and are not
+coming back; read them as history. From now on, cite GitHub issues and pull requests
+(`#123`).
+
+## Reporting a bug
+
+Use the issue templates, or the **Report a bug** button on the web page, which opens a
+GitHub issue with what you did and what the page showed already written (you review it
+before anything is sent). The button always reports to this repository, `smohler/simlab`,
+even from a fork or a copy hosted elsewhere: it is a link in `web/lib/bugreport/issue.ts`.
+If you run a fork and want reports for yourself, change `NEW_ISSUE` there.
+
+## Sending a change
+
+Open a pull request against `main`. The template asks for what changed and why, and for
+the test that fails without the change. CI runs the tests, clippy, `cargo fmt --check` and
+`cargo deny` on every pull request (see [CI](#ci)). Add a line under `[Unreleased]` in
+`CHANGELOG.md` for anything a user of simlab would notice.
+
+## Formatting
+
+simlab does not use rustfmt. `rustfmt.toml` sets `disable_all_formatting = true`,
+so `cargo fmt` and an editor's format-on-save leave every file as it is.
+
+Why: the code is written densely on purpose, to stay inside the limits in
+`quality.toml` (a function of at most 16 lines, a file of at most 250). rustfmt's
+defaults would rewrite 460 of the 587 Rust files, and even
+`max_width = 120, use_small_heuristics = "Max"` leaves 1 362 changed hunks.
+Reformatting once would bury `git blame` and force the function-length limit to be
+re-tuned; leaving rustfmt on without reformatting would make every format-on-save a
+whole-file diff. So formatting is by hand:
+
+- match the style of the file you are editing;
+- keep a change's diff to the lines it means to change;
+- do not reformat code you are not otherwise touching.
+
+`cargo fmt --all --check` passes because nothing is formatted, and CI runs it so a
+removed or edited `rustfmt.toml` is noticed.
+
+## Toolchain
+
+`mise install` installs every tool at the exact version `mise.toml` pins: Rust 1.89
+with the `wasm32-unknown-unknown` target, just, bun, qlty and wasm-pack. Without mise,
+install the same versions by hand (`rustup toolchain install 1.89 --target
+wasm32-unknown-unknown`, then just, bun, qlty and wasm-pack at the versions in
+`mise.toml`). There is deliberately no `rust-toolchain.toml`: rustup would then
+switch every build in the checkout to 1.89 on its own, downloading it and rebuilding
+`target/` from scratch for anyone already building on a newer stable. CI builds on 1.89,
+so code that needs a newer compiler is caught there.
+
+The desktop app (`just build::app`, `just run::app`, `just update::app`) and the
+`flame` profiling mode are macOS only.
+
+## The quality gate
+
+`just check` runs clippy, CRAP (`cargo-crap` with `cargo-llvm-cov`), LCOM (`qlty`), the
+TypeScript compiler, JS/TS health (`fallow`) and the file and directory limits in
+`quality.toml`. A check whose tool is not installed prints `SKIPPED: <tool> missing`,
+and the gate then says how many checks it skipped instead of `ALL CHECKS PASS`. With
+`CI` set (`CI=1`, or `CI=true` as GitHub Actions sets it) a skipped check fails the gate.
+
+## CI
+
+Every pull request runs `.github/workflows/ci.yml` on Linux with the toolchain from
+`mise.toml`: `just test::rust`, `just test::web`, `just test::cli`, `cargo fmt --all
+--check`, clippy with `-D warnings` on the native build (every feature and target) and
+on the wasm32 build, and `cargo deny check`. The coverage-based CRAP score and LCOM take
+12-20 minutes, so `.github/workflows/quality.yml` runs them nightly instead.
+
+## The demo
+
+`.github/workflows/pages.yml` builds the static page (`SIMLAB_STATIC=1 just build::web`)
+on every push to main, stages only the files the page loads (`web/tools/stage.ts`, which
+also stamps the staged pages with the build's commit) and deploys them to GitHub Pages
+while the repository is public. To check a demo build locally:
+`SIMLAB_STATIC=1 just build::web && bun web/tools/stage.ts "$(git describe --always --dirty)" _site`,
+then serve `_site/` with any static file server.

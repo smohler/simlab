@@ -1,0 +1,63 @@
+/* The distribution control (apps/render/widgets/distcontrol.ts): a <details> chip that opens
+ * to the variant's fields and a live preview. Split out of tabs.css when the ribbon it lived
+ * in went; the rules are unchanged.
+ *
+ * .dist-field-label is with the other micro-labels in tokens.css.
+ */
+
+/* Dist control is a <details>: collapsed it is just the summary chip, so four
+   of them stay compact and the sim canvas keeps its height. */
+.dist-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A chip, not a shouted label. It was accent + uppercase, which made four
+   inert disclosure triggers the loudest thing in the panel. */
+.dist-summary {
+  cursor: pointer;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule-strong);
+  padding: var(--space-1) var(--space-2);
+  list-style-position: inside;
+  transition:
+    color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.dist-summary:hover {
+  color: var(--color-ink);
+  border-color: var(--color-subtle);
+}
+
+/* Open is a selection state, so it gets the accent — and only then. */
+.dist-control[open] > .dist-summary {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+
+.dist-fields {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Each dist param input carries its name above it — anonymous number boxes
+   gave no clue which was alpha vs min. */
+.dist-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dist-preview {
+  width: 100%;
+  height: 48px;
+  margin-top: var(--space-2);
+  background: var(--color-bg-sunk);
+  border: 1px solid var(--color-rule);
+}

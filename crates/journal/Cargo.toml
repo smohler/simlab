@@ -1,0 +1,17 @@
+[package]
+name = "simlab-journal"
+description = "The host's own run output, recorded as well as printed (say/tail)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

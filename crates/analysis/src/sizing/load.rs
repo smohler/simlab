@@ -1,0 +1,73 @@
+//! "How much can my lab do?": the lab on hand, with the week's counts scaled down and up. No count
+//! is called its maximum; the figures say how each one went.
+
+use super::{Figures, Week};
+use crate::protocol;
+
+/// The counts measured, as multiples of the week's own.
+pub const MULTIPLES: [f64; 10] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0];
+
+/// The lab at one count.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Point {
+    pub multiple: f64,
+    pub figures: Figures,
+}
+
+/// The week's counts times `multiple`, on the lab on hand.
+pub fn point(week: &Week, multiple: f64) -> Result<Point, String> {
+    let figures = match week.experiments {
+        Some(text) => of(&Week { experiments: Some(&scaled(text, multiple)?), ..week.clone() })?,
+        None => {
+            let total_experiments = times(week.params.total_experiments, multiple);
+            of(&Week { params: &crate::parameters::Parameters { total_experiments, ..week.params.clone() }, ..week.clone() })?
+        }
+    };
+    Ok(Point { multiple, figures })
+}
+
+/// Every count in [`MULTIPLES`], up to the first larger than the week's own that a run refuses,
+/// and why it stopped there (`stopped`). Only the counts change between rows and the week's own
+/// ran, so such a refusal is a ceiling (issue #62), and the rows below it still stand.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Loads {
+    pub points: Vec<Point>,
+    pub stopped: Option<String>,
+}
+
+/// The lab at each count in [`MULTIPLES`], stopping at a ceiling rather than failing on it.
+pub fn points(week: &Week) -> Result<Loads, String> {
+    let mut loads = Loads { points: Vec::new(), stopped: None };
+    for &m in &MULTIPLES {
+        match point(week, m) {
+            Ok(p) => loads.points.push(p),
+            Err(why) if m > 1.0 => return Ok(Loads { stopped: Some(past(m, &why)), ..loads }),
+            Err(why) => return Err(why),
+        }
+    }
+    Ok(loads)
+}
+
+/// Why a scaled-up count was not measured.
+pub(super) fn past(multiple: f64, why: &str) -> String {
+    format!("stopped at {multiple} times the week, which a run refuses: {why}")
+}
+
+fn of(week: &Week) -> Result<Figures, String> {
+    week.run(week.lab).map(|(_, r)| Figures::of(&r))
+}
+
+fn times(n: usize, multiple: f64) -> usize {
+    ((n as f64 * multiple).round() as usize).max(1)
+}
+
+/// The file with every entry's count scaled. An entry with no count arrives at a minute of its own,
+/// and there is no having it half as often.
+fn scaled(text: &str, multiple: f64) -> Result<String, String> {
+    let mut file = protocol::parse(text)?;
+    for (i, p) in file.experiments.iter_mut().enumerate() {
+        let n = p.count.ok_or_else(|| format!("experiment {i} has no count, so there is no running more or fewer of it"))?;
+        p.count = Some(times(n, multiple));
+    }
+    serde_json::to_string(&file).map_err(|e| e.to_string())
+}

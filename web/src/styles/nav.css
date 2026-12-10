@@ -1,0 +1,110 @@
+/* Top nav bar, its tabs, and the run controls docked in it.
+ *
+ * The blur came off the nav: it sat behind a 0.95-opaque fill, so it cost a
+ * compositor layer and showed nothing. Opaque surface instead.
+ */
+
+/* Lowercase wordmark. It was uppercase + 0.05em like every other label here,
+   which is exactly why nothing looked like a title. */
+.logo {
+  font-family: var(--font-ui);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.section-header {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  border-bottom: 1px solid var(--color-rule-strong);
+  padding-bottom: var(--space-2);
+  margin: var(--space-6) 0 var(--space-4);
+}
+
+.section-header:first-child {
+  margin-top: 0;
+}
+
+.nav {
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.tab:hover {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-rule-strong);
+  text-decoration: none;
+}
+
+/* Selection is the accent's job. Weight carries it too, so the current tab
+   still reads when the accent is desaturated by a display profile. */
+.tab.active {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  font-weight: var(--weight-bold);
+}
+
+.nav-subtitle {
+  padding-left: var(--space-4);
+  gap: var(--space-2);
+  border-color: var(--color-rule);
+  color: var(--color-subtle);
+}
+
+.nav-subtitle-text {
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+}
+
+/* Live status strip in the nav middle. Label over figure, so a cell is only as
+   wide as its content and seven of them fit. Overflow clips the trailing status
+   cells on a narrow window rather than wrapping the nav to two rows — the three
+   metric cells come first for that reason. */
+.readout {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow: hidden;
+  margin-left: var(--space-5);
+}
+
+.stat {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.stat .readout-val {
+  font-size: var(--text-sm);
+}
+
+.stat-divide {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  background: var(--color-rule-strong);
+}

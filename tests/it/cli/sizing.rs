@@ -1,0 +1,86 @@
+//! `--size-lab` and `--load` at the command line: the lab a row stands for is a lab file that runs
+//! as the row said, and what cannot be measured is refused by name.
+
+use std::process::{Command, Output};
+
+const WEEK: &str = r#"{"experiments":[{"name":"A","count":40,"samples":1,"steps":[
+  {"kind":"liquid","type":"Liquid handler","samples":[0],"deps":[],"duration":15},
+  {"kind":"incubate","type":"Incubator","samples":[0],"deps":[0],"duration":600}],"measure_type":"Plate reader","measure_min":10}]}"#;
+
+fn scratch(name: &str, text: &str) -> String {
+    let path = std::env::temp_dir().join(format!("simlab-sizing-{}-{name}", std::process::id()));
+    std::fs::write(&path, text).expect("temp file");
+    path.to_string_lossy().into_owned()
+}
+
+fn simlab(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_simlab")).args(args).output().expect("binary runs")
+}
+
+fn ok(args: &[&str]) -> String {
+    let out = simlab(args);
+    assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap()
+}
+
+fn refused(args: &[&str]) -> String {
+    let out = simlab(args);
+    assert!(!out.status.success(), "{args:?} ran");
+    String::from_utf8(out.stderr).unwrap()
+}
+
+/// The seven-instrument row, its lab written as a file, and that file run: the same figures.
+#[test]
+fn a_picked_lab_runs_as_its_row_said() {
+    let week = scratch("week.json", WEEK);
+    let rows: serde_json::Value = serde_json::from_str(&ok(&["--size-lab", "--experiments", &week, "--output", "json"])).unwrap();
+    let row = rows["labs"].as_array().unwrap().iter().find(|r| r["instruments"] == 7).expect("a lab of seven");
+    let lab = scratch("lab.toml", &ok(&["--size-lab", "--pick", "7", "--experiments", &week]));
+    let run = ok(&["--lab", &lab, "--experiments", &week]);
+    let says = |label: &str, value: f64| assert!(run.contains(&format!("{label}{value:.1}")), "{label}{value:.1} in {run}");
+    says("Facility util:   ", row["figures"]["utilization"].as_f64().unwrap());
+    let avg = row["figures"]["avg_result_time"].as_f64().unwrap();
+    assert!(run.lines().any(|l| l.trim_start().starts_with("A ") && l.contains(&format!("{avg:.1}"))), "{avg:.1} in {run}");
+    assert_eq!(rows["goal"], "throughput");
+}
+
+#[test]
+fn the_table_says_what_ended_it() {
+    let week = scratch("ends.json", WEEK);
+    assert!(ok(&["--size-lab", "--experiments", &week]).contains("no kind was ever all busy with a plate waiting"));
+    assert!(ok(&["--size-lab", "--max-instruments", "6", "--experiments", &week]).contains("Ended at 6 instruments: the limit"));
+    assert!(refused(&["--size-lab", "--max-instruments", "3", "--experiments", &week]).contains("need 5 instruments"));
+}
+
+/// Nothing is printed for a size the list never reaches, so no lab file is written of another.
+#[test]
+fn a_lab_the_list_never_reaches_is_not_written() {
+    let week = scratch("pick.json", WEEK);
+    let out = simlab(&["--size-lab", "--pick", "90", "--experiments", &week]);
+    assert!(!out.status.success() && out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("there is no lab of 90"));
+}
+
+#[test]
+fn load_scales_the_counts_on_the_lab_given() {
+    let week = scratch("load.json", WEEK);
+    let rows: serde_json::Value = serde_json::from_str(&ok(&["--load", "--experiments", &week, "--output", "json"])).unwrap();
+    let counts: Vec<u64> = rows["loads"].as_array().unwrap().iter().map(|p| p["figures"]["experiments"].as_u64().unwrap()).collect();
+    assert_eq!((counts[0], counts[3], counts[9]), (10, 40, 160));
+    assert!(refused(&["--load", "--fidelity", "cloud"]).contains("--load"));
+    assert!(refused(&["--load", "--size-lab"]).contains("cannot be used with"));
+}
+
+/// `--load --until on-time` on a week due within a day: every count it measured, and the most
+/// it carried within that window, in a sentence; `--output json` gives the same search. Without a
+/// window stated it is refused by name, and `--until` alone is refused.
+#[test]
+fn the_load_search_prints_its_rows_and_the_most_it_carried() {
+    let week = scratch("due.json", &WEEK.replace(r#""count":40,"#, r#""count":40,"due_in":1440,"#));
+    let table = ok(&["--load", "--until", "on-time", "--experiments", &week]);
+    assert!(table.contains("The most it carried within your windows:") || table.contains("still within your windows"), "{table}");
+    let json: serde_json::Value = serde_json::from_str(&ok(&["--load", "--until", "on-time", "--experiments", &week, "--output", "json"])).unwrap();
+    assert!(json["capacity"]["points"].as_array().is_some_and(|p| !p.is_empty()));
+    assert!(refused(&["--load", "--until", "on-time", "--experiments", &scratch("plain.json", WEEK)]).contains("says when it is due"));
+    assert!(refused(&["--until", "on-time"]).contains("--until goes with --size-lab or --load"));
+}

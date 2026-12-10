@@ -1,0 +1,35 @@
+[package]
+name = "simlab-engine"
+description = "Engine: the event core, the 29 scheduling rules and the device transports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+rand = { workspace = true }
+simlab-workload = { workspace = true }
+
+# Cloud transport only (`transport::cloud`, every `cfg(feature = "cloud")` arm): net's wire
+# vocabulary, a blocking HTTP client and the stamp timestamps. Optional and off by default,
+# so a plain build links none of them (and none reaches the wasm graph).
+shared = { path = "../../net/shared", optional = true }
+reqwest = { workspace = true, optional = true, features = ["blocking"] }
+chrono = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+# Test-only: the progress snapshot round-trip and the cloud stub queue's request bodies.
+serde_json = { workspace = true }
+
+[features]
+# The atomic counters in engine/ (the event core's loop time and instant count); forwarded
+# from the root `profiling`. Needs no crates.
+profiling = []
+# `transport::Cloud` and its stub queue. NOT in `default`.
+cloud = ["dep:shared", "dep:reqwest", "dep:chrono"]

@@ -1,0 +1,14 @@
+//! Inputs: the params JSON contract, workload draws and their distributions, the rng
+//! streams, and the facility layouts the parameter doors can reach.
+
+mod arrivalgrid;
+mod classmix;
+mod complexityrange;
+mod distdegenerate;
+mod distribution_sensitivity;
+mod layoutfloor;
+mod paramscontract;
+mod periodic;
+mod roundtrip;
+mod rulerng;
+mod seedstreams;

@@ -1,0 +1,72 @@
+# A small, fully declared lab: 3 benches, 13 instruments.
+#
+#   simlab --lab labs/small.toml            # one run on this lab
+#   simlab --lab labs/small.toml -v         # ... and list every bench and instrument
+#
+# Every instrument has a `name` (a label; nothing reads it), a class, and usually a
+# `processing_time` in minutes. The class is `capacity` x `duration`, stated outright:
+#
+#                     duration = "short"            duration = "long"
+#   capacity "single"   Single/Short: storage —       Single/Long: measurement and
+#                       every experiment starts       incubation — every experiment
+#                       and ends at one               is measured at one
+#   capacity "multi"    Multi/Short: batch            Multi/Long: a second batch pool,
+#                       processing (liquid handlers)  not interchangeable with Multi/Short
+#
+#   capacity "trash"    disposal; takes no duration
+#
+# `duration` picks the BIN, not the time: an instrument's real time is its
+# `processing_time`, whatever its bin. Instruments of one class are interchangeable when
+# one fails.
+#
+# `type` is optional: what kind it is within its class ("Incubator"; the one incubator it is goes in
+# `name`). A step that names a type runs only on it; one that names none, on any of its class.
+#
+# `processing_time` is a number of minutes, or a distribution:
+#   { distribution = "normal",      mean = 12.0, std_dev = 1.5 }
+#   { distribution = "uniform",     min = 10.0, max = 14.0 }
+#   { distribution = "lognormal",   mu = 2.4, sigma = 0.2 }        # median = e^mu
+#   { distribution = "exponential", mean = 6.0 }
+#   { distribution = "gamma",       shape = 4.0, scale = 3.0 }     # mean = shape * scale
+#   { distribution = "beta",        alpha = 2.0, beta = 5.0, min = 20.0, max = 60.0 }
+# Leave it out and the instrument uses its class's default from the parameters file.
+#
+# Demand, the scheduler and failure rates are not part of a lab; they still come from
+# `-p params.json` and the usual flags.
+
+[lab]
+name = "Small Screening Lab"
+
+# Minutes to carry a plate between two instruments. Both are optional; without them
+# the parameters' i2i_time / b2b_time apply.
+[transit]
+within_bench = 0.5
+between_benches = 2.5
+
+[[bench]]
+name = "Prep"
+instruments = [
+  { name = "Plate Hotel 1",      capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Plate Hotel 2",      capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "96-Channel Handler", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
+  { name = "8-Channel Pipettor", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 18.0, std_dev = 3.0 } },
+  { name = "Reagent Dispenser",  capacity = "multi",  duration = "long", type = "Dispenser",  processing_time = { distribution = "uniform", min = 35.0, max = 50.0 } },
+]
+
+[[bench]]
+name = "Incubation"
+instruments = [
+  { name = "CO2 Incubator A",    capacity = "single", duration = "long", type = "Incubator",  processing_time = 30 },
+  { name = "CO2 Incubator B",    capacity = "single", duration = "long", type = "Incubator",  processing_time = 30 },
+  { name = "Shaking Incubator",  capacity = "single", duration = "long", type = "Incubator",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.0 } },
+  { name = "Plate Hotel 3",      capacity = "single", duration = "short", processing_time = 2.0 },
+]
+
+[[bench]]
+name = "Readout"
+instruments = [
+  { name = "Absorbance Reader",   capacity = "single", duration = "long", type = "Plate reader", processing_time = 6 },
+  { name = "Fluorescence Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = { distribution = "normal", mean = 9.0, std_dev = 1.0 } },
+  { name = "Imager",              capacity = "single", duration = "long", type = "Imager", processing_time = { distribution = "lognormal", mu = 3.0, sigma = 0.25 } },
+  { name = "Waste",               capacity = "trash" },
+]

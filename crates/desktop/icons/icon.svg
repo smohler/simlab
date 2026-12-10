@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- simlab: three benches of instruments, and one sample's route through them:
+       storage (sand), a liquid handler (cyan), measurement (indigo). Colors are
+       web/lib/design-tokens.ts NODE, dot and field. The 824 px tile in a 1024 px
+       canvas with a 185 px radius is the macOS icon grid. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#272c38"/><stop offset="1" stop-color="#13161d"/>
+    </linearGradient>
+    <linearGradient id="r1" gradientUnits="userSpaceOnUse" x1="300" y1="312" x2="724" y2="512">
+      <stop offset="0" stop-color="#f3bd5c"/><stop offset="1" stop-color="#30c8cf"/>
+    </linearGradient>
+    <linearGradient id="r2" gradientUnits="userSpaceOnUse" x1="724" y1="512" x2="300" y2="712">
+      <stop offset="0" stop-color="#30c8cf"/><stop offset="1" stop-color="#708ee2"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ground)"/>
+  <rect x="103" y="103" width="818" height="818" rx="182" fill="none" stroke="#e6e8ec" stroke-opacity=".12" stroke-width="6"/>
+  <g stroke="#3b414e" stroke-width="14" stroke-linecap="round">
+    <path d="M232 312H792M232 512H792M232 712H792"/>
+  </g>
+  <g fill="#4a5160">
+    <circle cx="512" cy="312" r="40"/><circle cx="724" cy="312" r="40"/>
+    <circle cx="300" cy="512" r="40"/><circle cx="512" cy="512" r="40"/>
+    <circle cx="512" cy="712" r="40"/><circle cx="724" cy="712" r="40"/>
+  </g>
+  <g fill="none" stroke-width="34" stroke-linecap="round">
+    <path d="M300 312C470 312 554 512 724 512" stroke="url(#r1)"/>
+    <path d="M724 512C554 512 470 712 300 712" stroke="url(#r2)"/>
+  </g>
+  <circle cx="300" cy="312" r="78" fill="#f3bd5c"/>
+  <circle cx="724" cy="512" r="78" fill="#30c8cf"/>
+  <circle cx="300" cy="712" r="78" fill="#708ee2"/>
+  <circle cx="724" cy="512" r="30" fill="#f7f2ea"/>
+</svg>
