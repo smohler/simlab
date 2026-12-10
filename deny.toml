@@ -53,15 +53,15 @@ ignore = [
   { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained, via plotters; parses local system fonts only" },
   # quick-xml 0.38 (two DoS advisories) through plist 1.8, through Tauri: it parses the
   # app's own Info.plist and bundle files at build time, never untrusted XML. The fixed
-  # plist 1.10 needs Rust 1.88, which the 1.89 pin (mise.toml) now allows; taking it is a
+  # plist 1.10 needs Rust 1.88, which the 1.94 pin (mise.toml) allows; taking it is a
   # lock update of its own (mind the proc-macro-crate trap in CLAUDE.md).
   { id = "RUSTSEC-2026-0194", reason = "quick-xml via plist/Tauri parses only the app's own plist; fixed plist (1.10) awaits a lock update kept apart from the proc-macro-crate pin" },
   { id = "RUSTSEC-2026-0195", reason = "quick-xml via plist/Tauri parses only the app's own plist; fixed plist (1.10) awaits a lock update kept apart from the proc-macro-crate pin" },
   # proc-macro-error 1 (unmaintained, compile-time only) through glib-macros, which only
-  # the desktop app's Linux GTK stack pulls; held by Tauri 2.11 and the 1.89 pin.
+  # the desktop app's Linux GTK stack pulls; held by Tauri 2.11.
   { id = "RUSTSEC-2024-0370", reason = "proc-macro-error unmaintained, a compile-time macro crate via Tauri's Linux GTK deps" },
   # unic-* (unmaintained) through urlpattern 0.3, through tauri-utils; they classify
-  # Unicode identifiers in Tauri's own URL patterns. Held by Tauri 2.11 and the 1.89 pin.
+  # Unicode identifiers in Tauri's own URL patterns. Held by Tauri 2.11.
   { id = "RUSTSEC-2025-0075", reason = "unic-char-range unmaintained, via urlpattern/Tauri" },
   { id = "RUSTSEC-2025-0080", reason = "unic-common unmaintained, via urlpattern/Tauri" },
   { id = "RUSTSEC-2025-0081", reason = "unic-char-property unmaintained, via urlpattern/Tauri" },

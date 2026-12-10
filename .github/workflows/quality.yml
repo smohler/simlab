@@ -32,7 +32,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # Named toolchain, so the component lands on mise.toml's pin, not the runner's stable.
       - name: llvm-tools for coverage
-        run: rustc --version && rustup component add llvm-tools-preview --toolchain 1.89
+        run: rustc --version && rustup component add llvm-tools-preview --toolchain 1.94
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov,cargo-crap

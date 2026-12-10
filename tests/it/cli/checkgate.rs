@@ -108,5 +108,5 @@ fn ci_runs_tests_lints_and_deny_on_every_pull_request() {
     assert!(nightly.contains("schedule:") && nightly.contains("just check::_check-crap-rust"));
     assert!(nightly.contains("[ -z \"$out\" ]"), "a SKIPPED line must fail the nightly job");
     assert!(ci.contains("[ -z \"$out\" ]"), "a finding must fail the per-PR limits step");
-    assert!(nightly.contains("--toolchain 1.89"), "llvm-tools must land on the pinned toolchain");
+    assert!(nightly.contains("--toolchain 1.94"), "llvm-tools must land on the pinned toolchain");
 }

@@ -41,7 +41,7 @@ One module: `cargo test engine`, or `cargo test --test it textbook`. All integra
 - **Web tests are vitest** (`just test::web`); do not re-add jest. Every module imports the engine through `web/wasm.ts`, never `pkg/` directly. Run the dead-code audits in docs/ARCHITECTURE.md before adding to `web/`.
 - **Every explanation on the page goes through `widgets/popover.ts`**, and every instrument is drawn with the class icons in `web/lib/icons.ts`. Explanations open on click; the page shows only essentials at rest.
 - **A simulated week costs about 0.05 s of wall clock.** The cost centre is aggregate sweeps (`--bench`, `--sweep`), never the single run; `SIM_CLOCK_RATIO` is a modelling constant, not a runtime. Profile with `just test::prof` and read inclusive time, not self.
-- **`Cargo.lock` holds `proc-macro-crate` at 2.0.0**: 2.0.1 and 2.0.2 pin `toml_datetime` and drag the workspace's toml down; a `cargo update` must keep it there. The desktop app stays on the Tauri 2.11 line (2.12+ needs a newer Rust than `mise.toml` pins).
+- **`Cargo.lock` holds `proc-macro-crate` at 2.0.0**: 2.0.1 and 2.0.2 pin `toml_datetime` and drag the workspace's toml down; a `cargo update` must keep it there. The desktop app stays on the Tauri 2.11 line until moving to 2.12+ is done as its own change.
 
 ## Code quality
 

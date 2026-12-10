@@ -22,8 +22,8 @@ updates:
       # Only those versions are held, so the lock's 1.x and 3.x copies still move.
       - dependency-name: "proc-macro-crate"
         versions: [">2.0.0, <3"]
-      # Held on the 2.11 line: tauri 2.12+ (and its tauri-build) needs Rust 1.90, and
-      # mise.toml pins 1.89 (see crates/desktop/Cargo.toml). Patch updates still come.
+      # Held on the 2.11 line until moving the desktop app to 2.12+ is done as its own
+      # change (see crates/desktop/Cargo.toml). Patch updates still come.
       - dependency-name: "tauri"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "tauri-build"
