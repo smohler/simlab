@@ -45,7 +45,7 @@ jobs:
       - uses: jdx/mise-action@v2
       # The toolchain this run built with, in the log, and a failure if it is not the pin.
       - name: Toolchain
-        run: rustc --version && cargo --version && rustc --version | grep -q ' 1\.89\.'
+        run: rustc --version && cargo --version && rustc --version | grep -q ' 1\.94\.'
       - uses: Swatinem/rust-cache@v2
       - name: just test::rust (lib, integration and doc tests, with and without cloud)
         run: just test::rust
