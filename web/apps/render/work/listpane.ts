@@ -9,6 +9,7 @@ import { describe_experiments } from "../../../wasm.js";
 import { copyOf, EXAMPLES, listSummary, nextExample, toSubmission, type ListExperiment } from "../../../lib/work/explist.js";
 import { LIST_FILE, onWorkChange, setListFile, setWorkSource, workSource } from "../../../lib/work/expfile.js";
 import { mismatch, typeLab } from "../../../lib/work/typelab.js";
+import { zonesOf } from "../../../lib/labsheet/zones.js";
 import { button, el } from "../editor/dom.js";
 import { currentLab, onViewChange, setLab } from "../editor/store.js";
 import { collectParams, onRunApplied, readSeed } from "../state.js";
@@ -80,9 +81,36 @@ function card(e: ListExperiment, i: number): HTMLElement {
     pair(numField(e.count, "How many a week", 1, true, (v) => ((e.count = v), edited())), "a week"),
     pair(numField(e.plates, "Plates", 1, true, (v) => reshape(() => (e.plates = v))), "plates"),
     pair(numField(e.dueHours, "Due within hours, 0 for no due time", 0, false, (v) => ((e.dueHours = v), edited())), "h to result"));
+  head.append(...zonePick(e));
   box.append(head, ...stages(e, edits));
   if (list.length > 1) box.append(cross(`Remove ${e.name}`, () => reshape(() => list.splice(i, 1))));
   return box;
+}
+
+/** The lab's workcell zones, by name. */
+function labZones(): string[] {
+  const lab = currentLab();
+  return lab ? zonesOf(lab).map((z) => z.name) : [];
+}
+
+/** Which zone it runs in, offered once the lab has zones (or it names one the lab has lost). */
+function zonePick(e: ListExperiment): HTMLElement[] {
+  const names = labZones();
+  if (e.zone && !names.includes(e.zone)) names.push(e.zone);
+  if (!names.length) return [];
+  const pick = el("select", "exp-zone");
+  pick.setAttribute("aria-label", `${e.name}: zone`);
+  pick.add(new Option("any zone", "", false, !e.zone));
+  for (const n of names) pick.add(new Option(n, n, false, n === e.zone));
+  pick.addEventListener("change", () => ((e.zone = pick.value || undefined), edited()));
+  return [pick];
+}
+
+/** The cards again when the lab's zones change, so each offers the zones there are. */
+let zonesShown = "";
+function rezone(): void {
+  const now = labZones().join("\u0000");
+  if (now !== zonesShown) ((zonesShown = now), rebuild());
 }
 
 /** When several types share a class and the lab's instruments do not say which they are, any serves
@@ -119,7 +147,7 @@ export function mountList(): HTMLElement {
   paintLine = paintTypes;
   pane.append(notice, types, cards, add);
   rebuild();
-  onViewChange(() => (paintTypes(), workSource() === "list" && recheck()));
+  onViewChange(() => (paintTypes(), rezone(), workSource() === "list" && recheck()));
   onRunApplied(paintTypes);
   // Chosen for the first time, or again: what is on screen is what runs.
   let on = false;
