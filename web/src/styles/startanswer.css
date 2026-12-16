@@ -65,3 +65,23 @@
 .answer-busy[hidden] {
   display: none;
 }
+
+/* A what-if on the answer (showWhatIf): the same week changed, beside it as it is (Compare's pair). */
+.answer-whatif {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--color-rule);
+}
+
+.answer-pair {
+  width: 100%;
+}
+
+.answer-whatif[hidden],
+.answer-pair[hidden] {
+  display: none;
+}

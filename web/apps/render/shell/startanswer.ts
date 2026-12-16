@@ -4,7 +4,10 @@
 // to see what it holds and put it on screen. For "Your lab, this week" it is the run on screen (how
 // long results took, how busy each kind was; lib/week/answer.ts) and Compare's load study, the
 // work grown and shrunk. What to ask next follows each. Figures only: the person judges them.
-import { stopStudy } from "../../analysis/client.js";
+import { runLatest, stopStudy } from "../../analysis/client.js";
+import { paintPair } from "../../analysis/pairview.js";
+import { failureJobs, failurePair } from "../../../lib/analysis/pairs.js";
+import { refused, type Outcome, type Summary } from "../../../lib/analysis/protocol.js";
 import { currentBase } from "../../analysis/ranking.js";
 import { showSize } from "../../analysis/sizeview.js";
 import { busiest, minutesText, resultTimes, spread, type Busy, type Spread } from "../../../lib/week/answer.js";
@@ -84,7 +87,41 @@ export function haveView(next: HTMLElement[]): HTMLElement {
   tiles.append(...(last ? [timeTile(last.results), busyTile(last.results)] : [el("p", "muted-text", "No week has run yet.")]));
   const rows = el("div", "q-list");
   rows.append(...next);
-  box.append(tiles, el("h2", "answer-label", "As the work grows"), ...study("load"), rows);
+  whatIf = el("section", "answer-whatif");
+  whatIf.hidden = true;
+  box.append(tiles, el("h2", "answer-label", "As the work grows"), ...study("load"), whatIf, rows);
   return box;
+}
+
+/** Where a what-if is shown on the answer on screen; null when none is. */
+let whatIf: HTMLElement | null = null;
+let asked = 0;
+
+const summaryOf = (o: Outcome | undefined): Summary | string => (!o ? "The run did not finish." : refused(o) ? `This lab does not run as set: ${o.error}.` : o);
+
+/** "What if instruments fail?": the same week with ten times the failures, run beside the week as it
+ * is (Compare's failure pair), shown on the answer above what to ask next. A later ask supersedes it. */
+export async function showWhatIf(_topic: "fail"): Promise<void> {
+  const host = whatIf;
+  if (!host?.isConnected) return;
+  const n = ++asked, b = currentBase();
+  const [line, body, close] = [el("p", "cmp-sub", "Running both weeks…"), el("div", "answer-pair"), el("button", "link", "Close")];
+  close.addEventListener("click", () => (host.hidden = true));
+  host.replaceChildren(el("h2", "answer-label", "What if instruments fail?"), line, body, close);
+  host.hidden = false;
+  const outcomes = await runLatest("start-whatif", failureJobs(b));
+  if (n === asked && host.isConnected && outcomes) paintFailures(line, body, outcomes, b);
+}
+
+/** The two weeks side by side under the comparison's verdict, or why one of them did not run. */
+function paintFailures(line: HTMLElement, body: HTMLElement, outcomes: (Outcome | undefined)[], b: ReturnType<typeof currentBase>): void {
+  const [now, more] = [summaryOf(outcomes[0]), summaryOf(outcomes[1])];
+  if (typeof now === "string" || typeof more === "string") {
+    line.textContent = typeof now === "string" ? now : (more as string);
+    return;
+  }
+  const pair = failurePair(now, more, b);
+  line.textContent = pair.verdict;
+  paintPair(body, pair, null);
 }
 

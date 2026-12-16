@@ -5,14 +5,18 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../../apps/analysis/sizeview.js", () => ({ showSize: vi.fn() }));
-vi.mock("../../../../apps/analysis/client.js", () => ({ stopStudy: vi.fn() }));
+vi.mock("../../../../apps/analysis/client.js", () => ({ stopStudy: vi.fn(), runLatest: vi.fn() }));
+vi.mock("../../../../apps/analysis/pairview.js", () => ({ paintPair: vi.fn() }));
+vi.mock("../../../../lib/analysis/pairs.js", () => ({ failureJobs: vi.fn(() => ["today", "ten times"]), failurePair: vi.fn(() => ({ verdict: "Failures barely matter here." })) }));
 vi.mock("../../../../apps/analysis/ranking.js", () => ({ currentBase: vi.fn(() => ({ base: true })) }));
 const heard: ((d: unknown) => void)[] = [];
 vi.mock("../../../../apps/render/state.js", () => ({ onRunApplied: (fn: (d: unknown) => void) => heard.push(fn) }));
 
 const { showSize } = await import("../../../../apps/analysis/sizeview.js");
-const { stopStudy } = await import("../../../../apps/analysis/client.js");
-const { haveView, leaveAnswer, planView } = await import("../../../../apps/render/shell/startanswer.js");
+const { runLatest, stopStudy } = await import("../../../../apps/analysis/client.js");
+const { paintPair } = await import("../../../../apps/analysis/pairview.js");
+const { failurePair } = await import("../../../../lib/analysis/pairs.js");
+const { haveView, leaveAnswer, planView, showWhatIf } = await import("../../../../apps/render/shell/startanswer.js");
 
 const results = {
   experiments: [{ requested: 0, finish: 60 }, { requested: 10, finish: 40 }, { requested: 20, finish: 140 }],
@@ -48,5 +52,38 @@ describe("the Start view's planning answer", () => {
     expect([...view.querySelectorAll(".answer-busy")].map((r) => r.textContent)).toEqual(["Liquid handler82%", "Incubator20%"]);
     expect(vi.mocked(showSize).mock.calls[0][0]).toBe("load");
     expect(view.querySelector(".q-list")?.contains(next)).toBe(true);
+  });
+
+  it("runs the week with ten times the failures beside it as it is, and shows both on the answer", async () => {
+    heard.forEach((fn) => fn({ results }));
+    const view = haveView([]);
+    document.body.append(view);
+    const panel = view.querySelector<HTMLElement>(".answer-whatif")!;
+    expect(panel.hidden).toBe(true);
+    vi.mocked(runLatest).mockResolvedValueOnce([{ avg_time: 60 }, { avg_time: 61 }] as never);
+    const done = showWhatIf("fail");
+    expect([panel.hidden, panel.querySelector(".cmp-sub")?.textContent]).toEqual([false, "Running both weeks…"]);
+    await done;
+    expect(vi.mocked(runLatest).mock.calls.at(-1)).toEqual(["start-whatif", ["today", "ten times"]]);
+    expect(vi.mocked(failurePair).mock.calls.at(-1)?.slice(0, 2)).toEqual([{ avg_time: 60 }, { avg_time: 61 }]);
+    expect([panel.querySelector(".cmp-sub")?.textContent, vi.mocked(paintPair).mock.calls.length]).toEqual(["Failures barely matter here.", 1]);
+    [...panel.querySelectorAll("button")].find((b) => b.textContent === "Close")!.click();
+    expect(panel.hidden).toBe(true);
+    view.remove();
+  });
+
+  it("says why when a week does not run, and drops an answer superseded or left", async () => {
+    const view = haveView([]);
+    document.body.append(view);
+    vi.mocked(runLatest).mockResolvedValueOnce([{ error: "no trash" }, { avg_time: 1 }] as never);
+    await showWhatIf("fail");
+    expect(view.querySelector(".answer-whatif .cmp-sub")?.textContent).toBe("This lab does not run as set: no trash.");
+    let release: (v: unknown) => void = () => {};
+    vi.mocked(runLatest).mockReturnValueOnce(new Promise((r) => (release = r)) as never);
+    const first = showWhatIf("fail");
+    view.remove();
+    release([{ avg_time: 1 }, { avg_time: 2 }]);
+    await first;
+    expect(view.querySelector(".answer-whatif .cmp-sub")?.textContent).toBe("Running both weeks…");
   });
 });

@@ -21,7 +21,7 @@ import { lanesSvg } from "../widgets/lanes.js";
 import { checkView } from "./startcheck.js";
 import { randomView } from "./startrandom.js";
 import { benchTile, labEditor, labView, onWorkcells, startLab } from "./startlab.js";
-import { haveView, leaveAnswer, planView } from "./startanswer.js";
+import { haveView, leaveAnswer, planView, showWhatIf } from "./startanswer.js";
 import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
@@ -32,6 +32,7 @@ import { declaredLab } from "./speccol.js";
 
 function go(to: Destination): void {
   if (to.kind === "compare") return showCompare(to.topic);
+  if (to.kind === "whatif") return void showWhatIf(to.topic);
   closeSheet();
   showView("lab");
 }

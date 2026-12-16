@@ -9,10 +9,11 @@ import type { ListExperiment } from "../work/explist.js";
 import { LABS, ONE } from "../workflows/index.js";
 import { SHAPES } from "../workflows/shapes.js";
 
-/** Where a follow-up opens: the Lab view, or a Compare topic. */
+/** Where a follow-up opens: the Lab view, a Compare topic, or a comparison shown on the answer itself. */
 export type Destination =
   | { kind: "lab" }
-  | { kind: "compare"; topic: "need" | "load" | "levers" | "arr" | "fail" };
+  | { kind: "compare"; topic: "need" | "load" | "levers" | "arr" | "fail" }
+  | { kind: "whatif"; topic: "fail" };
 
 export interface Question {
   title: string;
@@ -33,6 +34,8 @@ export interface Branch {
   choices: readonly Choice[];
 }
 
+/** The same failure comparison, shown on the answer beside the week as it is. */
+const FAIL_HERE: Question = { title: "What if instruments fail?", detail: "The same week with ten times the failures, beside it as it is.", opens: "Shows it here", to: { kind: "whatif", topic: "fail" } };
 const WATCH: Question = { title: "Watch the week", detail: "The lab playing the week, instrument by instrument.", opens: "Opens the lab", to: { kind: "lab" } };
 const NEED: Question = { title: "What lab do I need?", detail: "Labs of every size, the same week on each.", opens: "Opens a comparison", to: { kind: "compare", topic: "need" } };
 const MUCH: Question = { title: "How much can my lab do?", detail: "Your lab with fewer and more experiments.", opens: "Opens a comparison", to: { kind: "compare", topic: "load" } };
@@ -93,7 +96,7 @@ export interface Level {
 /** What to ask next of an answer: where each is answered, said in the person's words. */
 const FOLLOW: Record<string, string> = { load: "What if the work grows?", fail: "What if instruments fail?" };
 function follows(id: string, qs: readonly Question[]): Row[] {
-  return qs.map((q, i) => ({ title: q.to.kind === "compare" ? (FOLLOW[q.to.topic] ?? q.title) : q.title, tip: tipText(q), id: `${id}-${i}`, act: { go: q.to } }));
+  return qs.map((q, i) => ({ title: q.to.kind !== "lab" ? (FOLLOW[q.to.topic] ?? q.title) : q.title, tip: tipText(q), id: `${id}-${i}`, act: { go: q.to } }));
 }
 
 /** Planning a lab measures the labs of every size; having one, it is shown to be checked. */
@@ -114,7 +117,7 @@ export function levelAt(at: At): Level {
   if (at.planning) return { heading: "What lab does this work need?", crumb, up: { ...here, checked: true }, view: "plan", rows: follows("plan", [MUCH, FAIL]) };
   if (!at.have) return { heading: "Do you have a lab yet?", crumb, up: here, view: "rows", rows: labRows(at) };
   if (!at.labChecked) return { heading: "Is this your lab?", crumb, up: { ...here, checked: true }, view: "lab", rows: [] };
-  return { heading: "Your lab, this week", crumb, up: { ...here, checked: true, have: true }, view: "have", rows: follows("have", [FAIL, LEVERS, WATCH]) };
+  return { heading: "Your lab, this week", crumb, up: { ...here, checked: true, have: true }, view: "have", rows: follows("have", [FAIL_HERE, LEVERS, WATCH]) };
 }
 
 export interface KeyRow {
