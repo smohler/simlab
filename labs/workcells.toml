@@ -1,0 +1,59 @@
+# Workcells: ONE process run on N identical cells, each holding the same M instruments.
+#
+#   simlab --lab labs/workcells.toml --experiments labs/workcells.json            # one week
+#   simlab --lab labs/workcells.toml --experiments labs/workcells.json --size-lab --kind cell
+#   simlab --lab labs/workcells.toml --experiments labs/workcells.json --load
+#
+# A lab automates a workflow either as a LINE, stations shared by every batch so batches pipeline
+# through them, or as repeated CELLS: N copies of one fully equipped station, each running one
+# batch from its first step to its last. Cells give up pipelining for simplicity, isolation and
+# throughput by repetition: start N batches at once, then repeat. This file states the second.
+#
+# The `[[zone]]` table turns the benches that name the zone into a workcell:
+#   copies  = N   the zone's benches are built N times ("Cell 1".."Cell N"), instruments
+#                 suffixed alike ("Handler 2")
+#   batches = 1   experiments in progress in ONE copy at once; absent: any number
+#
+# An experiment that names the zone (`"zone": "cell"`) is placed in one copy when it is admitted
+# and every step stays there. While every copy is full it waits at the gate, head of line.
+#
+# What the scheduling rule decides. In a ONE-BATCH CELL (batches = 1, one instrument of each kind
+# per copy, as here) a batch has one candidate at every routing and is alone in every queue, so a
+# rule decides only two things: which waiting batch enters the next free cell (its admission
+# pick: sjf takes the shortest, edf the most urgent, ljf the longest) and which free copy it gets
+# (its router, over copies that are all empty). Rules that only route, admitting first come first
+# served, therefore run these cells at fcfs's times (the copy may differ). `--compare schedulers` says so under its
+# table, and ranks on time to result: the wait for a cell is all at the gate, before admission.
+#
+# To compare with a line, delete the `[[zone]]` table and the bench's `zone`, put 3 of each
+# instrument on one bench, and run the same week.
+
+[lab]
+name = "Three identical workcells"
+
+[transit]
+within_bench = 0.5
+between_benches = 2.0
+
+[[zone]]
+name = "cell"
+copies = 3
+batches = 1
+
+# Plates wait here between batches; it belongs to no cell.
+[[bench]]
+name = "Store"
+instruments = [
+  { name = "Hotel", capacity = "single", duration = "short", processing_time = 0.5 },
+  { name = "Bin", capacity = "trash" },
+]
+
+# One cell: M = 3 instruments, each of its own kind.
+[[bench]]
+name = "Cell"
+zone = "cell"
+instruments = [
+  { name = "Handler", capacity = "multi", duration = "short", type = "Liquid handler", processing_time = 15.0 },
+  { name = "Spinner", capacity = "multi", duration = "long", type = "Centrifuge", processing_time = 20.0 },
+  { name = "Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = 5.0 },
+]

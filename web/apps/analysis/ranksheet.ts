@@ -19,7 +19,7 @@ import { onRunApplied } from "../render/state.js";
 import { svgEl } from "../render/work/svg.js";
 import { progressLine } from "./progress.js";
 import { infoButton } from "../render/widgets/popover.js";
-import { currentBase, currentRanking, currentRefusals, rank } from "./ranking.js";
+import { currentBase, currentCells, currentRanking, currentRefusals, rank } from "./ranking.js";
 
 /** A bar `pct` long of a full-width track, drawn in its own 100 x 10 box. */
 function bar(pct: number, current: boolean): SVGSVGElement {
@@ -50,11 +50,18 @@ function lede(left: Refusals, why: string | null): string {
   return `Fastest first.${below} ${why ? `${why}.` : "Click to use."}`;
 }
 
-/** What the ranking covers: every rule, or only those that ran, with the rest named below. */
-function ranked(left: Refusals): string {
+/** What the ranking covers: every rule, or only those that ran, with the rest named below; and,
+ * on a lab with one-batch cells, what a rule can decide there (`Graph::one_batch_cells`). */
+function ranked(left: Refusals, cells: readonly string[]): string {
   const out = Object.keys(left).length;
   const below = out === 0 ? "" : ` ${out} did not run, listed below.`;
-  return `The same week under ${rulesThatRan(left)}.${below} ${RULES_STATUS}`;
+  return `The same week under ${rulesThatRan(left)}, by time to result.${below} ${RULES_STATUS}${cellsNote(cells)}`;
+}
+
+/** In a one-batch cell a rule picks only the next batch and its copy. */
+function cellsNote(cells: readonly string[]): string {
+  if (!cells.length) return "";
+  return ` In one-batch cells (${cells.join(", ")}) a rule picks only the next batch and its copy, so rules that only route take FCFS's times.`;
 }
 
 /** The rules that did not run, each by name with the engine's reason. */
@@ -72,7 +79,7 @@ export function registerRankSheet(): void {
   const head = el("div", "lede-row");
   const line = el("p", "sheet-lede", lede({}, null));
   const about = infoButton("About this ranking", { className: "pop-wide" });
-  about.set(ranked({}));
+  about.set(ranked({}, []));
   head.append(line, about.root);
   const progress = progressLine("Running every rule");
   const list = el("div", "rank-list");
@@ -91,7 +98,7 @@ export function registerRankSheet(): void {
     }
     const left = currentRefusals();
     line.textContent = lede(left, lockReason("scheduler_type"));
-    about.set(ranked(left));
+    about.set(ranked(left, currentCells()));
     list.replaceChildren(...rows.map(row), ...refusedList(left, b.experiments !== null));
   };
   const show = (): void => ((open = true), paint());

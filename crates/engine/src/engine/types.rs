@@ -20,6 +20,10 @@ pub struct Results {
     pub avg_time: f64,
     pub avg_idle_time: f64,
     pub avg_backlog_time: f64,
+    /// Mean minutes from submission to finish, the wait for room at the gate included:
+    /// `avg_time + avg_backlog_time`. What a person waiting for a result sees, and what rule
+    /// comparisons rank on; `avg_time` alone misses the wait for a workcell, which is all at the gate.
+    pub avg_result_time: f64,
     pub execution_efficiency: f64,
     pub facility_utilization: f64,
     pub system_efficiency: f64,

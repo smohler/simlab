@@ -16,3 +16,4 @@ mod protocol;
 mod server;
 mod sizing;
 mod smoke;
+mod workcells;

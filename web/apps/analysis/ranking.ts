@@ -6,7 +6,7 @@
 // computeroute.ts) is ranked in the background, so the Lab view can say which rule is fastest
 // without being asked. A heavy one is ranked only when someone opens the ranking.
 import { publishRanking, rankingFor, rankingKey, refusalsFor, type Ranking, type Refusals } from "../../lib/week/ranking.js";
-import { rankingJobs, toRanking, toRefusals } from "../../lib/analysis/rank.js";
+import { rankingJobs, toCells, toRanking, toRefusals } from "../../lib/analysis/rank.js";
 import type { Base } from "../../lib/analysis/levers.js";
 import type { Outcome } from "../../lib/analysis/protocol.js";
 import { activeExperimentFile } from "../../lib/work/expfile.js";
@@ -36,6 +36,14 @@ export function currentRefusals(): Refusals {
   return refusalsFor(baseRankingKey(currentBase()));
 }
 
+/** Each ranked configuration's one-batch cells, by ranking key. */
+const cellsByKey = new Map<string, string[]>();
+
+/** The one-batch cells of the lab on screen, once it has been ranked; empty for most labs. */
+export function currentCells(): string[] {
+  return cellsByKey.get(baseRankingKey(currentBase())) ?? [];
+}
+
 /** A ranking and the rules left out of it. */
 export interface Ranked {
   ranking: Ranking;
@@ -45,6 +53,7 @@ export interface Ranked {
 /** File the ranking `rankingJobs(b)` produced (its outcomes, in that order). */
 export function publishFrom(b: Base, outcomes: readonly (Outcome | undefined)[]): Ranked {
   const r = { ranking: toRanking(outcomes), refusals: toRefusals(outcomes) };
+  cellsByKey.set(baseRankingKey(b), toCells(outcomes));
   publishRanking(baseRankingKey(b), r.ranking, r.refusals);
   return r;
 }

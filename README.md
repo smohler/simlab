@@ -61,7 +61,7 @@ The server on :3030 serves the page and its API together. Don't also run `npx se
 
 Without either, simlab draws a lab from its parameters (benches × instruments per bench) and 900 random experiments. Both can be stated instead.
 
-**A lab** is a TOML file, bench by bench and instrument by instrument. [`labs/small.toml`](labs/small.toml) documents the format. On the page, click any instrument to edit it, or import and export the same file.
+**A lab** is a TOML file, bench by bench and instrument by instrument. [`labs/small.toml`](labs/small.toml) documents the format, and [`labs/workcells.toml`](labs/workcells.toml) one process on N identical workcells. On the page, click any instrument to edit it, or import and export the same file.
 
 **The work** is a JSON file of experiments:
 

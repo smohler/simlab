@@ -12,10 +12,11 @@ pub(crate) fn run_comparison(params: &parameters::Parameters, cli: &Cli) {
     if cli.seeds > 1 {
         return cli::seeds::compare(params, cli, &sched_names);
     }
-    let rows = comparison_rows(params, cli, &sched_names);
+    let (rows, cells) = comparison_rows(params, cli, &sched_names);
     let fmt = get_format(cli);
     format::print_comparison(&rows, &fmt);
     if matches!(fmt, format::Format::Table) {
+        cli::compare::print_cells_note(&cells);
         // Each rule's run switched on what IT ranks on. JSON rows carry `inputs` as a field; CSV
         // keeps its four fixed columns, so a CSV comparison does not say it.
         rows.iter().for_each(|(name, r)| cli::output::print_inputs(r, &format!("Inputs supplied ({name}):")));
@@ -23,8 +24,9 @@ pub(crate) fn run_comparison(params: &parameters::Parameters, cli: &Cli) {
 }
 
 /// Each rule's run on the scenario built for it.
-fn comparison_rows(params: &parameters::Parameters, cli: &Cli, sched_names: &[String]) -> Vec<(String, engine::Results)> {
-    let mut rows = Vec::new();
+/// Each rule's run, and the lab's one-batch cells (`Graph::one_batch_cells`).
+fn comparison_rows(params: &parameters::Parameters, cli: &Cli, sched_names: &[String]) -> (Vec<(String, engine::Results)>, Vec<String>) {
+    let (mut rows, mut cells) = (Vec::new(), Vec::new());
     for name in sched_names {
         // S-151: the scenario is built per scheduler, with that scheduler SELECTED, so each
         // reads the stream it ranks on. Arrivals and complexity are salt-independent of the
@@ -34,10 +36,11 @@ fn comparison_rows(params: &parameters::Parameters, cli: &Cli, sched_names: &[St
         if rows.is_empty() && cli.output.is_none() {
             print_lab_banner(&g); // once, and never into a JSON/CSV stream
         }
+        cells = g.one_batch_cells();
         let s = scheduler::from_name(name);
         rows.push((name.clone(), engine::run(&g, &selected, &events, cli.seed, &*s)));
     }
-    rows
+    (rows, cells)
 }
 
 /// Every name is checked before any rule runs, as `--scheduler` is: `from_name` falls back

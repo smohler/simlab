@@ -11,6 +11,7 @@ static EDGE_WEIGHT_CALLS: AtomicU64 = AtomicU64::new(0);
 #[cfg(feature = "profiling")]
 static EDGE_WEIGHT_NS: AtomicU64 = AtomicU64::new(0);
 
+mod cells;
 mod classes;
 mod copies;
 mod duration;

@@ -1,0 +1,18 @@
+{
+  "experiments": [
+    {
+      "name": "prep batch",
+      "count": 150,
+      "samples": 4,
+      "zone": "cell",
+      "measure": [],
+      "due_in": 480,
+      "steps": [
+        { "name": "dispense", "kind": "Multi/Short", "type": "Liquid handler", "samples": [0, 1, 2, 3], "deps": [], "duration": { "distribution": "uniform", "min": 15, "max": 25 } },
+        { "name": "spin", "kind": "Multi/Long", "type": "Centrifuge", "samples": [0, 1, 2, 3], "deps": [0], "duration": 20 },
+        { "name": "read", "kind": "Single/Long", "type": "Plate reader", "samples": [0, 1, 2, 3], "deps": [1] },
+        { "name": "transfer", "kind": "Multi/Short", "type": "Liquid handler", "samples": [0, 1, 2, 3], "deps": [2], "duration": { "distribution": "uniform", "min": 8, "max": 12 } }
+      ]
+    }
+  ]
+}

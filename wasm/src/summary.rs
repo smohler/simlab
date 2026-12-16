@@ -27,15 +27,21 @@ struct Summary {
     avg_time: f64,
     avg_idle_time: f64,
     avg_backlog_time: f64,
+    /// Submission to finish, the gate's wait included: what the rule ranking orders by.
+    avg_result_time: f64,
     execution_efficiency: f64,
     facility_utilization: f64,
     system_efficiency: f64,
     total_instruments: usize,
     class_use: Vec<engine::ClassUse>,
+    /// The lab's one-batch cells (`Graph::one_batch_cells`): where a rule decides only the next
+    /// batch and its copy. Empty for most labs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    one_batch_cells: Vec<String>,
 }
 
-impl From<&engine::Results> for Summary {
-    fn from(r: &engine::Results) -> Self {
+impl From<(&graph::Graph, &engine::Results)> for Summary {
+    fn from((g, r): (&graph::Graph, &engine::Results)) -> Self {
         Summary {
             total: r.total,
             completed: r.completed,
@@ -43,11 +49,13 @@ impl From<&engine::Results> for Summary {
             avg_time: r.avg_time,
             avg_idle_time: r.avg_idle_time,
             avg_backlog_time: r.avg_backlog_time,
+            avg_result_time: r.avg_result_time,
             execution_efficiency: r.execution_efficiency,
             facility_utilization: r.facility_utilization,
             system_efficiency: r.system_efficiency,
             total_instruments: r.total_instruments,
             class_use: r.class_use.clone(),
+            one_batch_cells: g.one_batch_cells(),
         }
     }
 }
@@ -58,18 +66,19 @@ impl From<&engine::Results> for Summary {
 #[wasm_bindgen]
 pub fn summarize(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64) -> String {
     match run(params_json, lab_json, experiments_json, seed) {
-        Ok(r) => serde_json::to_string(&Summary::from(&r)).expect("a summary serializes"),
+        Ok((g, r)) => serde_json::to_string(&Summary::from((&g, &r))).expect("a summary serializes"),
         Err(why) => error(&why),
     }
 }
 
 type Scenario = (graph::Graph, Vec<demand::DemandEvent>);
 
-fn run(params_json: &str, lab_json: &str, experiments: &str, seed: u64) -> Result<engine::Results, String> {
+fn run(params_json: &str, lab_json: &str, experiments: &str, seed: u64) -> Result<(graph::Graph, engine::Results), String> {
     let mut params = crate::lab::params(params_json)?;
     let (g, events) = scenario(&mut params, lab_json, experiments, seed)?;
     let sched = scheduler::from_name(&params.scheduler_type);
-    Ok(engine::run(&g, &params, &events, seed, &*sched))
+    let r = engine::run(&g, &params, &events, seed, &*sched);
+    Ok((g, r))
 }
 
 fn scenario(params: &mut parameters::Parameters, lab_json: &str, experiments: &str, seed: u64) -> Result<Scenario, String> {

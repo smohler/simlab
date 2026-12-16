@@ -30,13 +30,15 @@ pub fn print_comparison(
 
 fn print_comparison_table(rows: &[(String, engine::Results)]) {
     let mut sorted: Vec<_> = rows.iter().collect();
-    sorted.sort_by(|a, b| a.1.avg_time.partial_cmp(&b.1.avg_time).unwrap());
+    // Ranked on time to result, submission to finish: `avg_time` starts at admission and so
+    // misses every wait for room at the gate, which is where a workcell lab does its waiting.
+    sorted.sort_by(|a, b| a.1.avg_result_time.total_cmp(&b.1.avg_result_time));
 
-    println!("\nScheduler | Avg Time | Efficiency | Reroutes | Rank");
-    println!("----------|----------|------------|----------|-----");
+    println!("\nScheduler | To result | Avg Time | Efficiency | Reroutes | Rank");
+    println!("----------|-----------|----------|------------|----------|-----");
     for (rank, (name, r)) in sorted.iter().enumerate() {
-        println!("{:<9} | {:>6.1} min| {:>9.1}% | {:>8} | {:>3}",
-            name, r.avg_time, r.execution_efficiency, r.rerouted, rank + 1);
+        println!("{:<9} | {:>6.1} min | {:>6.1} min| {:>9.1}% | {:>8} | {:>3}",
+            name, r.avg_result_time, r.avg_time, r.execution_efficiency, r.rerouted, rank + 1);
     }
 }
 
@@ -44,6 +46,7 @@ fn print_comparison_json(rows: &[(String, engine::Results)]) {
     let data: Vec<_> = rows.iter().map(|(name, r)| {
         json!({
             "scheduler": name,
+            "avg_result_time": r.avg_result_time,
             "avg_time": r.avg_time,
             "efficiency": r.execution_efficiency,
             "reroutes": r.rerouted,
@@ -54,9 +57,9 @@ fn print_comparison_json(rows: &[(String, engine::Results)]) {
 }
 
 fn print_comparison_csv(rows: &[(String, engine::Results)]) {
-    println!("scheduler,avg_time,efficiency,reroutes");
+    println!("scheduler,avg_result_time,avg_time,efficiency,reroutes");
     for (name, r) in rows {
-        println!("{},{},{},{}", name, r.avg_time, r.execution_efficiency, r.rerouted);
+        println!("{},{},{},{},{}", name, r.avg_result_time, r.avg_time, r.execution_efficiency, r.rerouted);
     }
 }
 

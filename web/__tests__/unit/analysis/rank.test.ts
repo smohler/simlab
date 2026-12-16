@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fastestRule, rankRows, rankingJobs, refusedRows, rulesThatRan, toRanking, toRefusals } from "../../../lib/analysis/rank.js";
+import { fastestRule, rankRows, rankingJobs, refusedRows, rulesThatRan, toCells, toRanking, toRefusals } from "../../../lib/analysis/rank.js";
 import { SCHEDULER_NAMES } from "../../../lib/settings/schedulers.js";
 import { base, summary } from "./fixtures.js";
 
@@ -11,7 +11,7 @@ describe("ranking all 29 rules", () => {
   });
 
   it("keeps each rule's average and leaves out a run that was refused or finished nothing", () => {
-    const outs = SCHEDULER_NAMES.map((_, i) => summary({ avg_time: 100 + i }));
+    const outs = SCHEDULER_NAMES.map((_, i) => summary({ avg_result_time: 100 + i }));
     outs[1] = { error: "no" } as never;
     outs[2] = summary({ completed: 0 });
     const r = toRanking(outs);
@@ -20,10 +20,26 @@ describe("ranking all 29 rules", () => {
     expect("fcfs" in r).toBe(false);
   });
 
+  // In a workcell lab nearly all the waiting is at the gate, before admission: `avg_time` is the
+  // same under every rule there, and only time to result tells them apart.
+  it("ranks on time to result, the gate's wait included, not on time from admission", () => {
+    const outs = SCHEDULER_NAMES.map((_, i) => summary({ avg_time: 96, avg_backlog_time: 300 - i, avg_result_time: 396 - i }));
+    const r = toRanking(outs);
+    expect(r[SCHEDULER_NAMES[0]]).toBe(396);
+    expect(fastestRule(r)).toBe(SCHEDULER_NAMES[SCHEDULER_NAMES.length - 1]);
+  });
+
+  it("carries the lab's one-batch cells from the first run that ran", () => {
+    const outs = SCHEDULER_NAMES.map(() => summary({ one_batch_cells: ["cell"] }));
+    outs[0] = { error: "no" } as never;
+    expect(toCells(outs)).toEqual(["cell"]);
+    expect(toCells(SCHEDULER_NAMES.map(() => summary({})))).toEqual([]);
+  });
+
   // An experiment file refuses, by name, a rule whose required input it does not declare. The
   // ranking must carry that rule and the engine's message out, never just drop it.
   it("names each rule left out of the ranking with the reason it did not run", () => {
-    const outs = SCHEDULER_NAMES.map((_, i) => summary({ avg_time: 100 + i }));
+    const outs = SCHEDULER_NAMES.map((_, i) => summary({ avg_result_time: 100 + i }));
     const edf = SCHEDULER_NAMES.indexOf("edf");
     const why = "edf needs a deadline on every experiment; 2 of 4 have none (ids 1, 3); declare \"deadline\" in the file";
     outs[edf] = { error: why } as never;
