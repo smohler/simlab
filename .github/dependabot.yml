@@ -17,6 +17,13 @@ updates:
       cargo:
         patterns: ["*"]
     ignore:
+      # No major version through the weekly bundle. Lockfile-only does not stop one when the
+      # lock already holds that major for another crate: it moved lab-manifest's toml from
+      # 0.8 to 1.x though its Cargo.toml asks for "0.8", which every build then reverted.
+      # (For a 0.x crate a breaking 0.y is not "major" to Dependabot; CI's --locked check
+      # catches any update a Cargo.toml does not allow.)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       # Held at 2.0.0 in Cargo.lock: 2.0.1 and 2.0.2 pin `toml_datetime =0.6.3`, which
       # drags the whole workspace from toml 0.8.23 down to 0.8.2 (see CLAUDE.md).
       # Only those versions are held, so the lock's 1.x and 3.x copies still move.
