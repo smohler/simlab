@@ -47,17 +47,14 @@ describe("the Start view's questions", () => {
       for (const [i, c] of b.choices.entries()) {
         const chose = which.rows[i].act as { to: At; sets?: unknown };
         expect(chose.sets, c.id).toBe(c);
-        // A list of experiments is shown back to be checked first; a shape (3c) is not yet.
-        const listed = c.setup.kind === "list";
+        // Whatever it set up, a list or a shape, is shown back to be checked first.
         const check = levelAt(chose.to);
-        if (listed) {
-          expect([check.heading, check.check, check.rows, check.up], c.id).toEqual([b.id === "one" ? "Is this your experiment?" : "Is this your work?", true, [], { branch: b, choice: null }]);
-        }
-        const asked = listed ? levelAt({ ...chose.to, checked: true }) : check;
+        expect([check.heading, check.check, check.rows, check.up], c.id).toEqual([b.id === "one" ? "Is this your experiment?" : "Is this your work?", true, [], { branch: b, choice: null }]);
+        const asked = levelAt({ ...chose.to, checked: true });
         expect([asked.heading, asked.crumb, asked.check], c.id).toEqual(["What do you want to know?", `← ${c.title}`, false]);
         expect(asked.rows.map((r) => r.act), c.id).toEqual(b.questions.map((q) => ({ go: q.to })));
         // Back from the questions is back to the check, from there to the choices, then the top.
-        const backs = listed ? [check.heading, b.ask, top.heading] : [b.ask, top.heading];
+        const backs = [check.heading, b.ask, top.heading];
         const seen: string[] = [];
         for (let at = asked.up; at; at = levelAt(at).up) seen.push(levelAt(at).heading);
         expect(seen, c.id).toEqual(backs);

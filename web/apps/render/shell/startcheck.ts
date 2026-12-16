@@ -119,11 +119,17 @@ export function checkView(done: () => void): HTMLElement {
   const edit = el("button", "link", "Edit steps");
   edit.type = "button";
   edit.addEventListener("click", () => openSheet("work"));
+  box.append(...list.map((e, i) => experiment(e, i, list.length > 1)), edit, adding(), ...weekAndNext(done));
+  return box;
+}
+
+/** When the work arrives and when the lab is staffed, the run's arrivals, and "Close enough":
+ * the end of every check, a list's or a shape's. */
+export function weekAndNext(done: () => void): HTMLElement[] {
   const week = el("div", "check-week");
   week.append(arriving(), staffed());
   arrivals ??= mountHistogram();
   const next = el("div", "check-next");
   next.append(button("Close enough", done, true));
-  box.append(...list.map((e, i) => experiment(e, i, list.length > 1)), edit, adding(), week, arrivals, next);
-  return box;
+  return [week, arrivals, next];
 }

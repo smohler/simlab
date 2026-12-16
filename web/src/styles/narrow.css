@@ -74,6 +74,11 @@
 }
 
 @media (max-width: 760px) {
+  /* The Start check's shape rows: the label over its controls. */
+  .random-row {
+    grid-template-columns: 1fr;
+  }
+
   /* Two rows: the wordmark and the run controls, then the five views (scrolling in their own
      row if they must). The drawer below the header reads the same height from --nav-h. */
   :root {

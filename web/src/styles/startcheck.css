@@ -105,3 +105,56 @@
 .check-add[hidden] {
   display: none;
 }
+
+/* "Something different every time" (shell/startrandom.ts): three of the engine's own experiments,
+ * then a row per shape they are drawn from, each with All settings' control for it. */
+.random-draws {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-top: 1px solid var(--color-rule);
+}
+
+.random-draw {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-rule);
+  overflow-x: auto;
+}
+
+.random-draw .lanes {
+  max-width: none;
+}
+
+.random-rows {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-top: 1px solid var(--color-rule);
+}
+
+.random-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.random-label {
+  font-size: var(--text-lg);
+}
+
+.random-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.random-draws[hidden],
+.random-rows[hidden],
+.random-row[hidden],
+.random-ctl[hidden] {
+  display: none;
+}

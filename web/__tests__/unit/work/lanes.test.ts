@@ -4,7 +4,7 @@
 // (col 24, row 15, pad 8, lead 20, tail 16).
 import { describe, it, expect } from "vitest";
 import { EXAMPLES, copyOf, step, type ListExperiment } from "../../../lib/work/explist.js";
-import { MINI, curve, laneGroups, layoutLanes, shortName, stopsOf } from "../../../lib/work/lanes.js";
+import { MINI, curve, fromDag, laneGroups, layoutLanes, shortName, stopsOf } from "../../../lib/work/lanes.js";
 
 const [viability, timeCourse, samplePrep] = EXAMPLES;
 
@@ -54,5 +54,21 @@ describe("plate lanes", () => {
     e.stages[0][0].minutes = { distribution: "uniform", min: 10, max: 20 };
     expect(layoutLanes(e, MINI).nodes.map((n) => n.minutes)).toEqual(["10–20", "60", ""]);
     expect([shortName("Seed"), shortName("Wash, add TrypLE and wait")]).toEqual(["Seed", "Wash, add Tryp…"]);
+  });
+
+  // Two plates: one step on both, then a split (one step each), joined at the measurement; plate 2
+  // thrown away. Steps as the engine sends them: retrieve, the three, measure, return.
+  it("draws one of the engine's own experiments: its steps by depth, its minutes, its trash", () => {
+    const e = fromDag({ samples: 2, rounds: 2, trash: [1], steps: [
+      { class: "Single/Short", samples: [0, 1], deps: [], minutes: 1 },
+      { class: "Multi/Short", samples: [0, 1], deps: [0], minutes: 12.4 },
+      { class: "Single/Long", samples: [0], deps: [1], minutes: 40 },
+      { class: "Multi/Long", samples: [1], deps: [1], minutes: 30 },
+      { class: "Single/Long", samples: [0, 1], deps: [2, 3], minutes: 0 },
+      { class: "Single/Short", samples: [0, 1], deps: [4], minutes: 1 },
+    ] });
+    expect(e.stages.map((g) => g.map((s) => [s.cls, s.minutes, s.plates]))).toEqual([[["ms", 12, [0, 1]]], [["sl", 40, [0]], ["ml", 30, [1]]]]);
+    expect([e.plates, e.trash, e.read.minutes]).toEqual([2, [1], 0]);
+    expect(layoutLanes(e, MINI).lanes.map((l) => [l.plates, l.trash])).toEqual([[[0], false], [[1], true]]);
   });
 });

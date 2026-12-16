@@ -19,6 +19,7 @@ import { onRunApplied } from "../state.js";
 import { classIcon } from "../widgets/classicon.js";
 import { lanesSvg } from "../widgets/lanes.js";
 import { checkView } from "./startcheck.js";
+import { randomView } from "./startrandom.js";
 import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
@@ -82,7 +83,8 @@ function questions(wide: (on: boolean) => void): HTMLElement {
 /** The list's rows, or at the check the work shown back, whose "Close enough" goes on to the questions. */
 function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): void {
   list.classList.toggle("q-list-check", lv.check);
-  if (lv.check) return list.replaceChildren(checkView(() => show({ ...at, checked: true })));
+  const done = () => show({ ...at, checked: true });
+  if (lv.check) return list.replaceChildren(at.choice?.setup.kind === "pattern" ? randomView(done) : checkView(done));
   list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview)));
 }
 
