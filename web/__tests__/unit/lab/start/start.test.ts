@@ -60,10 +60,15 @@ describe("the Start view's questions", () => {
         expect(plan.rows.map((r) => [r.title, r.act]), c.id).toEqual([["What if the work grows?", { go: { kind: "compare", topic: "load" } }], ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }]]);
         const yours = levelAt((lab.rows[1].act as { to: At }).to);
         expect([yours.heading, yours.view], c.id).toEqual(["Is this your lab?", "lab"]);
+        // Having one: the week on it, answered, with what to ask next; no menu of questions.
         const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });
-        expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["What do you want to know?", `← ${c.title}`, "rows"]);
-        expect(asked.rows.map((r) => r.act), c.id).toEqual(b.questions.map((q) => ({ go: q.to })));
-        // Back from the questions steps back through each: the lab, the question, the work, the choices, the top.
+        expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["Your lab, this week", `← ${c.title}`, "have"]);
+        expect(asked.rows.map((r) => [r.title, r.act]), c.id).toEqual([
+          ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }],
+          ["What raises utilization?", { go: { kind: "compare", topic: "levers" } }],
+          ["Watch the week", { go: { kind: "lab" } }],
+        ]);
+        // Back from the answer steps back through each: the lab, the question, the work, the choices, the top.
         const backs = [yours.heading, lab.heading, check.heading, b.ask, top.heading];
         const seen: string[] = [];
         for (let at = asked.up; at; at = levelAt(at).up) seen.push(levelAt(at).heading);
@@ -72,20 +77,9 @@ describe("the Start view's questions", () => {
     }
   });
 
-  it("then asks what fits it: setting it up, then the two questions of size, and at most eight", () => {
-    for (const b of BRANCHES) {
-      expect(b.questions[0].to, b.id).toEqual({ kind: "work" });
-      expect(b.questions.length, b.id).toBeLessThanOrEqual(8);
-      expect(b.questions.slice(1, 3).map((q) => q.to), b.id).toEqual([{ kind: "compare", topic: "need" }, { kind: "compare", topic: "load" }]);
-      expect(new Set(b.questions.map((q) => q.title)).size, b.id).toBe(b.questions.length);
-    }
-    const asks = (id: string) => BRANCHES.find((b) => b.id === id)!.questions.map((q) => q.to.kind);
-    expect(asks("one")).not.toContain("rank");
-    expect(asks("many")).toContain("rank");
-  });
-
-  it("writes a tip as the detail, then where it goes", () => {
-    expect(tipText(BRANCHES[0].questions[4])).toBe("Change one thing at a time, or sweep a lever. Opens a comparison.");
+  it("writes a follow-up's tip as what it shows, then where it goes", () => {
+    const have = levelAt({ branch: BRANCHES[0], choice: BRANCHES[0].choices[0], checked: true, have: true, labChecked: true });
+    expect(have.rows[1].tip).toBe("Change one thing at a time, or sweep a lever. Opens a comparison.");
   });
 });
 

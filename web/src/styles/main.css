@@ -44,6 +44,8 @@
 @import "./start.css";
 /* After start.css: the check narrows its list and hides its card. */
 @import "./startcheck.css";
+/* After startcheck.css: the answers sit in the check's column. */
+@import "./startanswer.css";
 /* Last: the Compare view and the Rules sheet reuse .seg, .btn and the class icons. */
 @import "./analysis.css";
 @import "./chart.css";

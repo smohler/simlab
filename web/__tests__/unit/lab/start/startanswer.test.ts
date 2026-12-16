@@ -7,10 +7,17 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../../apps/analysis/sizeview.js", () => ({ showSize: vi.fn() }));
 vi.mock("../../../../apps/analysis/client.js", () => ({ stopStudy: vi.fn() }));
 vi.mock("../../../../apps/analysis/ranking.js", () => ({ currentBase: vi.fn(() => ({ base: true })) }));
+const heard: ((d: unknown) => void)[] = [];
+vi.mock("../../../../apps/render/state.js", () => ({ onRunApplied: (fn: (d: unknown) => void) => heard.push(fn) }));
 
 const { showSize } = await import("../../../../apps/analysis/sizeview.js");
 const { stopStudy } = await import("../../../../apps/analysis/client.js");
-const { leaveAnswer, planView } = await import("../../../../apps/render/shell/startanswer.js");
+const { haveView, leaveAnswer, planView } = await import("../../../../apps/render/shell/startanswer.js");
+
+const results = {
+  experiments: [{ requested: 0, finish: 60 }, { requested: 10, finish: 40 }, { requested: 20, finish: 140 }],
+  type_use: [{ class: "Multi/Short", type: "Liquid handler", instruments: 2, busy_pct: 81.6 }, { class: "Single/Long", type: "Incubator", instruments: 1, busy_pct: 20 }],
+};
 
 describe("the Start view's planning answer", () => {
   it("measures the labs of every size for the work set up, says where it stands, and offers what next", () => {
@@ -28,5 +35,18 @@ describe("the Start view's planning answer", () => {
   it("stops a study still measuring when it is left", () => {
     leaveAnswer();
     expect(stopStudy).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the week on the lab: how long results took, how busy each kind was, the work grown, then what next", () => {
+    expect(haveView([]).querySelector(".answer-tiles")?.textContent).toBe("No week has run yet.");
+    heard.forEach((fn) => fn({ results }));
+    vi.mocked(showSize).mockClear();
+    const next = document.createElement("button");
+    const view = haveView([next]);
+    expect([...view.querySelectorAll(".answer-fig")].map((f) => f.textContent)).toEqual(["70 min"]);
+    expect(view.querySelector(".answer-tile .muted-text")?.textContent).toBe("9 in 10 within 2.0 h");
+    expect([...view.querySelectorAll(".answer-busy")].map((r) => r.textContent)).toEqual(["Liquid handler82%", "Incubator20%"]);
+    expect(vi.mocked(showSize).mock.calls[0][0]).toBe("load");
+    expect(view.querySelector(".q-list")?.contains(next)).toBe(true);
   });
 });

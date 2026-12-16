@@ -21,7 +21,7 @@ import { lanesSvg } from "../widgets/lanes.js";
 import { checkView } from "./startcheck.js";
 import { randomView } from "./startrandom.js";
 import { benchTile, labEditor, labView, onWorkcells, startLab } from "./startlab.js";
-import { leaveAnswer, planView } from "./startanswer.js";
+import { haveView, leaveAnswer, planView } from "./startanswer.js";
 import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
@@ -32,9 +32,6 @@ import { declaredLab } from "./speccol.js";
 
 function go(to: Destination): void {
   if (to.kind === "compare") return showCompare(to.topic);
-  if (to.kind === "work") return openSheet("work");
-  if (to.kind === "rank") return openSheet("rules");
-  if (to.kind === "exact") return openExactLab();
   closeSheet();
   showView("lab");
 }
@@ -87,6 +84,7 @@ function questions(wide: (on: boolean) => void): HTMLElement {
 function follow(here: () => At, show: (at: At, focus: boolean) => void): void {
   onWorkChange(() => levelAt(here()).view === "work" && show(here(), false));
   onLabChange(() => levelAt(here()).view === "lab" && show(here(), false));
+  onRunApplied(() => levelAt(here()).view === "have" && show(here(), false));
 }
 
 /** The list's rows, or at the check the work shown back, whose "Close enough" goes on to the questions. */
@@ -98,6 +96,7 @@ function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): voi
   }
   if (lv.view === "lab") return list.replaceChildren(labView(() => show({ ...at, labChecked: true })));
   if (lv.view === "plan") return list.replaceChildren(planView(rowsOf(lv, show)));
+  if (lv.view === "have") return list.replaceChildren(haveView(rowsOf(lv, show)));
   list.replaceChildren(...rowsOf(lv, show));
 }
 
@@ -107,7 +106,7 @@ const rowsOf = (lv: Level, show: (at: At) => void): HTMLElement[] => lv.rows.map
  * none of one's own; leaving an answer stops its study. */
 function between(was: Level["view"], now: Level["view"]): void {
   if (now === "lab" && was !== "lab") startLab();
-  if (was === "plan" && now !== "plan") leaveAnswer();
+  if ((was === "plan" || was === "have") && was !== now) leaveAnswer();
 }
 
 function column(crumb: HTMLElement, title: HTMLElement, list: HTMLElement): HTMLElement {
