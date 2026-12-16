@@ -132,7 +132,7 @@ fn most(week: &Week, cli: &Cli, stop: Stop) -> Result<(), String> {
         return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "timed_entries": load::timed(week), "capacity": found }));
     }
     found.points.sort_by(|a, b| a.multiple.total_cmp(&b.multiple));
-    let window = window(week);
+    let window = load::window(week);
     rows(week, &found.points, &window, true);
     println!("{}", carried(&found, &window));
     Ok(())
@@ -150,13 +150,6 @@ fn carried(found: &capacity::Found, window: &str) -> String {
     }
 }
 
-/// The window the arrivals were drawn over (the run's duration, `Parameters::duration`): "a week"
-/// only when it is one, else "in 14.0 days".
-fn window(week: &Week) -> String {
-    let minutes = week.params.duration();
-    if minutes == simlab::parameters::SIM_DURATION_MINUTES { "a week".to_string() } else { format!("in {:.1} days", minutes / 1440.0) }
-}
-
 /// The header and a row per count: the count in `window`, its figures, its busiest type with that
 /// type's busy share, the types it was short of, and with `windows` each stated window's share met.
 fn rows(week: &Week, points: &[load::Point], window: &str, windows: bool) {
@@ -171,11 +164,7 @@ fn rows(week: &Week, points: &[load::Point], window: &str, windows: bool) {
 
 /// Under the rows, when the file has entries at a fixed `submit_time`: how they were scaled.
 fn timed(week: &Week) {
-    let n = load::timed(week);
-    let (entries, them) = if n == 1 { ("entry", "it") } else { ("entries", "them") };
-    if n > 0 {
-        println!("{n} {entries} at a fixed submit_time were scaled by repeating {them} at their own minutes: at m times, each appears floor(m) times, and the fraction keeps an evenly spaced subset.");
-    }
+    load::timed_note(week).iter().for_each(|note| println!("{note}"));
 }
 
 /// "Incubator 93.1%": the type with the greatest busy share at that count. A measure, not a verdict.
@@ -194,7 +183,7 @@ fn loads(week: &Week, cli: &Cli) -> Result<(), String> {
     if wants_json(cli) {
         return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "timed_entries": load::timed(week), "loads": loads.points, "stopped": loads.stopped }));
     }
-    rows(week, &loads.points, &window(week), false);
+    rows(week, &loads.points, &load::window(week), false);
     loads.stopped.iter().for_each(|why| println!("{}{}", why[..1].to_uppercase(), &why[1..]));
     Ok(())
 }

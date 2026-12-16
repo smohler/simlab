@@ -82,6 +82,20 @@ pub(super) fn scaled(text: &str, multiple: f64) -> Result<String, String> {
     serde_json::to_string(&file).map_err(|e| e.to_string())
 }
 
+/// The window the arrivals were drawn over (the run's duration, `Parameters::duration`), as every
+/// layer names it: "a week" only when it is one, else "in 14.0 days".
+pub fn window(week: &Week) -> String {
+    let minutes = week.params.duration();
+    if minutes == crate::parameters::SIM_DURATION_MINUTES { "a week".to_string() } else { format!("in {:.1} days", minutes / 1440.0) }
+}
+
+/// How the file's entries at a fixed `submit_time` were scaled, in a sentence; none when it has none.
+pub fn timed_note(week: &Week) -> Option<String> {
+    let n = timed(week);
+    let (entries, them) = if n == 1 { ("entry", "it") } else { ("entries", "them") };
+    (n > 0).then(|| format!("{n} {entries} at a fixed submit_time were scaled by repeating {them} at their own minutes: at m times, each appears floor(m) times, and the fraction keeps an evenly spaced subset."))
+}
+
 /// How many of the file's entries arrive at a fixed minute, scaled by repetition (`timed.rs`);
 /// none for a generated week or a file that does not parse (whose run says why).
 pub fn timed(week: &Week) -> usize {

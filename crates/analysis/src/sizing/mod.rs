@@ -16,7 +16,7 @@ pub mod load;
 mod needs;
 mod shortage;
 mod timed;
-mod bycell;
+pub mod bycell;
 pub mod bykind;
 pub mod capacity;
 mod until;

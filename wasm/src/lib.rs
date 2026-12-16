@@ -6,7 +6,7 @@ mod work;
 
 pub use lab::{lab_from_toml, lab_to_toml, simulate_lab};
 pub use work::{describe_experiments, sample_dags, simulate_experiments, week_file};
-pub use sizing::{lab_step, load_point};
+pub use sizing::{lab_step, lab_zones, load_point, zone_step};
 pub use summary::summarize;
 use simlab::{demand, engine, graph, labweek, parameters, scheduler};
 use types::serialize;
