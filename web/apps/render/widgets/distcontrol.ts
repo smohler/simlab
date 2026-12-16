@@ -13,7 +13,7 @@ export type { DistValue };
 // contract; it lives in lib/distributions/types.ts with the params.json reader.
 
 export interface DistControl {
-  el: HTMLElement;
+  el: HTMLDetailsElement;
   value(): DistValue;
 }
 

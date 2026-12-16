@@ -73,6 +73,6 @@ export type RunReply = { id: number; json: string } | { id: number; error: strin
 export function clean(o: Outcome): Outcome {
   if (refused(o)) return o;
   const out = { ...o };
-  for (const k of Object.keys(out) as (keyof Summary)[]) if (!Number.isFinite(out[k])) out[k] = 0;
+  for (const k of Object.keys(out) as (keyof Summary)[]) if (!Number.isFinite(out[k])) (out as Record<string, unknown>)[k] = 0;
   return out;
 }

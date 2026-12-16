@@ -41,7 +41,7 @@ export function toRefusals(outcomes: readonly (Outcome | undefined)[]): Refusals
   SCHEDULER_NAMES.forEach((rule, i) => {
     const o = outcomes[i];
     if (o && refused(o)) out[rule] = o.error;
-    else if (o && o.completed === 0) out[rule] = "finished no experiment this week";
+    else if (o && !refused(o) && o.completed === 0) out[rule] = "finished no experiment this week";
   });
   return out;
 }
