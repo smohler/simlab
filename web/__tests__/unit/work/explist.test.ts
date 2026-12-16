@@ -18,6 +18,18 @@ describe("a list of experiments", () => {
     expect(JSON.parse(toSubmission([{ ...one(), dueHours: 0 }])).experiments[0]).not.toHaveProperty("due_in");
   });
 
+  // A passage discards its old flask after seeding: the file names that plate in `trash`, which the
+  // engine sends to a trash instrument instead of measuring and returning it (protocol/format.rs).
+  it("names the plates it discards, only real ones, and says nothing when it keeps them all", () => {
+    const e = { ...copyOf(EXAMPLES[1]), trash: [1, 7] };
+    expect(JSON.parse(toSubmission([e])).experiments[0].trash).toEqual([1]);
+    expect(JSON.parse(toSubmission([{ ...e, trash: [] }])).experiments[0]).not.toHaveProperty("trash");
+    expect(JSON.parse(toSubmission([copyOf(EXAMPLES[1])])).experiments[0]).not.toHaveProperty("trash");
+    const mine = copyOf(e);
+    mine.trash!.push(0);
+    expect(e.trash).toEqual([1, 7]);
+  });
+
   it("reads in one line, and adds each example before repeating one", () => {
     expect(listSummary([one()])).toBe("Viability assay × 800");
     expect(listSummary([one(), copyOf(EXAMPLES[1]), copyOf(EXAMPLES[2])])).toBe("Viability assay × 800 and 2 more");

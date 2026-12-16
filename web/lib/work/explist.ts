@@ -38,6 +38,9 @@ export interface ListExperiment {
   read: { name: string; type: string; minutes: number };
   /** The workcell zone it runs in (a lab bench's `zone`); absent: any bench. */
   zone?: string;
+  /** The plates discarded after their last step, from 0: never measured or returned. The lab
+   * then needs a trash instrument (crates/workload/src/protocol/format.rs `trash`). */
+  trash?: number[];
 }
 
 export const step = (name: string, type: string, cls: StepClass, minutes: Timing, plates: number[] | null = null): ListStep => ({ name, type, cls, minutes, plates });
@@ -57,7 +60,7 @@ export const EXAMPLES: readonly ListExperiment[] = [
 
 const copyStep = (s: ListStep): ListStep => ({ ...s, minutes: structuredClone(s.minutes), plates: s.plates && [...s.plates] });
 
-export const copyOf = (e: ListExperiment): ListExperiment => ({ ...e, stages: e.stages.map((g) => g.map(copyStep)), read: { ...e.read } });
+export const copyOf = (e: ListExperiment): ListExperiment => ({ ...e, stages: e.stages.map((g) => g.map(copyStep)), read: { ...e.read }, ...(e.trash ? { trash: [...e.trash] } : {}) });
 
 /** The example "Add an experiment" adds: the first not in the list, else the first again. */
 export function nextExample(list: readonly ListExperiment[]): ListExperiment {
@@ -134,12 +137,18 @@ export function chained(e: ListExperiment): Chained[] {
 /** A type, when one is named: the engine refuses a blank one. */
 const named = (field: string, type: string): Record<string, string> => (type.trim() ? { [field]: type.trim() } : {});
 
+/** `trash` as the file states it: the plates that exist, once each, in order; nothing when none is. */
+function trashOf(e: ListExperiment): { trash?: number[] } {
+  const ps = [...new Set((e.trash ?? []).filter((p) => p >= 0 && p < e.plates))].sort((a, b) => a - b);
+  return ps.length ? { trash: ps } : {};
+}
+
 /** The list as the file `simlab --experiments` runs. */
 export function toSubmission(list: readonly ListExperiment[]): string {
   const experiments = list.map((e) => ({
     name: e.name, count: e.count, samples: e.plates, ...(e.dueHours > 0 ? { due_in: e.dueHours * 60 } : {}), ...(e.zone ? { zone: e.zone } : {}),
     steps: chained(e).map(({ step: s, samples, deps }) => ({ name: s.name, ...named("type", s.type), kind: KIND[s.cls], samples, deps, duration: s.minutes })),
-    measure_min: e.read.minutes, ...named("measure_type", e.read.type),
+    measure_min: e.read.minutes, ...named("measure_type", e.read.type), ...trashOf(e),
   }));
   return `${JSON.stringify({ experiments }, null, 1)}\n`;
 }
