@@ -43,7 +43,7 @@ export const START_TOPICS: readonly TopicDoc[] = [
     body: [
       "The Start view asks what your lab runs, then one more question about it, then what you want to know. Pause on a choice, or move to it with the keyboard, to see a short description under it.",
       "What does your lab run? One experiment, many times asks which experiment, such as NGS library prep, cell passaging or tissue to H&E slides, and repeats it through the week. A few different experiments asks what kind of lab (NGS, cell culture, histology or general assays) and loads a few variants of its workflows, each with its own count. Something different every time asks what shape the work is (very branchy, short chains, long chains, or a mix) and sets a random week to match. Experiments you have already written are kept.",
-      "The work is then shown back: a list as plate lanes with each count, a random week as three of its experiments and the shapes they are drawn from, with when the work arrives and when the lab is staffed; Close enough goes on to What do you want to know? (described in Questions on the Start view). The link at the top steps back one list at a time.",
+      "The work is then shown back: a list as plate lanes with each count, a random week as three of its experiments and the shapes they are drawn from, with when the work arrives and when the lab is staffed. Close enough asks Do you have a lab yet? Not yet opens Compare at Lab size; Yes shows Is this your lab?, the same lab as the Your lab card, starting from one for the work unless you have your own, and Show my week goes on to What do you want to know? (described in Questions on the Start view). The link at the top steps back one list at a time.",
     ],
     see: ["guide-start-questions", "guide-your-lab", "guide-work-sheet"],
   },
@@ -68,7 +68,7 @@ export const START_TOPICS: readonly TopicDoc[] = [
     summary: "A sketch of the current lab, with two shortcuts.",
     body: [
       "Your lab shows the lab's name and a small drawing of it, bench by bench, one dot per instrument in its class colour. Up to nine benches are drawn; the rest are counted. A key below gives each class and how many instruments it has. When a week cannot run, the reason appears under the key.",
-      "Open this lab shows the Lab view. Import a lab opens the Import a lab sheet, where you can replace the lab with a lab file.",
+      "Open this lab shows the Lab view. Edit this lab opens, in the card, how many of each instrument, the benches, and Mixed to Specialized; on the random layout the last two are its own settings, and a count makes it a declared lab. Import a lab opens the Import a lab sheet, where you can replace the lab with a lab file.",
     ],
     see: ["guide-lab-layout", "guide-import-lab", "instrument-classes"],
   },

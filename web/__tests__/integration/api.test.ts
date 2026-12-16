@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { EXAMPLES, toSubmission } from "../../lib/work/explist.js";
 import { typeLab } from "../../lib/work/typelab.js";
+import { kindsOf, labForWork, withKinds } from "../../lib/labsheet/kinds.js";
 import { PAGE_DEFAULTS } from "../../lib/settings/store.js";
 import { BLANK, LABS, ONE } from "../../lib/workflows/index.js";
 import { SHAPES } from "../../lib/workflows/shapes.js";
@@ -118,6 +119,23 @@ describe("experiments with counts", () => {
 });
 
 // The lab the page builds for the experiments keeps each step on its own instrument.
+// "Is this your lab?" starts from a lab for the work: the engine takes it with every workflow the
+// Start view offers, every copy run, and the same lab built with more of each, specialized.
+describe("a lab to start from for the work", () => {
+  it("runs every workflow the Start view offers, as it is and grown", async () => {
+    for (const c of [...ONE, ...LABS]) {
+      if (c.setup.kind !== "list") continue;
+      const lab = labForWork(c.setup.list);
+      const grown = withKinds(lab, kindsOf(lab).map((k) => ({ ...k, n: k.n + 1 })), 3, 1);
+      for (const l of [lab, grown]) {
+        const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: PAGE_DEFAULTS, seed: 1, lab: l, experiments: JSON.parse(toSubmission(c.setup.list)) }) });
+        expect(res.ok, `${c.id}: ${await res.clone().text()}`).toBe(true);
+        expect((await res.json()).results.total, c.id).toBe(c.setup.list.reduce((n, e) => n + e.count, 0));
+      }
+    }
+  });
+});
+
 describe("a lab given its experiments' instruments", () => {
   it("is taken by the engine, types and all, and refused when it lacks one", async () => {
     const bench = { name: "A", instruments: [

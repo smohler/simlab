@@ -158,3 +158,58 @@
 .random-ctl[hidden] {
   display: none;
 }
+
+/* The lab's editor (shell/startlab.ts), in the Start card and on "Is this your lab?": a count per
+ * kind, one to add, the benches, and mixed or specialized. */
+.lab-edit {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.lab-kind,
+.lab-balance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.lab-kind-name {
+  flex: 1;
+}
+
+.lab-balance {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.lab-balance input {
+  flex: 1;
+  accent-color: var(--color-accent);
+}
+
+.lab-edit > .pick {
+  margin: var(--space-2) 0;
+  align-self: flex-start;
+}
+
+.lab-benches {
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.lab-lacks {
+  margin: 0;
+  color: var(--color-warning);
+}
+
+.lab-edit[hidden],
+.lab-kind[hidden],
+.lab-balance[hidden],
+.lab-lacks[hidden],
+.start-editor[hidden] {
+  display: none;
+}

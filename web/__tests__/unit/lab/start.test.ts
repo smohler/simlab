@@ -49,12 +49,18 @@ describe("the Start view's questions", () => {
         expect(chose.sets, c.id).toBe(c);
         // Whatever it set up, a list or a shape, is shown back to be checked first.
         const check = levelAt(chose.to);
-        expect([check.heading, check.check, check.rows, check.up], c.id).toEqual([b.id === "one" ? "Is this your experiment?" : "Is this your work?", true, [], { branch: b, choice: null }]);
-        const asked = levelAt({ ...chose.to, checked: true });
-        expect([asked.heading, asked.crumb, asked.check], c.id).toEqual(["What do you want to know?", `← ${c.title}`, false]);
+        expect([check.heading, check.view, check.rows, check.up], c.id).toEqual([b.id === "one" ? "Is this your experiment?" : "Is this your work?", "work", [], { branch: b, choice: null }]);
+        // Then whether there is a lab: planning one opens the labs of every size; having one, it is checked.
+        const lab = levelAt({ ...chose.to, checked: true });
+        expect([lab.heading, lab.view, lab.rows.map((r) => r.title)], c.id).toEqual(["Do you have a lab yet?", "rows", ["Not yet, I'm planning one", "Yes"]]);
+        expect(lab.rows[0].act, c.id).toEqual({ go: { kind: "compare", topic: "need" } });
+        const yours = levelAt((lab.rows[1].act as { to: At }).to);
+        expect([yours.heading, yours.view], c.id).toEqual(["Is this your lab?", "lab"]);
+        const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });
+        expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["What do you want to know?", `← ${c.title}`, "rows"]);
         expect(asked.rows.map((r) => r.act), c.id).toEqual(b.questions.map((q) => ({ go: q.to })));
-        // Back from the questions is back to the check, from there to the choices, then the top.
-        const backs = [check.heading, b.ask, top.heading];
+        // Back from the questions steps back through each: the lab, the question, the work, the choices, the top.
+        const backs = [yours.heading, lab.heading, check.heading, b.ask, top.heading];
         const seen: string[] = [];
         for (let at = asked.up; at; at = levelAt(at).up) seen.push(levelAt(at).heading);
         expect(seen, c.id).toEqual(backs);
