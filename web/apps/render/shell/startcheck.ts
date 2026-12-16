@@ -8,7 +8,8 @@ import { num, setValue, setValues } from "../../../lib/settings/store.js";
 import { button, el } from "../editor/dom.js";
 import { lanesSvg } from "../widgets/lanes.js";
 import { mountHistogram } from "../work/histogram.js";
-import { listedNow, setCount } from "../work/listpane.js";
+import { addExperiment, canSwitchOff, listedNow, setCount, setOn } from "../work/listpane.js";
+import { BLANK, addable } from "../../../lib/workflows/index.js";
 import { numField } from "../work/stages.js";
 import { openSheet } from "./sheets.js";
 
@@ -58,13 +59,53 @@ function count(e: ListExperiment, i: number): HTMLLabelElement {
   return box;
 }
 
+/** With several: whether it runs, its name, and the Work sheet to edit it. */
+function head(e: ListExperiment, i: number): HTMLElement {
+  const row = el("div", "check-head");
+  const tick = el("input", "");
+  tick.type = "checkbox";
+  [tick.checked, tick.disabled] = [!e.off, !canSwitchOff(i)];
+  tick.setAttribute("aria-label", `${e.name} runs`);
+  tick.addEventListener("change", () => setOn(i, tick.checked));
+  const edit = el("button", "link", "Edit");
+  edit.type = "button";
+  edit.addEventListener("click", () => openSheet("work"));
+  row.append(tick, el("h2", "check-name", e.name), edit);
+  return row;
+}
+
 function experiment(e: ListExperiment, i: number, named: boolean): HTMLElement {
-  const box = el("section", "check-exp");
+  const box = el("section", e.off ? "check-exp check-exp-off" : "check-exp");
   box.setAttribute("aria-label", e.name);
-  if (named) box.append(el("h2", "check-name", e.name));
+  if (named) box.append(head(e, i));
   const drawing = el("div", "check-lanes");
   drawing.append(lanesSvg(e, BIG));
   box.append(drawing, count(e, i));
+  return box;
+}
+
+/** One experiment that can be added: its name, drawn small beside it. */
+function row(e: ListExperiment, act: () => void): HTMLButtonElement {
+  const b = el("button", "q");
+  b.type = "button";
+  const pic = el("span", "q-preview");
+  pic.append(lanesSvg(e));
+  b.append(el("span", "q-title", e.name), pic);
+  b.addEventListener("click", act);
+  return b;
+}
+
+/** "+ Add an experiment", which opens what can be added: one written from nothing (on the Work
+ * sheet), or any the Start view knows, each drawn small. */
+function adding(): HTMLElement {
+  const box = el("div", "check-add");
+  const open = el("button", "link", "+ Add an experiment");
+  open.type = "button";
+  const rows = el("div", "q-list");
+  rows.hidden = true;
+  rows.append(row(BLANK, () => (addExperiment(BLANK), openSheet("work"))), ...addable(listedNow()).map((e) => row(e, () => addExperiment(e))));
+  open.addEventListener("click", () => (rows.hidden = !rows.hidden));
+  box.append(open, rows);
   return box;
 }
 
@@ -83,6 +124,6 @@ export function checkView(done: () => void): HTMLElement {
   arrivals ??= mountHistogram();
   const next = el("div", "check-next");
   next.append(button("Close enough", done, true));
-  box.append(...list.map((e, i) => experiment(e, i, list.length > 1)), edit, week, arrivals, next);
+  box.append(...list.map((e, i) => experiment(e, i, list.length > 1)), edit, adding(), week, arrivals, next);
   return box;
 }

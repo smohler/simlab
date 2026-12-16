@@ -41,6 +41,8 @@ export interface ListExperiment {
   /** The plates discarded after their last step, from 0: never measured or returned. The lab
    * then needs a trash instrument (crates/workload/src/protocol/format.rs `trash`). */
   trash?: number[];
+  /** Switched off: kept in the list, left out of the week. */
+  off?: boolean;
 }
 
 export const step = (name: string, type: string, cls: StepClass, minutes: Timing, plates: number[] | null = null): ListStep => ({ name, type, cls, minutes, plates });
@@ -145,7 +147,7 @@ function trashOf(e: ListExperiment): { trash?: number[] } {
 
 /** The list as the file `simlab --experiments` runs. */
 export function toSubmission(list: readonly ListExperiment[]): string {
-  const experiments = list.map((e) => ({
+  const experiments = list.filter((e) => !e.off).map((e) => ({
     name: e.name, count: e.count, samples: e.plates, ...(e.dueHours > 0 ? { due_in: e.dueHours * 60 } : {}), ...(e.zone ? { zone: e.zone } : {}),
     steps: chained(e).map(({ step: s, samples, deps }) => ({ name: s.name, ...named("type", s.type), kind: KIND[s.cls], samples, deps, duration: s.minutes })),
     measure_min: e.read.minutes, ...named("measure_type", e.read.type), ...trashOf(e),
@@ -154,8 +156,8 @@ export function toSubmission(list: readonly ListExperiment[]): string {
 }
 
 /** "Viability assay × 400", "Viability assay × 400 and 2 more". */
-export function listSummary(list: readonly ListExperiment[]): string {
-  const [first] = list;
+export function listSummary(all: readonly ListExperiment[]): string {
+  const list = all.filter((e) => !e.off), [first] = list;
   if (!first) return "";
   const head = `${first.name} × ${first.count.toLocaleString("en-US")}`;
   return list.length === 1 ? head : `${head} and ${list.length - 1} more`;

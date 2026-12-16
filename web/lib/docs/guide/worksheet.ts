@@ -25,7 +25,7 @@ export const WORK_SHEET_TOPICS: readonly TopicDoc[] = [
     facts: "Work sheet › Experiments",
     summary: "One card per kind of experiment: its name, count, plates and due time.",
     body: [
-      "Each card's header holds the experiment's name, how many arrive a week, its number of plates, and the hours from arrival to result it is due in (0 for no due time). × at the right of the header removes the card when there is more than one. Add an experiment, under the cards, adds the next of the example experiments: a viability assay, a time course and a sample preparation.",
+      "Each card's header holds the experiment's name, how many arrive a week, its number of plates, the hours from arrival to result it is due in (0 for no due time), and runs, which keeps it in the list but out of the week when cleared (the last one running stays on). × at the right of the header removes the card when there is more than one. Add an experiment, under the cards, adds the next of the example experiments: a viability assay, a time course and a sample preparation.",
       "Below the header the experiment's steps run left to right, joined by arrows, and always end with Read, the measurement step, whose class is fixed at Single/Long. Retrieval from storage, the trip between instruments and the return to storage are added for you.",
     ],
     see: ["guide-work-steps", "guide-work-arrivals", "dots"],

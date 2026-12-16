@@ -72,3 +72,36 @@
 .check-week[hidden] {
   display: none;
 }
+
+/* With several experiments: whether each runs, its name, and Edit (the Work sheet). */
+.check-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.check-head[hidden] {
+  display: none;
+}
+
+.check-head input {
+  accent-color: var(--color-accent);
+}
+
+/* Switched off: still drawn, faded, out of the week. */
+.check-exp-off .check-lanes,
+.check-exp-off .check-count {
+  opacity: 0.4;
+}
+
+.check-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 760px;
+}
+
+.check-add[hidden] {
+  display: none;
+}

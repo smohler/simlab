@@ -146,3 +146,20 @@ input.num.exp-num {
 .exp-types[hidden] {
   display: none;
 }
+
+/* Switched off (Start's check or its own "runs"): kept in the list, left out of the week. */
+.exp-card-off > :not(.exp-head) {
+  opacity: 0.45;
+}
+
+.exp-runs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.exp-runs[hidden] {
+  display: none;
+}

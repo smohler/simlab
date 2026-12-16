@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { EXAMPLES, toSubmission } from "../../lib/work/explist.js";
 import { typeLab } from "../../lib/work/typelab.js";
 import { PAGE_DEFAULTS } from "../../lib/settings/store.js";
-import { LABS, ONE } from "../../lib/workflows/index.js";
+import { BLANK, LABS, ONE } from "../../lib/workflows/index.js";
 import { SHAPES } from "../../lib/workflows/shapes.js";
 
 const BASE = process.env.SIMLAB_API ?? "http://localhost:3030";
@@ -71,8 +71,8 @@ describe("experiments with counts", () => {
     return { ok: res.ok, text: await res.text() };
   };
 
-  it("runs each example on the default lab, and every copy of it", async () => {
-    for (const e of EXAMPLES) {
+  it("runs each example on the default lab, and every copy of it, and the empty one Start adds", async () => {
+    for (const e of [...EXAMPLES, { ...BLANK, dueHours: 8 }]) {
       const out = await run(JSON.parse(toSubmission([e])));
       expect(out.ok, out.text).toBe(true);
       const r = JSON.parse(out.text).results;

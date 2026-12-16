@@ -4,10 +4,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type { Instrument, Lab } from "../../../lib/labmodel.js";
 import { getValue, resetStore, setValues } from "../../../lib/settings/store.js";
 import { BRANCHES } from "../../../lib/week/start.js";
-import { toSubmission } from "../../../lib/work/explist.js";
+import { EXAMPLES, toSubmission } from "../../../lib/work/explist.js";
 import { typeLab } from "../../../lib/work/typelab.js";
 import type { Choice } from "../../../lib/workflows/choice.js";
-import { LABS, ONE } from "../../../lib/workflows/index.js";
+import { BLANK, LABS, ONE, addable } from "../../../lib/workflows/index.js";
 import { SHAPES } from "../../../lib/workflows/shapes.js";
 
 const of = (id: string) => BRANCHES.find((b) => b.id === id)!.choices;
@@ -66,3 +66,19 @@ describe("the shapes of a discovery lab", () => {
     expect([getValue("samples_distribution"), getValue("steps_distribution")]).toEqual([null, null]);
   });
 });
+
+describe("adding an experiment on the Start check", () => {
+  it("offers every experiment the Start view knows, once, but those in the list", () => {
+    const names = addable([]).map((e) => e.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const [, list] of lists) for (const e of list) expect(names).toContain(e.name);
+    for (const e of EXAMPLES) expect(names).toContain(e.name);
+    expect(addable([EXAMPLES[0]]).map((e) => e.name)).not.toContain(EXAMPLES[0].name);
+  });
+
+  it("writes an empty one as a file the engine is given: one step and a reading", () => {
+    const [e] = JSON.parse(toSubmission([BLANK])).experiments;
+    expect([e.name, e.steps.length, e.measure_type]).toEqual(["New experiment", 1, "Plate reader"]);
+  });
+});
+
