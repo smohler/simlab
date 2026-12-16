@@ -12,6 +12,7 @@ static EDGE_WEIGHT_CALLS: AtomicU64 = AtomicU64::new(0);
 static EDGE_WEIGHT_NS: AtomicU64 = AtomicU64::new(0);
 
 mod classes;
+mod copies;
 mod duration;
 pub mod lab;
 mod layout;
@@ -55,7 +56,7 @@ pub struct Node {
 impl Node {
     /// A statistical node: no name, timed by its trait bin.
     pub const fn new(id: usize, bench: usize, traits: NodeTraits) -> Self {
-        Self { id, bench, traits, name: None, processing: None, instrument_type: None, ops: NodeOps { hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: 0.0, unload: 0.0, zone: None, holds: None } }
+        Self { id, bench, traits, name: None, processing: None, instrument_type: None, ops: NodeOps { hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: 0.0, unload: 0.0, zone: None, copy: None, holds: None } }
     }
 
     /// May a step of this node's class that names `wanted` run here? A step that names no type

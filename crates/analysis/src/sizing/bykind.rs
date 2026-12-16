@@ -5,7 +5,7 @@
 //! is the bench's first of the kind again, timed and operated as it is, and named after it. The
 //! kind is a type ("Imager") or, for untyped instruments, a class ("Multi/Short"). It stops where
 //! the person's `--until` says, at the most instruments allowed, or when the kind was no longer
-//! short.
+//! short. A kind that names a zone grows the zone's copies instead (`bycell.rs`).
 
 use super::grow::{busy, ended, Ended, Held, Rung};
 use super::needs::Kind;
@@ -15,9 +15,13 @@ use crate::graph::{lab::traits_of, same_type};
 use crate::protocol::class_label;
 use lab_manifest::{Instrument, Manifest};
 
-/// Every lab with 1, 2, ... of `kind` on each bench that holds it, handed to `seen`.
+/// Every lab with 1, 2, ... of `kind` on each bench that holds it (of a zone named `kind`, 1, 2, ...
+/// copies), handed to `seen`.
 pub fn grow(week: &Week, kind: &str, (most, stop): (usize, Stop), mut seen: impl FnMut(Rung)) -> Result<Ended, String> {
     let lab = week.lab.ok_or("--kind sizes one kind on the lab you have: give it with --lab")?;
+    if super::bycell::is_zone(lab, kind) {
+        return super::bycell::grow(week, lab, kind, (most, stop), seen);
+    }
     let model = lab.instruments().map(|(_, i)| i).find(|i| is(i, kind)).ok_or_else(|| format!("the lab has no instrument of kind \"{kind}\""))?;
     let k = Kind { class: traits_of(model), instrument_type: model.instrument_type.clone() };
     for n in 1.. {

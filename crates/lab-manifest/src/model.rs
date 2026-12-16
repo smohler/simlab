@@ -20,6 +20,10 @@ pub struct Manifest {
     /// needed, whenever needed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operators: Option<crate::ops::Operators>,
+    /// `[[zone]]` in the file: what a zone is beyond its benches, its copies and its batch limit
+    /// (`zone.rs`). Absent: every zone is plain.
+    #[serde(rename = "zone", default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<crate::zone::Zone>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

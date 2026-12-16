@@ -112,5 +112,5 @@ pub(super) fn lab_of(kinds: &[Kind], counts: &[usize], week: &Week) -> Manifest 
     }
     let transit = week.lab.map_or_else(Transit::default, |m| m.transit.clone());
     let operators = week.lab.and_then(|m| m.operators.clone());
-    Manifest { lab: Lab::default(), transit, benches, operators }
+    Manifest { lab: Lab::default(), transit, benches, operators, zones: Vec::new() }
 }

@@ -61,6 +61,41 @@ fn a_lab_the_list_never_reaches_is_not_written() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("there is no lab of 90"));
 }
 
+/// `--size-lab --kind cell` on a lab whose zone `cell` (hotel, handler, reader) takes one batch
+/// at a time, with a bin in no zone, and four plates at 0: one row per number of copies. With 1,
+/// 2 and 3 copies some plate waits at the gate for a copy, so it grows; with 4 every plate starts
+/// at once and nothing waits, so it ends there. 3 instruments a copy plus the bin: 4, 7, 10, 13.
+#[test]
+fn sizing_a_zone_grows_its_copies_one_row_each() {
+    let lab = scratch("cell.toml", r#"
+[[zone]]
+name = "cell"
+batches = 1
+[[bench]]
+name = "Cell"
+zone = "cell"
+instruments = [
+  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+]
+[[bench]]
+name = "Bay"
+instruments = [{ name = "Bin", capacity = "trash" }]
+"#);
+    let one = r#"{"samples":1,"zone":"cell","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let week = scratch("cells.json", &format!(r#"{{"experiments":[{}]}}"#, [one; 4].join(",")));
+    let args = ["--size-lab", "--kind", "cell", "--lab", &lab, "--experiments", &week];
+    let table = ok(&args);
+    let rows: Vec<&str> = table.lines().skip(1).filter(|l| !l.starts_with("Ended")).collect();
+    let sizes: Vec<&str> = rows.iter().map(|l| l.split_whitespace().next().unwrap()).collect();
+    assert_eq!(sizes, ["4", "7", "10", "13"], "{table}");
+    assert!(rows[1..].iter().all(|l| l.ends_with("cell")) && table.contains("Ended at 13 instruments"), "{table}");
+    let json: serde_json::Value = serde_json::from_str(&ok(&[&args[..], &["--output", "json"]].concat())).unwrap();
+    let copies: Vec<u64> = json["labs"].as_array().unwrap().iter().map(|r| r["kinds"][0]["instruments"].as_u64().unwrap()).collect();
+    assert_eq!(copies, [1, 2, 3, 4]);
+}
+
 #[test]
 fn load_scales_the_counts_on_the_lab_given() {
     let week = scratch("load.json", WEEK);

@@ -40,6 +40,17 @@ describe("a random facility becomes an editable lab", () => {
     expect(refOf(lab, 5)).toBeNull();
   });
 
+  it("numbers each copy of a zone's bench, as Graph::from_lab builds them, back to the one instrument", () => {
+    const cells: Lab = { ...lab, zone: [{ name: "cell", copies: 3 }], bench: [{ ...lab.bench[0], zone: "cell" }, lab.bench[1]] };
+    // Bench 0 built three times (nodes 0-5), then bench 1 (nodes 6-8).
+    expect([0, 1, 2, 3, 4, 5, 6, 8].map((id) => refOf(cells, id))).toEqual([
+      { bench: 0, index: 0 }, { bench: 0, index: 1 }, { bench: 0, index: 0 }, { bench: 0, index: 1 },
+      { bench: 0, index: 0 }, { bench: 0, index: 1 }, { bench: 1, index: 0 }, { bench: 1, index: 2 },
+    ]);
+    expect(refOf(cells, 9)).toBeNull();
+    expect(nodeIdOf(cells, { bench: 1, index: 1 })).toBe(7);
+  });
+
   it("names a class the way the legend does, and keys it the way the Timing tab does", () => {
     expect(className({ capacity: "multi", duration: "long" })).toBe("Multi/Long");
     expect(classKey(lab.bench[0].instruments[1])).toBe("ms");

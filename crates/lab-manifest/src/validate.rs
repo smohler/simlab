@@ -13,12 +13,13 @@ fn lab(m: &Manifest) -> Result<(), String> {
     if m.benches.is_empty() {
         return Err("the manifest declares no benches; add at least one [[bench]]".into());
     }
-    let count = m.instruments().count();
+    let count = m.built_count();
     if count > crate::MOST_INSTRUMENTS {
         return Err(format!("the manifest declares {count} instruments; the most a lab may hold is {}", crate::MOST_INSTRUMENTS));
     }
     transit(&m.transit)?;
     m.operators.as_ref().map_or(Ok(()), crate::ops::Operators::check)?;
+    crate::zone::check(m)?;
     m.benches.iter().enumerate().try_for_each(|(i, b)| bench(i, b))
 }
 

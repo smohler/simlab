@@ -40,12 +40,14 @@ mod ops;
 mod timing;
 mod validate;
 mod write;
+mod zone;
 
 pub use error::Error;
 pub use model::{Bench, Capacity, Duration, Instrument, Lab, Manifest, Transit};
 pub use ops::{parse_hours, Operators, Setup};
 pub use timing::{Distribution, Timing};
 pub use write::to_toml;
+pub use zone::Zone;
 
 /// The most instruments one lab may declare (issue #62). The facility graph is fully connected,
 /// so memory grows with the square of this; it is 2.5 times what the page still computes in the

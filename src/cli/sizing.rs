@@ -30,7 +30,8 @@ pub struct SizingArgs {
     pub until: Option<String>,
 
     /// Size ONE kind on --lab's lab, a type (Imager) or a class (Multi/Short): n of it on every
-    /// bench that holds it, from one up, every other instrument as the lab has it
+    /// bench that holds it, from one up, every other instrument as the lab has it. A zone's name
+    /// (cell) grows the zone's copies from one up instead, one row per number of copies
     #[arg(long, value_name = "KIND", requires_all = ["size_lab", "lab"])]
     pub kind: Option<String>,
 

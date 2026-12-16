@@ -14,6 +14,7 @@
 //! - [`port`]: the loop over the internal heap and the `Devices` port; [`run`] is the entry.
 //! - `state`: one run's live state, and [`Setup`], what a run is given.
 //! - `admission`: storage slots from admission to a plate's return or disposal.
+//! - `cells`: a zone's copies, the experiment placed in one by the rule, and its batch limit.
 //! - `routing`: candidates, the rule's route, travel and joining a queue.
 //! - `hold`: what a completion makes due, and Q3 (hold, park, continue in place).
 //! - `dispatch`: the rule's pick at a free instrument, the service, its completion.
@@ -24,6 +25,7 @@
 //! hand-worked unit tests.
 
 mod admission;
+mod cells;
 mod derived;
 mod dispatch;
 pub mod entry;

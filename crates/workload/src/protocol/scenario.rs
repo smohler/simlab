@@ -61,6 +61,7 @@ fn held(sub: &Submission, graph: &Graph) -> Result<(), String> {
 fn protocol(p: &super::Protocol, graph: &Graph) -> Result<(), String> {
     let zone = p.zone.as_deref();
     zoned(graph, zone)?;
+    placeable(p, graph)?;
     for (j, s) in p.steps.iter().enumerate() {
         if let Some(child) = &s.spawns {
             protocol(child, graph).map_err(|why| format!("step {j} spawns: {why}"))?;
@@ -93,6 +94,25 @@ fn zoned(graph: &Graph, zone: Option<&str>) -> Result<(), String> {
         return Ok(());
     }
     Err(format!("names zone \"{z}\", and this lab's zones are {}", if zones.is_empty() { "none".into() } else { zones.join(", ") }))
+}
+
+/// A zone built more than once (`[[zone]] copies`) holds, in its copies, an instrument the
+/// experiment uses: one of its steps, its measurement, or its storage. The run's rule places it
+/// in a copy by routing the first of those (the engine's `cells`), so with none there is
+/// nothing to route.
+fn placeable(p: &super::Protocol, graph: &Graph) -> Result<(), String> {
+    let Some(z) = p.zone.as_deref() else { return Ok(()) };
+    let copied: Vec<&graph::Node> = graph.nodes.iter().filter(|n| n.ops.copy.is_some() && n.ops.zone.as_deref() == Some(z)).collect();
+    if copied.is_empty() {
+        return Ok(());
+    }
+    let steps = p.steps.iter().filter_map(|s| Some((kind_from_name(&s.kind).ok()?, s.instrument_type.as_deref())));
+    let measure = (!p.measure.as_ref().is_some_and(Vec::is_empty)).then_some((MEASUREMENT_TRAITS, p.measure_type.as_deref()));
+    let mut uses = steps.chain(measure).chain([(graph::STORAGE_TRAITS, None)]);
+    if uses.any(|(k, t)| copied.iter().any(|n| n.traits == k && n.serves(t))) {
+        return Ok(());
+    }
+    Err(format!("names zone \"{z}\", whose copies hold no instrument it uses (a step, its measurement or its storage), so no copy can be chosen for it"))
 }
 
 /// Some instrument of `kind` that an experiment of `zone` may use may serve a step naming `wanted`.

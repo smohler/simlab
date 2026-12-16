@@ -41,6 +41,10 @@ pub struct NodeOps {
     /// Its bench's zone (issue #30): only an experiment of that zone, or of none, uses it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub zone: Option<String>,
+    /// Which copy of its zone it is on, from 1, when the zone is built more than once
+    /// (`[[zone]] copies`, `copies.rs`); `None` on a zone built once and in no zone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub copy: Option<u16>,
     /// Plates it holds, a storage instrument's own capacity (issue #37).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub holds: Option<usize>,
@@ -72,7 +76,7 @@ fn hours_of(text: &str) -> Hours {
 impl NodeOps {
     pub fn is_default(&self) -> bool {
         let plain = self.hours.is_none() && !self.finish_in_hours && self.repair.is_none() && self.setup.is_none();
-        plain && self.fail_rate.is_none() && self.mtbf.is_none() && self.batch.is_none() && self.batch_wait.is_none() && self.load == 0.0 && self.unload == 0.0 && self.zone.is_none() && self.holds.is_none()
+        plain && self.fail_rate.is_none() && self.mtbf.is_none() && self.batch.is_none() && self.batch_wait.is_none() && self.load == 0.0 && self.unload == 0.0 && self.zone.is_none() && self.copy.is_none() && self.holds.is_none()
     }
 
     /// The instrument's manifest entry, already validated (`lab_manifest::parse`).
@@ -80,7 +84,7 @@ impl NodeOps {
         let hours = inst.hours.as_deref().map(hours_of);
         let repair = inst.repair.as_ref().map(super::lab::distribution);
         let (setup, batch, load, unload) = (inst.setup.clone(), inst.batch, inst.load.unwrap_or(0.0), inst.unload.unwrap_or(0.0));
-        Self { hours, finish_in_hours: inst.finish_in_hours, fail_rate: inst.fail_rate, mtbf: inst.mtbf, repair, setup, batch, batch_wait: inst.batch_wait, load, unload, zone: None, holds: inst.holds }
+        Self { hours, finish_in_hours: inst.finish_in_hours, fail_rate: inst.fail_rate, mtbf: inst.mtbf, repair, setup, batch, batch_wait: inst.batch_wait, load, unload, zone: None, copy: None, holds: inst.holds }
     }
 
     /// May an experiment of `zone` use this instrument? Every one may use an instrument in no

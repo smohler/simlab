@@ -22,7 +22,7 @@ use crate::graph::TRASH_TRAITS;
 use crate::scheduler::AdmitCtx;
 use crate::transport::Operation;
 
-impl Core<'_> {
+impl<'a> Core<'a> {
     /// Admit while the gate lets anyone in. True if anyone entered.
     pub(super) fn admit_all(&mut self) -> bool {
         let mut any = false;
@@ -34,20 +34,25 @@ impl Core<'_> {
     }
 
     fn next_admission(&mut self) -> Option<Admission> {
-        let Core { gate, slots, session, exps, rng, now, graph, demand, .. } = self;
+        let Core { gate, slots, session, exps, rng, now, graph, demand, cells, .. } = self;
         let plates = |e: ExpId| exps.get(e).plates as usize;
         let mut pick = |backlog: &[ExpId], free_slots: usize| session.admit(&AdmitCtx { now: *now, backlog, free_slots, exps }, &mut *rng);
         let may = |n: usize| session.may_admit(n);
-        let room = |e: ExpId| match zone(demand[&e]) {
-            Some(z) => slots.free_where(|n| graph.nodes[n].ops.admits(Some(z))),
-            None => usize::MAX,
-        };
+        let room = |e: ExpId| super::cells::room(graph, slots, cells, zone(demand[&e]));
         gate.next(slots, &mut Asks { plates: &plates, pick: &mut pick, may: &may, room: &room })
     }
 
-    /// May `exp` use `node` (its zone, issue #30)?
+    /// May `exp` use `node`: its zone (issue #30), and on a zone built more than once, the copy
+    /// it was placed in (`cells`)?
     pub(super) fn in_zone(&self, exp: ExpId, node: NodeId) -> bool {
-        self.graph.nodes[node].ops.admits(zone(self.demand[&exp]))
+        let ops = &self.graph.nodes[node].ops;
+        let zone = self.zone_of(exp);
+        ops.admits(zone) && (zone.is_none() || ops.copy.is_none_or(|k| self.cells.copy_of(exp) == Some(k)))
+    }
+
+    /// The zone `exp` is kept in, if it names one.
+    pub(super) fn zone_of(&self, exp: ExpId) -> Option<&'a str> {
+        zone(self.demand[&exp])
     }
 
     /// `a.exp` entered: its record, its progress, and a slot for each plate the gate gave room.
@@ -59,10 +64,12 @@ impl Core<'_> {
         let submit = self.submitted_at(a.exp);
         self.tracks.insert(a.exp, Track::new(plan, vec![NO_HOME; n]).submitted(submit));
         self.homes.insert(a.exp, vec![None; n]);
+        self.place(&a);
         (0..a.slotted as u16).for_each(|p| self.take_slot(a.exp, p));
     }
 
-    /// The rule picks plate `plate`'s storage node among those with a free slot in its zone.
+    /// The rule picks plate `plate`'s storage node among those with a free slot in its zone (and
+    /// its copy).
     fn take_slot(&mut self, exp: ExpId, plate: u16) {
         let free: Vec<NodeId> = self.slots.free_nodes().into_iter().filter(|&n| self.in_zone(exp, n)).collect();
         let job = self.storage_job(exp, plate, Visit::Retrieve, free[0]);
@@ -118,13 +125,14 @@ impl Core<'_> {
         self.tracks.remove(&exp);
         self.homes.remove(&exp);
         self.gate.leave();
+        self.cells.leave(exp);
         self.session.on_leave(exp, self.now);
         let event = self.event_of(exp).into_owned();
         self.record.close(&event);
     }
 
     /// A one-plate storage visit of `exp`'s plate `plate`, travelling from `from`.
-    fn storage_job(&self, exp: ExpId, plate: u16, visit: Visit, from: NodeId) -> Job {
+    pub(super) fn storage_job(&self, exp: ExpId, plate: u16, visit: Visit, from: NodeId) -> Job {
         let step = if visit == Visit::Retrieve { 0 } else { self.exps.plan(exp).steps.len().saturating_sub(1) as u16 };
         Job { exp, step, visit, plate: Some(plate), plates: 1, time_sensitive: false, attempts: 0, from }
     }

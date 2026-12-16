@@ -16,6 +16,7 @@ mod setup;
 mod storage;
 mod unmeasured;
 mod sizing;
+mod workcells;
 mod zones;
 
 /// A one-bench lab: an incubator (storage, 1 min a visit), one imager (30 min), a trash bin.

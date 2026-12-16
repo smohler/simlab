@@ -125,6 +125,6 @@ impl Core<'_> {
 }
 
 /// The plan's measurement: its last step, when it measures any plate (`Plan::from_dag`'s layout).
-fn is_measure(plan: &crate::paths::plan::Plan, step: u16) -> bool {
+pub(super) fn is_measure(plan: &crate::paths::plan::Plan, step: u16) -> bool {
     step as usize + 1 == plan.steps.len() && plan.plates.iter().any(|p| p.measured)
 }
