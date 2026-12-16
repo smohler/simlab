@@ -34,7 +34,9 @@ pub struct SizingArgs {
     #[arg(long, value_name = "KIND", requires_all = ["size_lab", "lab"])]
     pub kind: Option<String>,
 
-    /// How much can this lab do? Measures the lab at a quarter to four times the week's counts
+    /// How much can this lab do? Measures the lab at a quarter to four times the week's counts.
+    /// Each row also names the busiest instrument type with its busy share, and every type that was
+    /// short: all of its instruments occupied while a plate waited for one
     #[arg(long, conflicts_with_all = ["simple", "bench", "compare", "sweep", "curves", "montecarlo", "sensitivity", "interactive", "schedule", "deploy", "detach"])]
     pub load: bool,
 }
@@ -127,9 +129,8 @@ fn most(week: &Week, cli: &Cli, stop: Stop) -> Result<(), String> {
         return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "capacity": found }));
     }
     found.points.sort_by(|a, b| a.multiple.total_cmp(&b.multiple));
-    let (window, w) = column(week);
-    println!("{window:>w$}  {}", head(week.goal()));
-    found.points.iter().for_each(|p| println!("{:>w$}  {}{}", p.figures.experiments, line(&p.figures, week.goal()), on_time(&p.figures)));
+    let window = window(week);
+    rows(week, &found.points, &window, true);
     println!("{}", carried(&found, &window));
     Ok(())
 }
@@ -147,12 +148,32 @@ fn carried(found: &capacity::Found, window: &str) -> String {
 }
 
 /// The window the arrivals were drawn over (the run's duration, `Parameters::duration`): "a week"
-/// only when it is one, else "in 14.0 days"; and the count column's width, at least 11.
-fn column(week: &Week) -> (String, usize) {
+/// only when it is one, else "in 14.0 days".
+fn window(week: &Week) -> String {
     let minutes = week.params.duration();
-    let window = if minutes == simlab::parameters::SIM_DURATION_MINUTES { "a week".to_string() } else { format!("in {:.1} days", minutes / 1440.0) };
-    let width = window.len().max(11);
-    (window, width)
+    if minutes == simlab::parameters::SIM_DURATION_MINUTES { "a week".to_string() } else { format!("in {:.1} days", minutes / 1440.0) }
+}
+
+/// The header and a row per count: the count in `window`, its figures, its busiest type with that
+/// type's busy share, the types it was short of, and with `windows` each stated window's share met.
+fn rows(week: &Week, points: &[load::Point], window: &str, windows: bool) {
+    let (w, b) = (window.len().max(11), points.iter().map(|p| busiest(p).len()).fold(7, usize::max));
+    println!("{window:>w$}  {}  {:<b$}  short", head(week.goal()), "busiest");
+    for p in points {
+        let met = if windows { on_time(&p.figures) } else { String::new() };
+        println!("{:>w$}  {}  {:<b$}  {}{met}", p.figures.experiments, line(&p.figures, week.goal()), busiest(p), short(p));
+    }
+}
+
+/// "Incubator 93.1%": the type with the greatest busy share at that count. A measure, not a verdict.
+fn busiest(p: &load::Point) -> String {
+    p.busiest.as_ref().map_or_else(|| "-".into(), |b| format!("{} {:.1}%", b.name, b.busy_pct))
+}
+
+/// Every type all occupied while a plate waited for one at that count, busiest first; "-" for none.
+fn short(p: &load::Point) -> String {
+    let names: Vec<&str> = p.short.iter().map(|b| b.name.as_str()).collect();
+    if names.is_empty() { "-".into() } else { names.join(", ") }
 }
 
 fn loads(week: &Week, cli: &Cli) -> Result<(), String> {
@@ -160,9 +181,7 @@ fn loads(week: &Week, cli: &Cli) -> Result<(), String> {
     if wants_json(cli) {
         return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "loads": loads.points, "stopped": loads.stopped }));
     }
-    let (window, w) = column(week);
-    println!("{window:>w$}  {}", head(week.goal()));
-    loads.points.iter().for_each(|p| println!("{:>w$}  {}", p.figures.experiments, line(&p.figures, week.goal())));
+    rows(week, &loads.points, &window(week), false);
     loads.stopped.iter().for_each(|why| println!("{}{}", why[..1].to_uppercase(), &why[1..]));
     Ok(())
 }

@@ -153,3 +153,26 @@ fn a_count_past_a_ceiling_ends_the_load_and_the_search_instead_of_failing_them()
     assert_eq!((found.capped, found.most.map(|m| m.multiple)), (true, Some(1.0)));
     assert!(found.stopped.is_some_and(|w| w.contains("2 times")));
 }
+
+/// One plate per experiment, held 10 080 minutes by an Incubator, then a 5-minute read, on the lab
+/// of one of each kind (so ONE Incubator). By hand: at one experiment no plate waits for an
+/// instrument another holds, so no type is short, and the Incubator, busy 10 080 minutes of a span
+/// little longer while the reader is busy 5, is the busiest. At four times, four experiments
+/// arrive inside the 10 080-minute week, so each after the first arrives while the one Incubator
+/// still holds an earlier plate: it waits with every Incubator occupied, so the Incubator is
+/// short, and it is still the busiest.
+#[test]
+fn a_load_names_its_busiest_type_and_the_types_it_was_short_of() {
+    let p = params();
+    let long = r#"{"experiments":[{"name":"A","count":1,"samples":1,"steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":10080}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
+    let lab = rung(&week(&p, Some(long)), &[]).unwrap().lab;
+    let on = Week { lab: Some(&lab), ..week(&p, Some(long)) };
+    let read = |m| {
+        let pt = load::point(&on, m).unwrap();
+        let short: Vec<String> = pt.short.iter().map(|b| b.name.clone()).collect();
+        (pt.figures.experiments, pt.busiest.map(|b| b.name), short)
+    };
+    assert_eq!(read(1.0), (1, Some("Incubator".into()), vec![]));
+    let (n, busiest, short) = read(4.0);
+    assert_eq!((n, busiest, short.first().map(String::as_str)), (4, Some("Incubator".into()), Some("Incubator")));
+}

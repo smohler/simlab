@@ -9,6 +9,7 @@
 //! Every row is an ordinary run of an ordinary lab on the week's own seed, through the scenario
 //! functions every front end takes, so `simlab --lab` on a row's lab reads the row's figures.
 
+mod busiest;
 mod figures;
 pub mod grow;
 pub mod load;
@@ -18,6 +19,7 @@ pub mod bykind;
 pub mod capacity;
 mod until;
 
+pub use busiest::Busy;
 pub use figures::{Figures, Goal, OnTime};
 pub use until::Stop;
 pub use needs::Kind;
