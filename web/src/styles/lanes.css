@@ -1,0 +1,36 @@
+/* An experiment as plate lanes (apps/render/widgets/lanes.ts): one line per group of plates, a
+ * plate where it starts, the class icons of its steps on it, storage or the trash where it ends.
+ * Drawn at its own size and never wider than the room it is given.
+ */
+
+.lanes {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.lanes[hidden] {
+  display: none;
+}
+
+.lane-line {
+  fill: none;
+  stroke: var(--color-rule-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* The patch under each icon, so a line stops at the step instead of running through it. */
+.lane-ground {
+  fill: var(--color-paper);
+}
+
+.lane-plate-body {
+  fill: var(--color-paper);
+  stroke: var(--color-muted);
+  stroke-width: 1;
+}
+
+.lane-well {
+  fill: var(--color-muted);
+}

@@ -17,6 +17,8 @@ import { openExactLab } from "../editor/labsheet.js";
 import { currentLab, onLabChange } from "../editor/store.js";
 import { onRunApplied } from "../state.js";
 import { classIcon } from "../widgets/classicon.js";
+import { lanesSvg } from "../widgets/lanes.js";
+import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
 import { setWorkSource } from "../../../lib/work/expfile.js";
 import { showView } from "./router.js";
@@ -32,12 +34,20 @@ function go(to: Destination): void {
   showView("lab");
 }
 
-/** A row of the list: its title, and its tip after a pause. */
-function row(title: string, tipSays: string, id: string, act: () => void): HTMLElement {
+/** The experiment a choice sets up, as plate lanes on the right of its row. */
+function previewOf(e: ListExperiment): HTMLElement {
+  const box = el("span", "q-preview");
+  box.append(lanesSvg(e));
+  return box;
+}
+
+/** A row of the list: its title, the experiment it sets up drawn beside it, and its tip after a pause. */
+function row(title: string, tipSays: string, id: string, act: () => void, preview?: ListExperiment): HTMLElement {
   const wrap = el("div", "q-row");
   const b = el("button", "q");
   b.type = "button";
   b.append(el("span", "q-title", title));
+  if (preview) b.append(previewOf(preview));
   const tip = el("span", "q-tip", tipSays);
   tip.id = `q-tip-${id}`;
   tip.setAttribute("role", "tooltip");
@@ -57,7 +67,7 @@ function questions(): HTMLElement {
   const show = (at: At, focus = true): void => {
     const lv = levelAt(at);
     [title.textContent, crumb.textContent, crumb.hidden, up] = [lv.heading, lv.crumb, !lv.up, lv.up];
-    list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show))));
+    list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview)));
     if (focus) list.querySelector("button")?.focus();
   };
   crumb.addEventListener("click", () => up && show(up));

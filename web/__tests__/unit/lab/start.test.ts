@@ -25,6 +25,16 @@ describe("the Start view's questions", () => {
     }
   });
 
+  // The approved Start redesign draws each experiment beside its name, so people can see whether
+  // it is theirs; a kind of lab or a shape sets up more than one, and is named alone.
+  it("draws the one experiment a choice sets up beside it, and nothing beside a choice of several", () => {
+    const [one, few, many] = BRANCHES;
+    const rows = (b: typeof one) => levelAt({ branch: b, choice: null }).rows;
+    expect(rows(one).map((r) => r.preview?.name)).toEqual(one.choices.map((c) => (c.setup.kind === "list" ? c.setup.list[0].name : undefined)));
+    expect(rows(one).every((r) => r.preview)).toBe(true);
+    expect([...rows(few), ...rows(many)].some((r) => r.preview)).toBe(false);
+  });
+
   it("puts one level between what the lab runs and the questions, and steps back one at a time", () => {
     const top = levelAt(TOP);
     expect([top.heading, top.up, top.rows.map((r) => r.title)]).toEqual(["What does your lab run?", null, BRANCHES.map((b) => b.title)]);

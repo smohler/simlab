@@ -4,6 +4,7 @@
 import { classKey, type Lab } from "../labmodel.js";
 import { CLASS_ROWS, exampleName, type ClassId } from "../labsheet/classes.js";
 import type { Choice } from "../workflows/choice.js";
+import type { ListExperiment } from "../work/explist.js";
 import { LABS, ONE } from "../workflows/index.js";
 import { SHAPES } from "../workflows/shapes.js";
 
@@ -79,7 +80,12 @@ export interface Row {
   tip: string;
   id: string;
   act: Act;
+  /** The one experiment a choice sets up, drawn beside its title as plate lanes. */
+  preview?: ListExperiment;
 }
+
+/** A choice's experiment, when it sets up exactly one. */
+const oneOf = (c: Choice): ListExperiment | undefined => (c.setup.kind === "list" && c.setup.list.length === 1 ? c.setup.list[0] : undefined);
 
 /** The list at `at`: its heading, its way back (one level up, `null` at the top) and its rows. */
 export interface Level {
@@ -91,7 +97,7 @@ export interface Level {
 
 export function levelAt({ branch: b, choice: c }: At): Level {
   if (!b) return { heading: "What does your lab run?", crumb: "", up: null, rows: BRANCHES.map((x) => ({ title: x.title, tip: x.detail, id: x.id, act: { to: { branch: x, choice: null } } })) };
-  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x } })) };
+  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x }, preview: oneOf(x) })) };
   const rows = b.questions.map((q, i) => ({ title: q.title, tip: tipText(q), id: `${b.id}-${i}`, act: { go: q.to } }));
   return { heading: "What do you want to know?", crumb: `← ${c.title}`, up: { branch: b, choice: null }, rows };
 }

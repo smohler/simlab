@@ -25,6 +25,8 @@
 @import "./benches.css";
 /* The class icons, sized and grounded by whatever holds them. */
 @import "./icons.css";
+/* After icons.css: a lane's steps are class icons on its line. */
+@import "./lanes.css";
 /* After labview.css: the results strip and the sheets' tables sit inside its columns. */
 @import "./week.css";
 /* After week.css and controls.css: a popover's trigger is a strip figure, a chip or an ⓘ, and
