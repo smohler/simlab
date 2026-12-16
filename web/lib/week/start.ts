@@ -1,4 +1,5 @@
-// The Start view, as data: what the lab runs, the questions that fit it, where each one goes, and the small
+// The Start view, as data: what the lab runs and which one, the work shown back, whether there is a
+// lab, the answer and what to ask of it next (where each goes), and the small
 // drawing of the lab on screen in its "Your lab" card. DOM-free so the copy and the
 // drawing's shape are testable; apps/render/shell/start.ts builds them.
 import { classKey, type Lab } from "../labmodel.js";
@@ -8,14 +9,10 @@ import type { ListExperiment } from "../work/explist.js";
 import { LABS, ONE } from "../workflows/index.js";
 import { SHAPES } from "../workflows/shapes.js";
 
-/** Where a question opens: the Lab view, the Work sheet, a Compare topic, the ranking, or the Lab
- * sheet in Exact. */
+/** Where a follow-up opens: the Lab view, or a Compare topic. */
 export type Destination =
   | { kind: "lab" }
-  | { kind: "work" }
-  | { kind: "compare"; topic: "need" | "load" | "levers" | "arr" | "fail" }
-  | { kind: "rank" }
-  | { kind: "exact" };
+  | { kind: "compare"; topic: "need" | "load" | "levers" | "arr" | "fail" };
 
 export interface Question {
   title: string;
@@ -27,36 +24,25 @@ export interface Question {
 }
 
 /** What the lab runs: the first click. It asks which one (`ask`, then a choice that sets the week
- * up), then shows the questions that fit it. */
+ * up), then shows the work back. */
 export interface Branch {
   id: "one" | "few" | "many";
   title: string;
   detail: string;
   ask: string;
   choices: readonly Choice[];
-  questions: readonly Question[];
 }
 
-const setUp = (title: string): Question => ({ title, detail: "Steps, instruments, times and how many a week.", opens: "Opens the work", to: { kind: "work" } });
-const LAB: Question = { title: "How long do results take?", detail: "Time, waiting and how busy each instrument is, over a week.", opens: "Opens the lab", to: { kind: "lab" } };
-const BUSY: Question = { ...LAB, title: "Can my lab keep up?" };
+const WATCH: Question = { title: "Watch the week", detail: "The lab playing the week, instrument by instrument.", opens: "Opens the lab", to: { kind: "lab" } };
 const NEED: Question = { title: "What lab do I need?", detail: "Labs of every size, the same week on each.", opens: "Opens a comparison", to: { kind: "compare", topic: "need" } };
 const MUCH: Question = { title: "How much can my lab do?", detail: "Your lab with fewer and more experiments.", opens: "Opens a comparison", to: { kind: "compare", topic: "load" } };
 const LEVERS: Question = { title: "What raises utilization?", detail: "Change one thing at a time, or sweep a lever.", opens: "Opens a comparison", to: { kind: "compare", topic: "levers" } };
-const RULES: Question = { title: "Which scheduling rule is fastest?", detail: "Rank all 29 on your lab.", opens: "Opens the ranking", to: { kind: "rank" } };
 const FAIL: Question = { title: "What if instruments fail?", detail: "The same week with ten times the failures.", opens: "Opens a comparison", to: { kind: "compare", topic: "fail" } };
-const BENCHES: Question = { title: "Mixed or specialized benches?", detail: "Both arrangements, the same week.", opens: "Opens a comparison", to: { kind: "compare", topic: "arr" } };
-const LAYOUT: Question = { title: "Will my layout work?", detail: "Edit every instrument, or import a lab file.", opens: "Opens the lab editor", to: { kind: "exact" } };
 
-// One experiment over and over is a question of throughput; the more they differ, the more it is
-// one of time to result, and of which to serve next. So the questions follow from what it runs.
 export const BRANCHES: readonly Branch[] = [
-  { id: "one", title: "One experiment, many times", detail: "The same steps, hundreds of times a week.", ask: "Which experiment?", choices: ONE,
-    questions: [setUp("Set up my experiment"), NEED, MUCH, BUSY, LEVERS, FAIL, LAYOUT] },
-  { id: "few", title: "A few different experiments", detail: "Each with its own steps and its own count.", ask: "What kind of lab?", choices: LABS,
-    questions: [setUp("Set up my experiments"), NEED, MUCH, LAB, LEVERS, BENCHES, RULES, FAIL] },
-  { id: "many", title: "Something different every time", detail: "Drawn at random from the ranges you give.", ask: "What shape is the work?", choices: SHAPES,
-    questions: [setUp("Set up the mix"), NEED, MUCH, LAB, RULES, LEVERS, BENCHES, FAIL] },
+  { id: "one", title: "One experiment, many times", detail: "The same steps, hundreds of times a week.", ask: "Which experiment?", choices: ONE },
+  { id: "few", title: "A few different experiments", detail: "Each with its own steps and its own count.", ask: "What kind of lab?", choices: LABS },
+  { id: "many", title: "Something different every time", detail: "Drawn at random from the ranges you give.", ask: "What shape is the work?", choices: SHAPES },
 ];
 
 /** The tip under a question's row: what it involves, then where it goes. */
@@ -64,10 +50,17 @@ export function tipText(q: Question): string {
   return `${q.detail} ${q.opens}.`;
 }
 
-/** Where the Start list stands: nothing chosen yet, a branch, or a branch and its choice. */
+/** Where the Start list stands: nothing chosen yet, a branch, a branch and its choice; whether
+ * the work it set up has been checked ("Close enough"); whether there is a lab, and whether it
+ * has been checked too ("Show my week"). */
 export interface At {
   branch: Branch | null;
   choice: Choice | null;
+  checked?: boolean;
+  have?: boolean;
+  labChecked?: boolean;
+  /** "Not yet": the labs of every size, measured on the Start view. */
+  planning?: boolean;
 }
 
 export const TOP: At = { branch: null, choice: null };
@@ -87,19 +80,41 @@ export interface Row {
 /** A choice's experiment, when it sets up exactly one. */
 const oneOf = (c: Choice): ListExperiment | undefined => (c.setup.kind === "list" && c.setup.list.length === 1 ? c.setup.list[0] : undefined);
 
-/** The list at `at`: its heading, its way back (one level up, `null` at the top) and its rows. */
+/** The list at `at`: its heading, its way back (one level up, `null` at the top) and what it
+ * shows: its rows, the work set up to be checked ("work"), or the lab to be checked ("lab"). */
 export interface Level {
   heading: string;
   crumb: string;
   up: At | null;
   rows: Row[];
+  view: "rows" | "work" | "lab" | "plan" | "have";
 }
 
-export function levelAt({ branch: b, choice: c }: At): Level {
-  if (!b) return { heading: "What does your lab run?", crumb: "", up: null, rows: BRANCHES.map((x) => ({ title: x.title, tip: x.detail, id: x.id, act: { to: { branch: x, choice: null } } })) };
-  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x }, preview: oneOf(x) })) };
-  const rows = b.questions.map((q, i) => ({ title: q.title, tip: tipText(q), id: `${b.id}-${i}`, act: { go: q.to } }));
-  return { heading: "What do you want to know?", crumb: `← ${c.title}`, up: { branch: b, choice: null }, rows };
+/** What to ask next of an answer: where each is answered, said in the person's words. */
+const FOLLOW: Record<string, string> = { load: "What if the work grows?", fail: "What if instruments fail?" };
+function follows(id: string, qs: readonly Question[]): Row[] {
+  return qs.map((q, i) => ({ title: q.to.kind === "compare" ? (FOLLOW[q.to.topic] ?? q.title) : q.title, tip: tipText(q), id: `${id}-${i}`, act: { go: q.to } }));
+}
+
+/** Planning a lab measures the labs of every size; having one, it is shown to be checked. */
+function labRows(at: At): Row[] {
+  return [
+    { title: "Not yet, I'm planning one", tip: NEED.detail, id: "plan", act: { to: { ...at, planning: true } } },
+    { title: "Yes", tip: "Your lab, to check its instruments and benches.", id: "have", act: { to: { ...at, have: true } } },
+  ];
+}
+
+export function levelAt(at: At): Level {
+  const { branch: b, choice: c } = at;
+  if (!b) return { heading: "What does your lab run?", crumb: "", up: null, view: "rows", rows: BRANCHES.map((x) => ({ title: x.title, tip: x.detail, id: x.id, act: { to: { branch: x, choice: null } } })) };
+  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, view: "rows", rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x }, preview: oneOf(x) })) };
+  const crumb = `← ${c.title}`, here = { branch: b, choice: c };
+  // Whatever the choice set up, a list or a shape, is shown back; then the lab; then the answer.
+  if (!at.checked) return { heading: b.id === "one" ? "Is this your experiment?" : "Is this your work?", crumb, up: { branch: b, choice: null }, view: "work", rows: [] };
+  if (at.planning) return { heading: "What lab does this work need?", crumb, up: { ...here, checked: true }, view: "plan", rows: follows("plan", [MUCH, FAIL]) };
+  if (!at.have) return { heading: "Do you have a lab yet?", crumb, up: here, view: "rows", rows: labRows(at) };
+  if (!at.labChecked) return { heading: "Is this your lab?", crumb, up: { ...here, checked: true }, view: "lab", rows: [] };
+  return { heading: "Your lab, this week", crumb, up: { ...here, checked: true, have: true }, view: "have", rows: follows("have", [FAIL, LEVERS, WATCH]) };
 }
 
 export interface KeyRow {

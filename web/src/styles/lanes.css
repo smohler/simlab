@@ -34,3 +34,17 @@
 .lane-well {
   fill: var(--color-muted);
 }
+
+/* Drawn large: each step's name above its icon, its minutes below, ×n before a line of plates. */
+.lane-name {
+  fill: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+}
+
+.lane-min,
+.lane-n {
+  fill: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}

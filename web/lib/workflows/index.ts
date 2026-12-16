@@ -1,7 +1,7 @@
 // The choices after the Start view's first click (lib/week/start.ts `BRANCHES`): an example
 // experiment for "One experiment, many times", a kind of lab and its variants for "A few
 // different experiments". "Something different every time" takes a shape instead (shapes.ts).
-import { EXAMPLES } from "../work/explist.js";
+import { EXAMPLES, step, type ListExperiment } from "../work/explist.js";
 import { listed, type Choice } from "./choice.js";
 import { ADHERENT, FEED, SUSPENSION } from "./culture.js";
 import { FROZEN, HE, IHC } from "./histology.js";
@@ -26,3 +26,16 @@ export const LABS: readonly Choice[] = [
   listed("histology", "Histology", "H&E and IHC on paraffin blocks, and frozen sections.", [HE, IHC, FROZEN]),
   listed("assays", "Assays", "A viability assay, a time course and a sample prep.", EXAMPLES),
 ];
+
+/** An experiment to write from nothing: one step and a reading, on the Work sheet. */
+export const BLANK: ListExperiment = { name: "New experiment", count: 100, plates: 1, dueHours: 0,
+  read: { name: "Read", type: "Plate reader", minutes: 10 }, stages: [[step("New step", "Liquid handler", "ms", 5)]] };
+
+/** What the Start check's "Add an experiment" offers: every experiment the Start view knows, once
+ * each by name, but those already in the list. */
+export function addable(list: readonly ListExperiment[]): ListExperiment[] {
+  const all = [...ONE, ...LABS].flatMap((c) => (c.setup.kind === "list" ? c.setup.list : [])).concat(EXAMPLES);
+  const seen = new Set(list.map((e) => e.name));
+  return all.filter((e) => !seen.has(e.name) && (seen.add(e.name), true));
+}
+

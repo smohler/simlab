@@ -38,6 +38,25 @@ fn a_fixed_workload_is_drawn_as_its_plans_chain_every_step_classed() {
     assert_eq!(d["steps"][3]["deps"], serde_json::json!([2]));
 }
 
+/// The Start view draws a random week's experiments as plate lanes, each step with its minutes and
+/// each discarded plate ending in the trash: both are the plan's own, drawn at arrival.
+#[test]
+fn sample_dags_carry_each_steps_drawn_minutes_and_the_plates_thrown_away() {
+    let params = r#"{"total_experiments": 60, "samples_min": 3, "samples_max": 4, "steps_min": 2, "steps_max": 4, "trash_probability": 0.5}"#;
+    let out = json(&sample_dags(params, "", 42, 20));
+    let p: simlab::parameters::Parameters = serde_json::from_str(params).unwrap();
+    let events = simlab::demand::generate(&p, 42);
+    let mut trashed = 0;
+    for (d, e) in out["dags"].as_array().unwrap().iter().zip(&events) {
+        let dag = e.dag.as_ref().unwrap();
+        let minutes: Vec<f64> = d["steps"].as_array().unwrap().iter().map(|s| s["minutes"].as_f64().expect("minutes")).collect();
+        assert_eq!(minutes, dag.steps.iter().map(|s| s.duration).collect::<Vec<_>>());
+        assert_eq!(d["trash"], serde_json::json!(dag.trash));
+        trashed += dag.trash.len();
+    }
+    assert!(trashed > 0, "a half chance over 20 experiments of 3-4 plates throws some away");
+}
+
 #[test]
 fn an_impossible_layout_is_a_message_not_a_panic() {
     assert!(json(&sample_dags(r#"{"ipb_num": 4}"#, "", 42, 1))["error"].as_str().unwrap().contains("ipb_num"));

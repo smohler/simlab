@@ -51,13 +51,16 @@ pub fn sample_dags(params_json: &str, lab_json: &str, seed: u64, n: u32) -> Stri
     }))
 }
 
+/// `trash`: the plates the plan discards after their last step (never measured or returned).
 fn dag_json(e: &DemandEvent) -> serde_json::Value {
     let steps: Vec<_> = e.dag.iter().flat_map(|d| d.steps.iter().map(declared_step)).collect();
-    serde_json::json!({ "samples": e.samples, "rounds": e.steps, "steps": steps })
+    let trash = e.dag.as_ref().map(|d| d.trash.clone()).unwrap_or_default();
+    serde_json::json!({ "samples": e.samples, "rounds": e.steps, "steps": steps, "trash": trash })
 }
 
+/// `minutes`: the step's figure in the plan, drawn at arrival (0 = the instrument's own time).
 fn declared_step(s: &DagStep) -> serde_json::Value {
-    serde_json::json!({ "class": protocol::class_label(s.kind), "samples": s.samples, "deps": s.deps })
+    serde_json::json!({ "class": protocol::class_label(s.kind), "samples": s.samples, "deps": s.deps, "minutes": s.duration })
 }
 
 /// Run a submitted experiment file — on the declared lab when one is given. Same output as

@@ -1,6 +1,7 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 import { describe, it, expect } from "vitest";
-import type { Instrument, Lab } from "../../../lib/labmodel.js";
-import { BRANCHES, labSketch, levelAt, moreText, tipText, TOP, type At } from "../../../lib/week/start.js";
+import type { Instrument, Lab } from "../../../../lib/labmodel.js";
+import { BRANCHES, labSketch, levelAt, moreText, tipText, TOP, type At } from "../../../../lib/week/start.js";
 
 const ss: Instrument = { name: "Hotel", capacity: "single", duration: "short" };
 const sl: Instrument = { name: "Reader", capacity: "single", duration: "long" };
@@ -47,30 +48,38 @@ describe("the Start view's questions", () => {
       for (const [i, c] of b.choices.entries()) {
         const chose = which.rows[i].act as { to: At; sets?: unknown };
         expect(chose.sets, c.id).toBe(c);
-        const asked = levelAt(chose.to);
-        expect([asked.heading, asked.crumb], c.id).toEqual(["What do you want to know?", `← ${c.title}`]);
-        expect(asked.rows.map((r) => r.act), c.id).toEqual(b.questions.map((q) => ({ go: q.to })));
-        // Back from the questions is back to the choices, and from there to the top.
-        expect(levelAt(asked.up!).rows.map((r) => r.title)).toEqual(which.rows.map((r) => r.title));
-        expect(levelAt(levelAt(asked.up!).up!).heading).toBe(top.heading);
+        // Whatever it set up, a list or a shape, is shown back to be checked first.
+        const check = levelAt(chose.to);
+        expect([check.heading, check.view, check.rows, check.up], c.id).toEqual([b.id === "one" ? "Is this your experiment?" : "Is this your work?", "work", [], { branch: b, choice: null }]);
+        // Then whether there is a lab: planning one opens the labs of every size; having one, it is checked.
+        const lab = levelAt({ ...chose.to, checked: true });
+        expect([lab.heading, lab.view, lab.rows.map((r) => r.title)], c.id).toEqual(["Do you have a lab yet?", "rows", ["Not yet, I'm planning one", "Yes"]]);
+        // Planning: the labs of every size measured in place, then what to ask of them next.
+        const plan = levelAt((lab.rows[0].act as { to: At }).to);
+        expect([plan.heading, plan.view, plan.up], c.id).toEqual(["What lab does this work need?", "plan", { ...chose.to, checked: true }]);
+        expect(plan.rows.map((r) => [r.title, r.act]), c.id).toEqual([["What if the work grows?", { go: { kind: "compare", topic: "load" } }], ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }]]);
+        const yours = levelAt((lab.rows[1].act as { to: At }).to);
+        expect([yours.heading, yours.view], c.id).toEqual(["Is this your lab?", "lab"]);
+        // Having one: the week on it, answered, with what to ask next; no menu of questions.
+        const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });
+        expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["Your lab, this week", `← ${c.title}`, "have"]);
+        expect(asked.rows.map((r) => [r.title, r.act]), c.id).toEqual([
+          ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }],
+          ["What raises utilization?", { go: { kind: "compare", topic: "levers" } }],
+          ["Watch the week", { go: { kind: "lab" } }],
+        ]);
+        // Back from the answer steps back through each: the lab, the question, the work, the choices, the top.
+        const backs = [yours.heading, lab.heading, check.heading, b.ask, top.heading];
+        const seen: string[] = [];
+        for (let at = asked.up; at; at = levelAt(at).up) seen.push(levelAt(at).heading);
+        expect(seen, c.id).toEqual(backs);
       }
     }
   });
 
-  it("then asks what fits it: setting it up, then the two questions of size, and at most eight", () => {
-    for (const b of BRANCHES) {
-      expect(b.questions[0].to, b.id).toEqual({ kind: "work" });
-      expect(b.questions.length, b.id).toBeLessThanOrEqual(8);
-      expect(b.questions.slice(1, 3).map((q) => q.to), b.id).toEqual([{ kind: "compare", topic: "need" }, { kind: "compare", topic: "load" }]);
-      expect(new Set(b.questions.map((q) => q.title)).size, b.id).toBe(b.questions.length);
-    }
-    const asks = (id: string) => BRANCHES.find((b) => b.id === id)!.questions.map((q) => q.to.kind);
-    expect(asks("one")).not.toContain("rank");
-    expect(asks("many")).toContain("rank");
-  });
-
-  it("writes a tip as the detail, then where it goes", () => {
-    expect(tipText(BRANCHES[0].questions[4])).toBe("Change one thing at a time, or sweep a lever. Opens a comparison.");
+  it("writes a follow-up's tip as what it shows, then where it goes", () => {
+    const have = levelAt({ branch: BRANCHES[0], choice: BRANCHES[0].choices[0], checked: true, have: true, labChecked: true });
+    expect(have.rows[1].tip).toBe("Change one thing at a time, or sweep a lever. Opens a comparison.");
   });
 });
 

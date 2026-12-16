@@ -30,6 +30,16 @@ describe("a list of experiments", () => {
     expect(e.trash).toEqual([1, 7]);
   });
 
+  // The Start view's check switches an experiment off without losing it: it stays in the list,
+  // and the week (the file, its one-line summary) is the ones still on.
+  it("leaves an experiment switched off out of the week, and keeps it in the list", () => {
+    const list = [one(), { ...copyOf(EXAMPLES[1]), off: true }, copyOf(EXAMPLES[2])];
+    expect(JSON.parse(toSubmission(list)).experiments.map((e: { name: string }) => e.name)).toEqual(["Viability assay", "Sample prep"]);
+    expect(listSummary(list)).toBe("Viability assay × 800 and 1 more");
+    expect(listSummary([{ ...one(), off: true }, copyOf(EXAMPLES[2])])).toBe("Sample prep × 100");
+    expect(list).toHaveLength(3);
+  });
+
   it("reads in one line, and adds each example before repeating one", () => {
     expect(listSummary([one()])).toBe("Viability assay × 800");
     expect(listSummary([one(), copyOf(EXAMPLES[1]), copyOf(EXAMPLES[2])])).toBe("Viability assay × 800 and 2 more");

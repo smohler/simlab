@@ -37,6 +37,11 @@
   display: none;
 }
 
+/* Focused when a screen opens, so it starts at its top; the ring is for keys, not for that. */
+.start-title:focus {
+  outline: none;
+}
+
 .start-title {
   margin: 0;
   font-size: 2.875rem;

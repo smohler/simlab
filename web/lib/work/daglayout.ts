@@ -10,12 +10,16 @@ export interface DagStepJson {
   class: string;
   samples: number[];
   deps: number[];
+  /** The plan's figure, drawn at arrival; 0 is the instrument's own time. */
+  minutes?: number;
 }
 
 export interface DagJson {
   samples: number;
   rounds: number;
   steps: DagStepJson[];
+  /** The plates the plan discards after their last step. */
+  trash?: number[];
 }
 
 export interface DagBox {

@@ -1,0 +1,229 @@
+/* The Start view's check (apps/render/shell/startcheck.ts): the work a choice set up shown back, each
+ * experiment's plate lanes drawn large with its count, when the work arrives and when the lab is
+ * staffed, then "Close enough". It takes the card's room: the card is hidden while it shows.
+ */
+
+.q-list-check {
+  border-top: 0;
+}
+
+.start-card[hidden] {
+  display: none;
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.check-exp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.check-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+/* Drawn at its own size, so its names stay legible: a long chain scrolls rather than shrinks. */
+.check-lanes {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.check-lanes .lanes {
+  max-width: none;
+}
+
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.check-count {
+  font-size: var(--text-lg);
+}
+
+.check-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}
+
+.check .arr-box {
+  width: 100%;
+  max-width: 760px;
+}
+
+.check-next {
+  padding-top: var(--space-2);
+}
+
+.check[hidden],
+.check-exp[hidden],
+.check-field[hidden],
+.check-week[hidden] {
+  display: none;
+}
+
+/* With several experiments: whether each runs, its name, and Edit (the Work sheet). */
+.check-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.check-head[hidden] {
+  display: none;
+}
+
+.check-head input {
+  accent-color: var(--color-accent);
+}
+
+/* Switched off: still drawn, faded, out of the week. */
+.check-exp-off .check-lanes,
+.check-exp-off .check-count {
+  opacity: 0.4;
+}
+
+.check-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 760px;
+}
+
+.check-add[hidden] {
+  display: none;
+}
+
+/* "Something different every time" (shell/startrandom.ts): three of the engine's own experiments,
+ * then a row per shape they are drawn from, each with All settings' control for it. */
+.random-draws {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-top: 1px solid var(--color-rule);
+}
+
+.random-draw {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-rule);
+  overflow-x: auto;
+}
+
+.random-draw .lanes {
+  max-width: none;
+}
+
+.random-rows {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-top: 1px solid var(--color-rule);
+}
+
+.random-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.random-label {
+  font-size: var(--text-lg);
+}
+
+.random-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The step mix: each weight after its class's icon, on one line. */
+.random-mix {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.random-mix input {
+  width: 4.5rem;
+}
+
+.random-mix[hidden],
+.random-draws[hidden],
+.random-rows[hidden],
+.random-row[hidden],
+.random-ctl[hidden] {
+  display: none;
+}
+
+/* The lab's editor (shell/startlab.ts), in the Start card and on "Is this your lab?": a count per
+ * kind, one to add, the benches, and mixed or specialized. */
+.lab-edit {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.lab-kind,
+.lab-balance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.lab-kind-name {
+  flex: 1;
+}
+
+.lab-balance {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.lab-balance input {
+  flex: 1;
+  accent-color: var(--color-accent);
+}
+
+.lab-edit > .pick {
+  margin: var(--space-2) 0;
+  align-self: flex-start;
+}
+
+.lab-benches {
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.lab-lacks {
+  margin: 0;
+  color: var(--color-warning);
+}
+
+.lab-edit[hidden],
+.lab-kind[hidden],
+.lab-balance[hidden],
+.lab-lacks[hidden],
+.start-editor[hidden] {
+  display: none;
+}

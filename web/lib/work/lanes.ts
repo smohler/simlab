@@ -4,7 +4,9 @@
 // them, so the lines join at it. Each line starts at a plate and ends in storage, or in the trash
 // for a plate the experiment discards; the measurement is the last stop of every plate it reads.
 // Pure numbers and strings, like daglayout.ts: apps/render/widgets/lanes.ts draws them as SVG.
-import { platesOf, type ListExperiment } from "./explist.js";
+import { platesOf, type ListExperiment, type StepClass } from "./explist.js";
+import { levels, toneOf, type DagJson } from "./daglayout.js";
+import { minutesText } from "./stepmins.js";
 
 /** Column pitch, row pitch, the margin above and below, the room before the first step (the
  * plate) and after the last (the end), in px. */
@@ -14,10 +16,20 @@ export interface LaneMetrics {
   pad: number;
   lead: number;
   tail: number;
+  /** Each step's name above it and its minutes below, and ×n before a line of several plates. */
+  labels: boolean;
 }
 
 /** The small drawing beside a choice on the Start view. */
-export const MINI: LaneMetrics = { col: 24, row: 15, pad: 8, lead: 20, tail: 16 };
+export const MINI: LaneMetrics = { col: 24, row: 15, pad: 8, lead: 20, tail: 16, labels: false };
+
+/** The experiment checked on its own on the Start view, every step named. */
+export const BIG: LaneMetrics = { col: 124, row: 78, pad: 36, lead: 64, tail: 40, labels: true };
+
+/** A name that fits its column; the whole of it goes in the step's tooltip. */
+export function shortName(name: string, most = 15): string {
+  return name.length > most ? `${name.slice(0, most - 1).trimEnd()}…` : name;
+}
 
 export interface Lane {
   /** Its plates, from 0. */
@@ -35,6 +47,8 @@ export interface LaneNode {
   type: string;
   /** Its class's tone (`ms`, `sl`, `ml`): the measurement is Single/Long. */
   tone: string;
+  /** Its minutes as the Work sheet writes them ("15", "10–20"); "" for the instrument's own time. */
+  minutes: string;
 }
 
 export interface LaneDrawing {
@@ -53,17 +67,20 @@ interface Stop {
   name: string;
   type: string;
   tone: string;
+  minutes: string;
   plates: number[];
 }
+
+const minutesOf = (t: Parameters<typeof minutesText>[0]): string => (t === 0 ? "" : minutesText(t));
 
 const trashOf = (e: ListExperiment): Set<number> => new Set((e.trash ?? []).filter((p) => p >= 0 && p < e.plates));
 
 /** Every stage's stops, then the measurement on the plates that are kept, when any is. */
 export function stopsOf(e: ListExperiment): Stop[][] {
   const trash = trashOf(e);
-  const stages = e.stages.map((g) => g.map((s) => ({ name: s.name, type: s.type, tone: s.cls, plates: platesOf(s, e.plates) })));
+  const stages = e.stages.map((g) => g.map((s) => ({ name: s.name, type: s.type, tone: s.cls, minutes: minutesOf(s.minutes), plates: platesOf(s, e.plates) })));
   const read = Array.from({ length: e.plates }, (_, p) => p).filter((p) => !trash.has(p));
-  return read.length ? [...stages, [{ name: e.read.name, type: e.read.type, tone: "sl", plates: read }]] : stages;
+  return read.length ? [...stages, [{ name: e.read.name, type: e.read.type, tone: "sl", minutes: minutesOf(e.read.minutes), plates: read }]] : stages;
 }
 
 /** Plates grouped by what they do: the same stop in every stage, and the same end. */
@@ -93,10 +110,23 @@ export function layoutLanes(e: ListExperiment, m: LaneMetrics): LaneDrawing {
   const points = lanes.map((l): [number, number][] => [[startX, l.y]]);
   const nodes = stops.flatMap((stage, c) => stage.map((s) => {
     const on = [...new Set(s.plates.map(laneOf))];
-    const node = { x: m.lead + c * m.col + m.col / 2, y: on.reduce((a, i) => a + lanes[i].y, 0) / on.length, name: s.name, type: s.type, tone: s.tone };
+    const node = { x: m.lead + c * m.col + m.col / 2, y: on.reduce((a, i) => a + lanes[i].y, 0) / on.length, name: s.name, type: s.type, tone: s.tone, minutes: s.minutes };
     on.forEach((i) => points[i].push([node.x, node.y]));
     return node;
   }));
   points.forEach((ps, i) => ps.push([endX, lanes[i].y]));
   return { w: m.lead + stops.length * m.col + m.tail, h: 2 * m.pad + (lanes.length - 1) * m.row, lanes, nodes, paths: points.map(curve), startX, endX };
 }
+
+/** One of the engine's own experiments (WASM `sample_dags`) as a listed one, to be drawn as lanes:
+ * its processing steps (between the retrieval and the measurement), each in the stage of its
+ * depth and named by its class, its measurement, and the plates it throws away. */
+export function fromDag(dag: DagJson): ListExperiment {
+  const inner = dag.steps.slice(1, -2), at = (i: number) => i - 1;
+  const lvl = levels(inner.map((s) => ({ ...s, deps: s.deps.filter((d) => d > 0).map(at) })));
+  const stages: ListExperiment["stages"] = [];
+  inner.forEach((s, i) => (stages[lvl[i]] ??= []).push({ name: s.class, type: "", cls: toneOf(s.class) as StepClass, minutes: Math.round(s.minutes ?? 0), plates: s.samples }));
+  const read = dag.steps[dag.steps.length - 2];
+  return { name: "", count: 1, plates: dag.samples, dueHours: 0, stages, trash: dag.trash ?? [], read: { name: read.class, type: "", minutes: Math.round(read.minutes ?? 0) } };
+}
+
