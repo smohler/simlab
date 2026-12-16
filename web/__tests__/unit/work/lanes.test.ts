@@ -4,7 +4,7 @@
 // (col 24, row 15, pad 8, lead 20, tail 16).
 import { describe, it, expect } from "vitest";
 import { EXAMPLES, copyOf, step, type ListExperiment } from "../../../lib/work/explist.js";
-import { MINI, curve, laneGroups, layoutLanes, stopsOf } from "../../../lib/work/lanes.js";
+import { MINI, curve, laneGroups, layoutLanes, shortName, stopsOf } from "../../../lib/work/lanes.js";
 
 const [viability, timeCourse, samplePrep] = EXAMPLES;
 
@@ -38,7 +38,7 @@ describe("plate lanes", () => {
   it("ends a discarded plate in the trash, leaves it out of the measurement, and joins it at the step it shares", () => {
     const d = layoutLanes(passage, MINI);
     expect(d.lanes.map((l) => [l.plates, l.trash])).toEqual([[[0], true], [[1, 2, 3], false]]);
-    expect(stopsOf(passage).at(-1)).toEqual([{ name: "Image", type: "Imager", tone: "sl", plates: [1, 2, 3] }]);
+    expect(stopsOf(passage).at(-1)).toEqual([{ name: "Image", type: "Imager", tone: "sl", minutes: "3", plates: [1, 2, 3] }]);
     expect(d.nodes.find((n) => n.name === "Seed")?.y).toBe(15.5);
     expect(d.nodes.find((n) => n.name === "Image")?.y).toBe(23);
   });
@@ -47,5 +47,12 @@ describe("plate lanes", () => {
     const gone = { ...copyOf(viability), trash: [0, 5] };
     expect(stopsOf(gone).map((g) => g[0].name)).toEqual(["Dispense", "Incubate"]);
     expect(layoutLanes(gone, MINI).lanes).toEqual([{ plates: [0], y: 8, trash: true }]);
+  });
+
+  it("says each step's minutes as the Work sheet does, nothing for the instrument's own time, and shortens a long name", () => {
+    const e = { ...copyOf(viability), read: { ...viability.read, minutes: 0 } };
+    e.stages[0][0].minutes = { distribution: "uniform", min: 10, max: 20 };
+    expect(layoutLanes(e, MINI).nodes.map((n) => n.minutes)).toEqual(["10–20", "60", ""]);
+    expect([shortName("Seed"), shortName("Wash, add TrypLE and wait")]).toEqual(["Seed", "Wash, add Tryp…"]);
   });
 });

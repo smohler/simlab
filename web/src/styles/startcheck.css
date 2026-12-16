@@ -1,0 +1,74 @@
+/* The Start view's check (apps/render/shell/startcheck.ts): the work a choice set up shown back, each
+ * experiment's plate lanes drawn large with its count, when the work arrives and when the lab is
+ * staffed, then "Close enough". It takes the card's room: the card is hidden while it shows.
+ */
+
+.q-list-check {
+  border-top: 0;
+}
+
+.start-card[hidden] {
+  display: none;
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.check-exp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.check-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+/* Drawn at its own size, so its names stay legible: a long chain scrolls rather than shrinks. */
+.check-lanes {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.check-lanes .lanes {
+  max-width: none;
+}
+
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.check-count {
+  font-size: var(--text-lg);
+}
+
+.check-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}
+
+.check .arr-box {
+  width: 100%;
+  max-width: 760px;
+}
+
+.check-next {
+  padding-top: var(--space-2);
+}
+
+.check[hidden],
+.check-exp[hidden],
+.check-field[hidden],
+.check-week[hidden] {
+  display: none;
+}

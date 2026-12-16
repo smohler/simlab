@@ -64,10 +64,12 @@ export function tipText(q: Question): string {
   return `${q.detail} ${q.opens}.`;
 }
 
-/** Where the Start list stands: nothing chosen yet, a branch, or a branch and its choice. */
+/** Where the Start list stands: nothing chosen yet, a branch, a branch and its choice, and whether
+ * the work that choice set up has been checked ("Close enough"). */
 export interface At {
   branch: Branch | null;
   choice: Choice | null;
+  checked?: boolean;
 }
 
 export const TOP: At = { branch: null, choice: null };
@@ -87,19 +89,26 @@ export interface Row {
 /** A choice's experiment, when it sets up exactly one. */
 const oneOf = (c: Choice): ListExperiment | undefined => (c.setup.kind === "list" && c.setup.list.length === 1 ? c.setup.list[0] : undefined);
 
-/** The list at `at`: its heading, its way back (one level up, `null` at the top) and its rows. */
+/** The list at `at`: its heading, its way back (one level up, `null` at the top) and its rows; or,
+ * with `check`, the work set up shown back to be checked in place of rows. */
 export interface Level {
   heading: string;
   crumb: string;
   up: At | null;
   rows: Row[];
+  check: boolean;
 }
 
-export function levelAt({ branch: b, choice: c }: At): Level {
-  if (!b) return { heading: "What does your lab run?", crumb: "", up: null, rows: BRANCHES.map((x) => ({ title: x.title, tip: x.detail, id: x.id, act: { to: { branch: x, choice: null } } })) };
-  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x }, preview: oneOf(x) })) };
+/** A choice that sets up a list of experiments is shown back before the questions. */
+const checks = (c: Choice): boolean => c.setup.kind === "list";
+
+export function levelAt({ branch: b, choice: c, checked }: At): Level {
+  if (!b) return { heading: "What does your lab run?", crumb: "", up: null, check: false, rows: BRANCHES.map((x) => ({ title: x.title, tip: x.detail, id: x.id, act: { to: { branch: x, choice: null } } })) };
+  if (!c) return { heading: b.ask, crumb: `← ${b.title}`, up: TOP, check: false, rows: b.choices.map((x) => ({ title: x.title, tip: x.detail, id: `${b.id}-${x.id}`, act: { to: { branch: b, choice: x }, sets: x }, preview: oneOf(x) })) };
+  const choices = { branch: b, choice: null };
+  if (checks(c) && !checked) return { heading: b.id === "one" ? "Is this your experiment?" : "Is this your work?", crumb: `← ${c.title}`, up: choices, check: true, rows: [] };
   const rows = b.questions.map((q, i) => ({ title: q.title, tip: tipText(q), id: `${b.id}-${i}`, act: { go: q.to } }));
-  return { heading: "What do you want to know?", crumb: `← ${c.title}`, up: { branch: b, choice: null }, rows };
+  return { heading: "What do you want to know?", crumb: `← ${c.title}`, up: checks(c) ? { branch: b, choice: c } : choices, check: false, rows };
 }
 
 export interface KeyRow {

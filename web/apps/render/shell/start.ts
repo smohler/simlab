@@ -9,7 +9,7 @@
 // cannot run says why where it is shown.
 import { labSummary } from "../../../lib/settings/summary.js";
 import { setValues } from "../../../lib/settings/store.js";
-import { labSketch, levelAt, moreText, TOP, type Act, type At, type Destination, type KeyRow } from "../../../lib/week/start.js";
+import { labSketch, levelAt, moreText, TOP, type Act, type At, type Destination, type KeyRow, type Level } from "../../../lib/week/start.js";
 import type { Choice } from "../../../lib/workflows/choice.js";
 import { showCompare } from "../../analysis/compare.js";
 import { el } from "../editor/dom.js";
@@ -18,6 +18,8 @@ import { currentLab, onLabChange } from "../editor/store.js";
 import { onRunApplied } from "../state.js";
 import { classIcon } from "../widgets/classicon.js";
 import { lanesSvg } from "../widgets/lanes.js";
+import { checkView } from "./startcheck.js";
+import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
 import { setWorkSource } from "../../../lib/work/expfile.js";
@@ -57,21 +59,34 @@ function row(title: string, tipSays: string, id: string, act: () => void, previe
   return wrap;
 }
 
-/** The clicks, all in the one list: what the lab runs, which one, then what to know about it. */
-function questions(): HTMLElement {
-  const title = el("h1", "start-title");
-  const crumb = el("button", "link start-back");
+/** The clicks, all in the one list: what the lab runs, which one, the work it set up shown back,
+ * then what to know about it. `wide` is told when the check needs the room the card takes. */
+function questions(wide: (on: boolean) => void): HTMLElement {
+  const [title, crumb, list] = [el("h1", "start-title"), el("button", "link start-back"), el("div", "q-list")];
   crumb.type = "button";
-  const list = el("div", "q-list");
-  let up: At | null = null;
+  let here: At = TOP;
   const show = (at: At, focus = true): void => {
     const lv = levelAt(at);
-    [title.textContent, crumb.textContent, crumb.hidden, up] = [lv.heading, lv.crumb, !lv.up, lv.up];
-    list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview)));
+    [title.textContent, crumb.textContent, crumb.hidden, here] = [lv.heading, lv.crumb, !lv.up, at];
+    fill(list, lv, at, show);
+    wide(lv.check);
     if (focus) list.querySelector("button")?.focus();
   };
-  crumb.addEventListener("click", () => up && show(up));
+  crumb.addEventListener("click", () => { const up = levelAt(here).up; if (up) show(up); });
+  // The work edited elsewhere (the Work sheet's "Edit steps") is shown as it now is.
+  onWorkChange(() => levelAt(here).check && show(here, false));
   show(TOP, false);
+  return column(crumb, title, list);
+}
+
+/** The list's rows, or at the check the work shown back, whose "Close enough" goes on to the questions. */
+function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): void {
+  list.classList.toggle("q-list-check", lv.check);
+  if (lv.check) return list.replaceChildren(checkView(() => show({ ...at, checked: true })));
+  list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview)));
+}
+
+function column(crumb: HTMLElement, title: HTMLElement, list: HTMLElement): HTMLElement {
   const intro = el("div", "start-intro");
   intro.append(crumb, title);
   const col = el("section", "start-questions");
@@ -152,7 +167,7 @@ function card(): [HTMLElement, Card] {
 /** Build the Start view into `host` and keep its card on the lab and run on screen. */
 export function mountStart(host: HTMLElement): void {
   const [box, c] = card();
-  host.replaceChildren(questions(), box);
+  host.replaceChildren(questions((on) => (box.hidden = on)), box);
   paintLab(c);
   onLabChange(() => paintLab(c));
   // Why a run was refused is painted by week.ts with "This week" (#start-refusal).

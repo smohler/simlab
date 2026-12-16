@@ -5,7 +5,7 @@
 import { ICON_BOX } from "../../../lib/icons.js";
 import type { ClassId } from "../../../lib/labsheet/classes.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
-import { MINI, layoutLanes, type LaneMetrics } from "../../../lib/work/lanes.js";
+import { MINI, layoutLanes, shortName, type LaneDrawing, type LaneMetrics } from "../../../lib/work/lanes.js";
 import { svgEl } from "../work/svg.js";
 import { ICON_TONE, iconPaths } from "./classicon.js";
 
@@ -31,12 +31,26 @@ function icon(id: ClassId, x: number, y: number, size: number, title: string): S
   return g;
 }
 
+function text(x: number, y: number, words: string, cls: string): SVGTextElement {
+  const t = svgEl("text", { x, y, "text-anchor": cls === "lane-n" ? "end" : "middle" }, cls);
+  t.textContent = words;
+  return t;
+}
+
+/** Each step's name above it and its minutes below; ×n before a line of several plates. */
+function labels(d: LaneDrawing): SVGTextElement[] {
+  const steps = d.nodes.flatMap((n) => [text(n.x, n.y - 16, shortName(n.name), "lane-name"), ...(n.minutes ? [text(n.x, n.y + 24, `${n.minutes} min`, "lane-min")] : [])]);
+  const counts = d.lanes.filter((l) => l.plates.length > 1).map((l) => text(d.startX - 16, l.y + 4, `×${l.plates.length}`, "lane-n"));
+  return [...steps, ...counts];
+}
+
 /** The drawing, decorative where the experiment is named beside it. */
 export function lanesSvg(e: ListExperiment, m: LaneMetrics = MINI): SVGSVGElement {
-  const d = layoutLanes(e, m), size = m.row - 2;
+  const d = layoutLanes(e, m), size = Math.min(m.row - 2, 20);
   const svg = svgEl("svg", { viewBox: `0 0 ${d.w} ${d.h}`, width: d.w, height: d.h, "aria-hidden": "true" }, "lanes");
   svg.append(...d.paths.map((p) => svgEl("path", { d: p }, "lane-line")));
   for (const l of d.lanes) svg.append(plate(d.startX, l.y, size), icon(l.trash ? "tr" : "ss", d.endX, l.y, size, l.trash ? "Trash" : "Storage"));
-  for (const n of d.nodes) svg.append(icon(n.tone as ClassId, n.x, n.y, size, n.type || n.name));
+  for (const n of d.nodes) svg.append(icon(n.tone as ClassId, n.x, n.y, size, n.type ? `${n.name}: ${n.type}` : n.name));
+  if (m.labels) svg.append(...labels(d));
   return svg;
 }

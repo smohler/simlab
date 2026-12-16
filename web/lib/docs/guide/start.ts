@@ -43,7 +43,7 @@ export const START_TOPICS: readonly TopicDoc[] = [
     body: [
       "The Start view asks what your lab runs, then one more question about it, then what you want to know. Pause on a choice, or move to it with the keyboard, to see a short description under it.",
       "What does your lab run? One experiment, many times asks which experiment, such as NGS library prep, cell passaging or tissue to H&E slides, and repeats it through the week. A few different experiments asks what kind of lab (NGS, cell culture, histology or general assays) and loads a few variants of its workflows, each with its own count. Something different every time asks what shape the work is (very branchy, short chains, long chains, or a mix) and sets a random week to match. Experiments you have already written are kept.",
-      "The list then changes to What do you want to know? (described in Questions on the Start view). The link at the top steps back one list at a time.",
+      "A list of experiments is then shown back, each as plate lanes with its count, with when the work arrives and when the lab is staffed; Close enough goes on to What do you want to know? (described in Questions on the Start view). The link at the top steps back one list at a time.",
     ],
     see: ["guide-start-questions", "guide-your-lab", "guide-work-sheet"],
   },

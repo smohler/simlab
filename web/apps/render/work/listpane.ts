@@ -68,6 +68,18 @@ export function startList(chosen: readonly ListExperiment[]): void {
 
 const edits: Edits = { value: edited, shape: reshape };
 
+/** The experiments in force, for the Start view's check; it changes nothing but through `setCount`. */
+export function listedNow(): readonly ListExperiment[] {
+  return list;
+}
+
+/** How many of one a week, set from the Start view: written in, so a later choice keeps it. */
+export function setCount(i: number, n: number): void {
+  list[i].count = n;
+  rebuild();
+  edited();
+}
+
 function card(e: ListExperiment, i: number): HTMLElement {
   const box = el("section", "exp-card");
   box.setAttribute("aria-label", e.name);
