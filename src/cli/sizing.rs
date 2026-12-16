@@ -124,34 +124,45 @@ fn on_time(f: &Figures) -> String {
 fn most(week: &Week, cli: &Cli, stop: Stop) -> Result<(), String> {
     let mut found = capacity::search(week, stop)?;
     if wants_json(cli) {
-        return json(&serde_json::json!({ "goal": week.goal(), "capacity": found }));
+        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "capacity": found }));
     }
     found.points.sort_by(|a, b| a.multiple.total_cmp(&b.multiple));
-    println!("{:>11}  {}", "a week", head(week.goal()));
-    found.points.iter().for_each(|p| println!("{:>11}  {}{}", p.figures.experiments, line(&p.figures, week.goal()), on_time(&p.figures)));
-    println!("{}", carried(&found));
+    let (window, w) = column(week);
+    println!("{window:>w$}  {}", head(week.goal()));
+    found.points.iter().for_each(|p| println!("{:>w$}  {}{}", p.figures.experiments, line(&p.figures, week.goal()), on_time(&p.figures)));
+    println!("{}", carried(&found, &window));
     Ok(())
 }
 
-/// What the search found, in a sentence.
-fn carried(found: &capacity::Found) -> String {
+/// What the search found, in a sentence; `window` is what the counts were drawn over.
+fn carried(found: &capacity::Found, window: &str) -> String {
     match (&found.most, found.capped) {
         (Some(p), true) => match &found.stopped {
-            Some(why) => format!("It carried {} a week ({:.2} times the week) within your windows; {why}", p.figures.experiments, p.multiple),
-            None => format!("It carried {} a week, 64 times the week, still within your windows.", p.figures.experiments),
+            Some(why) => format!("It carried {} {window} ({:.2} times the week) within your windows; {why}", p.figures.experiments, p.multiple),
+            None => format!("It carried {} {window}, 64 times the week, still within your windows.", p.figures.experiments),
         },
-        (Some(p), false) => format!("The most it carried within your windows: {} a week ({:.2} times the week).", p.figures.experiments, p.multiple),
+        (Some(p), false) => format!("The most it carried within your windows: {} {window} ({:.2} times the week).", p.figures.experiments, p.multiple),
         (None, _) => "Not even 1/64 of the week met your windows.".into(),
     }
+}
+
+/// The window the arrivals were drawn over (the run's duration, `Parameters::duration`): "a week"
+/// only when it is one, else "in 14.0 days"; and the count column's width, at least 11.
+fn column(week: &Week) -> (String, usize) {
+    let minutes = week.params.duration();
+    let window = if minutes == simlab::parameters::SIM_DURATION_MINUTES { "a week".to_string() } else { format!("in {:.1} days", minutes / 1440.0) };
+    let width = window.len().max(11);
+    (window, width)
 }
 
 fn loads(week: &Week, cli: &Cli) -> Result<(), String> {
     let loads = load::points(week)?;
     if wants_json(cli) {
-        return json(&serde_json::json!({ "goal": week.goal(), "loads": loads.points, "stopped": loads.stopped }));
+        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "loads": loads.points, "stopped": loads.stopped }));
     }
-    println!("{:>11}  {}", "a week", head(week.goal()));
-    loads.points.iter().for_each(|p| println!("{:>11}  {}", p.figures.experiments, line(&p.figures, week.goal())));
+    let (window, w) = column(week);
+    println!("{window:>w$}  {}", head(week.goal()));
+    loads.points.iter().for_each(|p| println!("{:>w$}  {}", p.figures.experiments, line(&p.figures, week.goal())));
     loads.stopped.iter().for_each(|why| println!("{}{}", why[..1].to_uppercase(), &why[1..]));
     Ok(())
 }

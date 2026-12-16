@@ -33,7 +33,8 @@ pub struct Protocol {
     /// What people call it: its results are reported under it, and nothing ranks on it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// This entry stands for that many experiments, whose arrivals are drawn (`counts.rs`).
+    /// This entry stands for that many experiments, whose arrivals are drawn over the run's
+    /// duration (`Parameters::duration`: a week unless `sim_duration` says otherwise; `counts.rs`).
     /// Absent = one, at `submit_time`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,

@@ -7,6 +7,7 @@ mod classrefusal;
 mod defaultrun;
 mod inputs;
 mod lab;
+mod load;
 mod outputs;
 mod portequiv;
 mod protocol;
