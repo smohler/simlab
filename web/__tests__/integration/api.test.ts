@@ -81,6 +81,15 @@ describe("experiments with counts", () => {
     }
   });
 
+  // A plate the list discards goes to the trash, not to the measurement: the engine takes the file,
+  // runs every copy, and still measures the plate that is kept.
+  it("runs an experiment that discards a plate, every copy of it", async () => {
+    const e = { ...EXAMPLES[1], trash: [1] };
+    const out = await run(JSON.parse(toSubmission([e])));
+    expect(out.ok, out.text).toBe(true);
+    expect(JSON.parse(out.text).results.total).toBe(e.count);
+  });
+
   // The Start view's choices (lib/workflows/): every workflow and every lab of variants is a week
   // the engine takes, on the default layout and on that layout given the workflow's instruments.
   it("runs every workflow the Start view offers, every copy of it, on the default lab", async () => {
