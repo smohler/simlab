@@ -1,0 +1,51 @@
+// An experiment as plate lanes (lib/work/lanes.ts): plates that do the same thing travel as one
+// line, a line splits where plates go different ways and joins at a step that takes them together,
+// and each ends in storage or the trash. Expected positions worked out by hand from MINI
+// (col 24, row 15, pad 8, lead 20, tail 16).
+import { describe, it, expect } from "vitest";
+import { EXAMPLES, copyOf, step, type ListExperiment } from "../../../lib/work/explist.js";
+import { MINI, curve, laneGroups, layoutLanes, stopsOf } from "../../../lib/work/lanes.js";
+
+const [viability, timeCourse, samplePrep] = EXAMPLES;
+
+/** A passage: the old flask (plate 0) is washed and counted while three new ones get medium, all
+ * four meet at seeding, the old one is discarded and the new ones are read. */
+const passage: ListExperiment = { name: "Passage", count: 60, plates: 4, dueHours: 0, trash: [0],
+  read: { name: "Image", type: "Imager", minutes: 3 },
+  stages: [[step("Wash", "Liquid handler", "ms", 3, [0]), step("Add medium", "Liquid handler", "ms", 3, [1, 2, 3])],
+    [step("Count", "Cell counter", "sl", 2, [0])], [step("Seed", "Liquid handler", "ms", 5)]] };
+
+describe("plate lanes", () => {
+  it("draws one plate as one line through its steps and its measurement, ending in storage", () => {
+    const d = layoutLanes(viability, MINI);
+    expect(d.lanes).toEqual([{ plates: [0], y: 8, trash: false }]);
+    expect(d.nodes.map((n) => [n.name, n.x, n.y, n.tone])).toEqual([["Dispense", 32, 8, "ms"], ["Incubate", 56, 8, "sl"], ["Read", 80, 8, "sl"]]);
+    expect([d.w, d.h, d.startX, d.endX]).toEqual([20 + 3 * 24 + 16, 16, 10, 100]);
+  });
+
+  it("keeps plates that do everything together on one line", () => {
+    expect(laneGroups(samplePrep)).toEqual([[0, 1]]);
+    expect(layoutLanes(samplePrep, MINI).lanes).toHaveLength(1);
+  });
+
+  it("splits where plates go different ways and puts a shared step between the lines", () => {
+    const d = layoutLanes(timeCourse, MINI);
+    expect(d.lanes.map((l) => [l.plates, l.y])).toEqual([[[0], 8], [[1], 23]]);
+    expect(d.nodes.map((n) => [n.name, n.y])).toEqual([["Dispense", 15.5], ["Incubate 1 h", 8], ["Incubate 2 h", 23], ["Stain", 15.5], ["Read", 15.5]]);
+    expect(d.paths[0]).toBe(curve([[10, 8], [32, 15.5], [56, 8], [80, 15.5], [104, 15.5], [124, 8]]));
+  });
+
+  it("ends a discarded plate in the trash, leaves it out of the measurement, and joins it at the step it shares", () => {
+    const d = layoutLanes(passage, MINI);
+    expect(d.lanes.map((l) => [l.plates, l.trash])).toEqual([[[0], true], [[1, 2, 3], false]]);
+    expect(stopsOf(passage).at(-1)).toEqual([{ name: "Image", type: "Imager", tone: "sl", plates: [1, 2, 3] }]);
+    expect(d.nodes.find((n) => n.name === "Seed")?.y).toBe(15.5);
+    expect(d.nodes.find((n) => n.name === "Image")?.y).toBe(23);
+  });
+
+  it("has no measurement stop when every plate is discarded, and ignores a discarded plate that does not exist", () => {
+    const gone = { ...copyOf(viability), trash: [0, 5] };
+    expect(stopsOf(gone).map((g) => g[0].name)).toEqual(["Dispense", "Incubate"]);
+    expect(layoutLanes(gone, MINI).lanes).toEqual([{ plates: [0], y: 8, trash: true }]);
+  });
+});
