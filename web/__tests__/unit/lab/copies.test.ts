@@ -48,7 +48,7 @@ describe("a built bench is a copy of a bench of the file", () => {
   it("drops a zone table no bench is in any more", () => {
     const out = remove(lab, { bench: 0, index: 1 });
     const gone = "lab" in out ? remove(out.lab, { bench: 0, index: 0 }) : out;
-    expect("lab" in gone && gone.lab.zone).toEqual([]);
+    expect("lab" in gone && gone.lab.zone).toBeUndefined();
   });
 });
 

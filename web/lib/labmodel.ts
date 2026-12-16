@@ -231,6 +231,7 @@ function shiftFor(lab: Lab, ref: Ref): Ref {
  * manifest refuses one (`zone.rs`). */
 export function dropEmpty(lab: Lab): Lab {
   const bench = lab.bench.filter((b) => b.instruments.length > 0);
-  const zone = lab.zone?.filter((z) => bench.some((b) => b.zone === z.name));
-  return { ...lab, bench, ...(zone ? { zone } : {}) };
+  const zone = (lab.zone ?? []).filter((z) => bench.some((b) => b.zone === z.name));
+  const { zone: _, ...rest } = lab;
+  return { ...rest, bench, ...(zone.length ? { zone } : {}) };
 }

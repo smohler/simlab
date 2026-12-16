@@ -73,7 +73,7 @@ const state: RenderState = {
 
 function page(): void {
   document.body.innerHTML = `
-    <div id="bench-crumb" hidden><button id="bench-back" type="button">All benches</button><span id="bench-name"></span></div>
+    <div id="bench-crumb" hidden><button id="bench-back" type="button">All benches</button><span id="bench-name"></span><span id="bench-cell" hidden></span></div>
     <div id="stage"><div id="bench-grid" hidden></div></div>
     <span id="stage-key" hidden></span><span id="stage-hint"></span>`;
   document.body.dataset.view = "lab";
@@ -170,6 +170,30 @@ describe("the overview", () => {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     expect(state.focus).toBe(2);
     field.remove();
+  });
+
+  // A two-bench workcell built 12 times: A 1..A 12 are built benches 0-11, B 1..B 12 are 12-23
+  // (graph/copies.rs). Each copy is one group, its two benches together, named by its copy.
+  it("groups a zone's copies, each labelled, and says the copy drilled into", () => {
+    const graph = lab(24);
+    for (const n of graph.nodes) n.ops = { zone: "cell", copy: (n.bench % 12) + 1 };
+    graph.lab = { benches: [...Array(24).keys()].map((b) => `${b < 12 ? "A" : "B"} ${(b % 12) + 1}`), defaulted: [], zones: [{ name: "cell", copies: 12 }] };
+    const r = results();
+    r.experiments = [{ ...plate(), copy: 1 }];
+    state.simData = { graph, results: r } as SimOutput;
+    paintBenches(state);
+    const groups = [...grid().querySelectorAll<HTMLElement>(".cell-copy")];
+    expect(groups).toHaveLength(12);
+    expect(groups[0].querySelector(".copy-label")!.textContent).toBe("cell 1 of 12");
+    expect([...groups[0].querySelectorAll<HTMLElement>(".bench-tile")].map((t) => t.dataset.bench)).toEqual(["0", "12"]);
+    expect([...groups[11].querySelectorAll<HTMLElement>(".bench-tile")].map((t) => t.dataset.bench)).toEqual(["11", "23"]);
+    groups[0].querySelectorAll<HTMLButtonElement>(".bench-tile")[1].click();
+    expect(state.focus).toBe(12);
+    expect(document.getElementById("bench-cell")!.hidden).toBe(false);
+    expect(document.getElementById("bench-cell")!.textContent).toBe("cell 1 of 12 · 1 experiment");
+    document.getElementById("bench-back")!.click();
+    paintBenches(state);
+    expect(document.getElementById("bench-cell")!.hidden).toBe(true);
   });
 
   it("shows no overview for a small lab, which the canvas draws in full, nor on a Gantt view", () => {

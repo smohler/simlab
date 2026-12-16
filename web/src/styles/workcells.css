@@ -1,0 +1,150 @@
+/* Workcells: a zone's copies and batch limit in the Lab sheet's Exact (editor/zones.ts), a copy of
+ * a zone as one group of tiles in the bench overview (shell/benchgrid.ts) and in the drill-in's
+ * crumb, and in the Work list an experiment's zone and a step's minutes as a range or a
+ * distribution (work/stages.ts, work/listpane.ts). */
+
+/* Exact: the zone on a bench's head, and the zones' rows over the benches. */
+.cell.zone-cell {
+  width: 110px;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.zone-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.zone-rows[hidden] {
+  display: none;
+}
+
+.zone-head,
+.zone-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.zone-head[hidden],
+.zone-row[hidden] {
+  display: none;
+}
+
+.zone-title {
+  font-weight: var(--weight-bold);
+}
+
+.zone-name {
+  min-width: 110px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.zone-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.zone-pair[hidden] {
+  display: none;
+}
+
+input.num.zone-num {
+  width: 60px;
+}
+
+/* The overview: one copy of a zone is its benches' tiles together, under the copy's name. */
+.cell-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border: 1px dashed var(--color-rule-strong);
+}
+
+.cell-copy[hidden] {
+  display: none;
+}
+
+.copy-label {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cell-benches {
+  flex: 1;
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cell-benches[hidden] {
+  display: none;
+}
+
+.cell-benches > .bench-tile {
+  flex: 1 1 0;
+}
+
+.crumb-cell {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Work: a step's minutes, typed or as a distribution, and an experiment's zone. */
+.exp-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.exp-time[hidden] {
+  display: none;
+}
+
+.cell.exp-range {
+  width: 72px;
+  min-height: 28px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.exp-dist-btn {
+  padding: 0 var(--space-1);
+  background: none;
+  border: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.exp-dist-btn[aria-expanded="true"] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+/* A step with its distribution open is wide enough for the control's fields. */
+.exp-step:has(.exp-dist:not([hidden])) {
+  width: 240px;
+}
+
+.exp-zone {
+  padding: 2px var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
