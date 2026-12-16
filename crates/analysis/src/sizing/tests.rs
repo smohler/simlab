@@ -122,8 +122,28 @@ fn the_counts_are_scaled_and_the_lab_is_not() {
         assert_eq!(load::point(&week(&p, Some(&counted)), m).unwrap().figures.experiments, n);
     }
     assert_eq!(load::point(&week(&p, None), 2.0).unwrap().figures.experiments, 120);
-    let e = load::point(&week(&p, Some(THREE)), 2.0).unwrap_err();
-    assert!(e.contains("experiment 0 has no count"), "{e}");
+}
+
+/// A week laid out by hand: A at minute 0, B at 100, C at 200, none counted. By hand: twice is
+/// each twice at its own minute; half is round(1.5) = 2 of the three, ranks r with
+/// floor(2(r+1)/3) > floor(2r/3), so B and C. With A counted 8 instead, beside B and C timed:
+/// twice is 16 + 4 = 20; half is 4 counted and round(0.5 x 2) = 1 timed (rank 1, C), 5.
+#[test]
+fn a_timed_week_is_scaled_at_its_own_minutes() {
+    let p = params();
+    let timed = THREE.replace(r#""name":"B""#, r#""submit_time":100,"name":"B""#).replace(r#""name":"C""#, r#""submit_time":200,"name":"C""#);
+    let minutes = |m| {
+        let file = crate::protocol::parse(&load::scaled(&timed, m).unwrap()).unwrap();
+        let mut at: Vec<f64> = file.experiments.iter().map(|e| e.submit_time).collect();
+        at.sort_by(f64::total_cmp);
+        at
+    };
+    assert_eq!((minutes(2.0), minutes(0.5)), (vec![0.0, 0.0, 100.0, 100.0, 200.0, 200.0], vec![100.0, 200.0]));
+    assert_eq!(load::point(&week(&p, Some(&timed)), 2.0).unwrap().figures.experiments, 6);
+    let mixed = timed.replace(r#""name":"A""#, r#""count":8,"name":"A""#);
+    for (m, n) in [(2.0, 20), (0.5, 5)] {
+        assert_eq!(load::point(&week(&p, Some(&mixed)), m).unwrap().figures.experiments, n);
+    }
 }
 
 /// One experiment is a question of throughput; several, of time to result.

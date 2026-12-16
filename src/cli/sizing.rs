@@ -36,7 +36,9 @@ pub struct SizingArgs {
 
     /// How much can this lab do? Measures the lab at a quarter to four times the week's counts.
     /// Each row also names the busiest instrument type with its busy share, and every type that was
-    /// short: all of its instruments occupied while a plate waited for one
+    /// short: all of its instruments occupied while a plate waited for one. An entry at a fixed
+    /// submit_time keeps its minute: at m times it appears floor(m) times, and the fraction keeps
+    /// an evenly spaced subset of such entries
     #[arg(long, conflicts_with_all = ["simple", "bench", "compare", "sweep", "curves", "montecarlo", "sensitivity", "interactive", "schedule", "deploy", "detach"])]
     pub load: bool,
 }
@@ -126,7 +128,7 @@ fn on_time(f: &Figures) -> String {
 fn most(week: &Week, cli: &Cli, stop: Stop) -> Result<(), String> {
     let mut found = capacity::search(week, stop)?;
     if wants_json(cli) {
-        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "capacity": found }));
+        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "timed_entries": load::timed(week), "capacity": found }));
     }
     found.points.sort_by(|a, b| a.multiple.total_cmp(&b.multiple));
     let window = window(week);
@@ -163,6 +165,16 @@ fn rows(week: &Week, points: &[load::Point], window: &str, windows: bool) {
         let met = if windows { on_time(&p.figures) } else { String::new() };
         println!("{:>w$}  {}  {:<b$}  {}{met}", p.figures.experiments, line(&p.figures, week.goal()), busiest(p), short(p));
     }
+    timed(week);
+}
+
+/// Under the rows, when the file has entries at a fixed `submit_time`: how they were scaled.
+fn timed(week: &Week) {
+    let n = load::timed(week);
+    let (entries, them) = if n == 1 { ("entry", "it") } else { ("entries", "them") };
+    if n > 0 {
+        println!("{n} {entries} at a fixed submit_time were scaled by repeating {them} at their own minutes: at m times, each appears floor(m) times, and the fraction keeps an evenly spaced subset.");
+    }
 }
 
 /// "Incubator 93.1%": the type with the greatest busy share at that count. A measure, not a verdict.
@@ -179,7 +191,7 @@ fn short(p: &load::Point) -> String {
 fn loads(week: &Week, cli: &Cli) -> Result<(), String> {
     let loads = load::points(week)?;
     if wants_json(cli) {
-        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "loads": loads.points, "stopped": loads.stopped }));
+        return json(&serde_json::json!({ "goal": week.goal(), "window_minutes": week.params.duration(), "timed_entries": load::timed(week), "loads": loads.points, "stopped": loads.stopped }));
     }
     rows(week, &loads.points, &window(week), false);
     loads.stopped.iter().for_each(|why| println!("{}{}", why[..1].to_uppercase(), &why[1..]));
