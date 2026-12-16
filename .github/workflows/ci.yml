@@ -73,6 +73,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y $APT_DEPS
       - uses: jdx/mise-action@v2
       - uses: Swatinem/rust-cache@v2
+      # Cargo.lock must agree with every Cargo.toml: a lock a build would rewrite fails here
+      # instead of passing silently (a lockfile-only update once moved a crate to a version
+      # its Cargo.toml did not allow, and only local builds noticed).
+      - name: Cargo.lock agrees with the manifests
+        run: cargo metadata --locked --format-version 1 > /dev/null
       # rustfmt.toml disables formatting (#70); this fails if that file goes.
       - name: cargo fmt --check
         run: cargo fmt --all --check

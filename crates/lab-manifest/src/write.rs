@@ -1,16 +1,16 @@
-//! A manifest back out as TOML, in the shape a person writes one: `[lab]`, `[transit]`, each
-//! `[[zone]]`, then one `[[bench]]` per bench (its `zone` under its name) with each instrument
+//! A manifest back out as TOML, in the shape a person writes one: `[lab]`, `[transit]`,
+//! `[operators]`, each `[[zone]]`, then one `[[bench]]` per bench (its `zone` under its name) with each instrument
 //! on its own line as an inline table, `name` first. `toml::to_string` is valid but unreadable for this — it expands every instrument
 //! into its own `[[bench.instruments]]` block and sorts every key — and an exported lab is a
 //! file someone will open and edit.
 //!
 //! Every value goes through `toml::Value`'s own formatting, so quoting and escaping are the
-//! TOML library's, not this file's. Pinned by a round-trip: `parse(&to_toml(m)) == m`.
+//! TOML library's, not this file's. Pinned by a round-trip: `parse(&to_toml(m)) == m`, over a lab stating
+//! every field (`tests/writer.rs`).
 
 use std::fmt::Write;
 
 use crate::model::{Bench, Instrument, Manifest};
-use crate::timing::Timing;
 use crate::zone::Zone;
 
 pub fn to_toml(m: &Manifest) -> String {
@@ -19,6 +19,7 @@ pub fn to_toml(m: &Manifest) -> String {
         let _ = writeln!(out, "[lab]\nname = {}\n", text(name));
     }
     transit(&mut out, m);
+    operators(&mut out, m);
     m.zones.iter().for_each(|z| zone(&mut out, z));
     for bench in &m.benches {
         write_bench(&mut out, bench);
@@ -64,30 +65,42 @@ fn write_bench(out: &mut String, b: &Bench) {
     out.push_str("]\n\n");
 }
 
+/// The instrument's fields in the order a person reads them: who it is, its class and time, then
+/// how it operates (hours, failures, setup, batch, attended minutes, storage). Its own serde
+/// skips every default, so only what the lab states is written; a field missing from `ORDER`
+/// is still written, after these, rather than dropped.
+const ORDER: [&str; 16] = [
+    "name", "capacity", "duration", "type", "processing_time", "hours", "finish_in_hours", "fail_rate",
+    "mtbf", "repair", "setup", "batch", "batch_wait", "load", "unload", "holds",
+];
+
 fn instrument(i: &Instrument) -> String {
-    let mut fields = vec![format!("name = {}", text(&i.name)), format!("capacity = {}", text(i.capacity.name()))];
-    if let Some(d) = i.duration {
-        fields.push(format!("duration = {}", text(d.name())));
-    }
-    if let Some(t) = &i.instrument_type {
-        fields.push(format!("type = {}", text(t)));
-    }
-    if let Some(t) = &i.processing_time {
-        fields.push(format!("processing_time = {}", timing(t)));
-    }
+    let toml::Value::Table(t) = toml::Value::try_from(i).expect("an instrument is plain values") else { unreachable!("a struct is a table") };
+    let listed = ORDER.iter().filter_map(|k| t.get(*k).map(|v| (*k, v)));
+    let rest = t.iter().filter(|(k, _)| !ORDER.contains(&k.as_str())).map(|(k, v)| (k.as_str(), v));
+    inline(listed.chain(rest))
+}
+
+/// `[operators]`, when the lab states them.
+fn operators(out: &mut String, m: &Manifest) {
+    let Some(ops) = &m.operators else { return };
+    let toml::Value::Table(t) = toml::Value::try_from(ops).expect("operators are plain values") else { unreachable!("a struct is a table") };
+    out.push_str("[operators]\n");
+    t.iter().for_each(|(k, v)| { let _ = writeln!(out, "{k} = {}", value(v)); });
+    out.push('\n');
+}
+
+/// `{ k = v, ... }` in the order given.
+fn inline<'a>(fields: impl Iterator<Item = (&'a str, &'a toml::Value)>) -> String {
+    let fields: Vec<String> = fields.map(|(k, v)| format!("{k} = {}", value(v))).collect();
     format!("{{ {} }}", fields.join(", "))
 }
 
-/// `distribution` first, then the family's parameters: the tag is what a reader looks for.
-fn timing(t: &Timing) -> String {
-    let table = match toml::Value::try_from(t).expect("a timing is plain numbers") {
-        toml::Value::Table(table) => table,
-        minutes => return minutes.to_string(),
-    };
-    let tag = table.get("distribution").map(|v| format!("distribution = {v}"));
-    let rest = table.iter().filter(|(k, _)| *k != "distribution").map(|(k, v)| format!("{k} = {v}"));
-    let fields: Vec<String> = tag.into_iter().chain(rest).collect();
-    format!("{{ {} }}", fields.join(", "))
+/// A value on one line; a table inline, `distribution` first (the tag a reader looks for).
+fn value(v: &toml::Value) -> String {
+    let toml::Value::Table(t) = v else { return v.to_string() };
+    let tag = t.get_key_value("distribution").map(|(k, v)| (k.as_str(), v));
+    inline(tag.into_iter().chain(t.iter().filter(|(k, _)| *k != "distribution").map(|(k, v)| (k.as_str(), v))))
 }
 
 fn text(s: &str) -> toml::Value {
