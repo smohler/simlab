@@ -2,7 +2,7 @@
 //! and leaves every statistical graph's draws where they were.
 
 use super::*;
-use crate::graph::TRASH_TRAITS;
+use crate::graph::{MEASUREMENT_TRAITS, TRASH_TRAITS};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 
@@ -67,13 +67,14 @@ fn every_stated_class_is_exactly_the_node_traits_it_names() {
 }
 
 #[test]
-fn a_lab_without_a_single_short_or_a_single_long_instrument_is_refused() {
+fn a_lab_without_a_single_short_instrument_is_refused_and_one_without_a_single_long_is_not() {
     let p = Parameters::default();
     let no_storage = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"r\", capacity = \"single\", duration = \"long\" }]");
     assert!(Graph::from_lab(&no_storage, &p).unwrap_err().contains("single/short"));
-    let no_reader = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, { name = \"l\", capacity = \"multi\", duration = \"short\" }]");
-    assert!(Graph::from_lab(&no_reader, &p).unwrap_err().contains("single/long"));
-    }
+    // Only measured work needs a Single/Long; the work decides (`labweek`, `protocol::scenario`).
+    let no_reader = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, { name = \"l\", capacity = \"multi\", duration = \"short\" }, { name = \"b\", capacity = \"trash\" }]");
+    assert!(!Graph::from_lab(&no_reader, &p).expect("storage and trash are enough to build").measures());
+}
 
 #[test]
 fn a_declared_time_is_drawn_and_an_omitted_one_is_its_bins() {

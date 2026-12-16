@@ -66,10 +66,12 @@ describe("edits", () => {
     expect("processing_time" in instrumentAt(cleared.lab, cleared.ref)!).toBe(false);
   });
 
-  it("refuses to remove or reclass the last Single/Long, so the lab always runs", () => {
+  it("refuses to remove the last Single/Short or Trash, and leaves the Single/Long to the work", () => {
     const reader = { bench: 1, index: 0 };
-    expect(remove(lab(), reader)).toEqual({ refused: expect.stringContaining("Single/Long") });
-    expect(update(lab(), reader, { duration: "short" })).toEqual({ refused: expect.stringContaining("Single/Long") });
+    expect(walkable(ok(remove(lab(), reader)).lab)).toBeNull();
+    expect(walkable(ok(update(lab(), reader, { duration: "short" })).lab)).toBeNull();
+    const oneStore = ok(remove(lab(), { bench: 1, index: 2 })).lab;
+    expect(remove(oneStore, { bench: 0, index: 0 })).toEqual({ refused: expect.stringContaining("Single/Short") });
     expect(remove(lab(), { bench: 1, index: 1 })).toEqual({ refused: expect.stringContaining("Trash") });
     expect(walkable(lab())).toBeNull();
   });

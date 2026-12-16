@@ -122,6 +122,13 @@ impl ExperimentDag {
         let listed = self.measure.as_deref().unwrap_or(&all);
         all.iter().copied().filter(|p| listed.contains(p) && !self.trash.contains(p)).collect()
     }
+
+    /// The stages a walk visits: every step, but the measurement stage when no plate is measured
+    /// (`"measure": []`, or every plate trashed), which `Plan::from_dag` leaves out of the plan.
+    pub fn visited(&self) -> impl Iterator<Item = &DagStep> {
+        let skip = self.measured().is_empty().then(|| self.steps.len().checked_sub(2)).flatten();
+        self.steps.iter().enumerate().filter(move |(i, _)| Some(*i) != skip).map(|(_, s)| s)
+    }
 }
 
 /// The same layout `plan::draw` emits, built from SUBMITTED processing stages instead

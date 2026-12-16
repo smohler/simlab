@@ -109,13 +109,12 @@ function copy(lab: Lab): Lab {
   return structuredClone(lab);
 }
 
-/** Every walk starts and ends at a Single/Short instrument and is measured at a Single/Long
- * one, and a lab has trash (`graph/lab.rs` `walkable`); an edit removing the last of any is refused. */
+/** Every walk starts and ends at a Single/Short instrument, and a lab has trash (`graph/lab.rs`
+ * `walkable`); an edit removing the last of either is refused. A Single/Long is not required here:
+ * only measured work needs one, and the engine refuses a run whose work does (by the experiment). */
 export function walkable(lab: Lab): string | null {
   const all = lab.bench.flatMap((b) => b.instruments);
-  const has = (d: Duration) => all.some((i) => i.capacity === "single" && i.duration === d);
-  if (!has("short")) return "a lab needs a Single/Short instrument: every experiment starts and ends at one";
-  if (!has("long")) return "a lab needs a Single/Long instrument: every experiment is measured at one";
+  if (!all.some((i) => i.capacity === "single" && i.duration === "short")) return "a lab needs a Single/Short instrument: every experiment starts and ends at one";
   if (!all.some((i) => i.capacity === "trash")) return "a lab needs a Trash instrument";
   return null;
 }

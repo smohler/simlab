@@ -41,11 +41,15 @@ const CLASS_NAMES: [&str; 3] = ["Single/Long", "Multi/Short", "Multi/Long"];
 /// Refuse by name a facility that cannot do the work the parameters ask for: every class
 /// `class_mix` weights above 0 needs at least one instrument, or a step drawn for it would have
 /// nowhere to run (the engine panics in routing). Both remedies are named. A facility with no
-/// trash instrument is refused too. Called on every route
+/// trash instrument is refused too, and one with no measurement station: every generated
+/// experiment is measured, whatever `class_mix` weights. Called on every route
 /// that generates a week; a sweep skips the point it refuses and says so.
 pub fn check_classes(params: &Parameters, graph: &Graph) -> Result<(), String> {
     if !graph.has_trash() {
         return Err(crate::graph::NO_TRASH.into());
+    }
+    if !graph.measures() {
+        return Err(crate::graph::NO_MEASUREMENT.into());
     }
     refuse_missing(params, graph.held_classes())
 }

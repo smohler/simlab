@@ -67,9 +67,9 @@ describe("the store", () => {
   });
 
   it("a refused edit changes nothing but the message", () => {
-    edit((l) => remove(l, { bench: 0, index: 1 }));
+    edit((l) => remove(l, { bench: 0, index: 0 }));
     expect(labDraft()).toBeNull();
-    expect(refusal()).toContain("Single/Long");
+    expect(refusal()).toContain("Single/Short");
     select(null);
     expect(refusal()).toBeNull();
   });

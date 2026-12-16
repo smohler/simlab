@@ -21,7 +21,7 @@ export const OVERVIEW_TOPICS: readonly TopicDoc[] = [
     summary: "Capacity times duration: Single/Short, Single/Long, Multi/Short, Multi/Long, and Trash.",
     body: [
       "Every instrument has a class made of two parts: its capacity, single (one plate at a time) or multi (one experiment's plates together, never two experiments' at once), and its duration, short or long. Trash, the fifth class, takes discarded plates and does no processing. Instruments of one class can stand in for each other when one fails.",
-      "Every lab needs a Single/Short instrument, where experiments are stored, a Single/Long one, where they are measured, and a Trash. An instrument can also have a type, such as Incubator, which a step can require; its name, such as Cytomat 3, is only a label. The class does not fix the time: each class, and each instrument, has its own processing time.",
+      "Every lab needs a Single/Short instrument, where experiments are stored, and a Trash; it needs a Single/Long one, where experiments are measured, unless none of its experiments is measured. An instrument can also have a type, such as Incubator, which a step can require; its name, such as Cytomat 3, is only a label. The class does not fix the time: each class, and each instrument, has its own processing time.",
     ],
     see: ["guide-inspector", "single-short-time", "guide-work-types"],
   },

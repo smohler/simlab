@@ -9,6 +9,11 @@ use crate::parameters::Parameters;
 /// Why a facility with no trash instrument is refused, on every route.
 pub const NO_TRASH: &str = "the lab has no trash instrument; every lab needs one, even when nothing is discarded (add one, e.g. { name = \"Bin\", capacity = \"trash\" })";
 
+/// Why a lab with no measurement station is refused a GENERATED week, which measures every
+/// experiment. An experiment file needs one only for an entry that is measured, and is refused
+/// by that entry instead (`protocol::scenario`).
+pub const NO_MEASUREMENT: &str = "the lab has no single/long instrument; every generated experiment is measured at one (add one, or give an experiment file whose entries say \"measure\": [])";
+
 /// Whether the random layout holds a trash instrument, without building edges: exactly what
 /// `Graph::build(params)` holds (`build_matches_the_parameters` pins the two together).
 pub fn has_trash(params: &Parameters) -> bool {
@@ -25,6 +30,11 @@ impl Graph {
     /// Which of the three weighted classes this facility holds an instrument of.
     pub fn held_classes(&self) -> [bool; 3] {
         held(&self.nodes)
+    }
+
+    /// Whether this facility holds a measurement station (Single/Long): what measured work needs.
+    pub fn measures(&self) -> bool {
+        self.nodes.iter().any(|n| n.traits == MEASUREMENT_TRAITS)
     }
 
     /// Whether this facility (a declared lab's or the random layout's) holds a trash instrument.

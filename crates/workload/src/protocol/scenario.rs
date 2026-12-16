@@ -68,11 +68,19 @@ fn protocol(p: &super::Protocol, graph: &Graph) -> Result<(), String> {
         let Ok(kind) = kind_from_name(&s.kind) else { continue }; // refused by name later
         needed(graph, (kind, zone), s.instrument_type.as_deref()).map_err(|why| format!("step {j} {why}"))?;
     }
-    // `"measure": []` has no measurement stage, so it needs no instrument to measure on.
-    if p.measure.as_ref().is_some_and(Vec::is_empty) {
+    if !measures(p) {
         return Ok(());
     }
     needed(graph, (MEASUREMENT_TRAITS, zone), p.measure_type.as_deref()).map_err(|why| format!("the measurement {why}"))
+}
+
+/// Whether an entry is measured at all, as `ExperimentDag::measured` decides it: `"measure": []`,
+/// or every plate trashed, has no measurement stage, and needs no instrument to measure on. This
+/// is the only place a declared lab with no Single/Long is refused for an experiment file.
+fn measures(p: &super::Protocol) -> bool {
+    let trash = p.trash.as_deref().unwrap_or_default();
+    let all_trashed = (0..p.samples).all(|s| u16::try_from(s).is_ok_and(|s| trash.contains(&s)));
+    !(p.measure.as_ref().is_some_and(Vec::is_empty) || all_trashed)
 }
 
 /// A zone the file names is one of the lab's (issue #30).
