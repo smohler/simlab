@@ -130,7 +130,7 @@ const EXPERIMENTS: HelpTopic = {
     {
       title: "Optional step fields",
       rows: [
-        { name: "duration", text: "minutes; 0 is the instrument's own" },
+        { name: "duration", text: "minutes; 0 is the instrument's own; or any processing_time distribution, drawn each visit" },
         { name: "type", text: "the instrument it needs, such as Incubator; measure_type for the measurement" },
         { name: "max_wait", text: "minutes; the plate stays if its next step can start at once; late starts count" },
         { name: "release_at", text: "minutes after submit_time before which it is not released; its plates wait in storage" },

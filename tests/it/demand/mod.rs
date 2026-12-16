@@ -12,3 +12,4 @@ mod periodic;
 mod roundtrip;
 mod rulerng;
 mod seedstreams;
+mod stepduration;

@@ -88,7 +88,7 @@ const CLASS: NodeTraits = NodeTraits::new(NodeCapacity::MultiSample, NodeDuratio
 
 /// A plan of unit steps with these `deps`.
 fn dag(deps: &[&[u16]]) -> Arc<Plan> {
-    let step = |d: &&[u16]| PlanStep { class: CLASS, plates: vec![0], deps: d.to_vec(), minutes: 1.0, declared: true, own_time: false, max_wait: None, instrument_type: None, window: Default::default() };
+    let step = |d: &&[u16]| PlanStep { class: CLASS, plates: vec![0], deps: d.to_vec(), minutes: 1.0, declared: true, own_time: false, max_wait: None, spread: None, instrument_type: None, window: Default::default() };
     Arc::new(Plan { steps: deps.iter().map(step).collect(), plates: Vec::new() })
 }
 

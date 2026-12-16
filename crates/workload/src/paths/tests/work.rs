@@ -10,7 +10,7 @@ const MULTI_SHORT: NodeTraits = NodeTraits::new(NodeCapacity::MultiSample, NodeD
 const SINGLE_LONG: NodeTraits = NodeTraits::new(NodeCapacity::SingleSample, NodeDuration::LongDuration);
 
 fn step(class: NodeTraits, plates: &[u16], deps: &[u16], minutes: f64) -> PlanStep {
-    PlanStep { class, plates: plates.to_vec(), deps: deps.to_vec(), minutes, declared: true, own_time: false, max_wait: None, instrument_type: None, window: Default::default() }
+    PlanStep { class, plates: plates.to_vec(), deps: deps.to_vec(), minutes, declared: true, own_time: false, max_wait: None, spread: None, instrument_type: None, window: Default::default() }
 }
 
 fn ends(n: usize, retrieve_min: f64, return_min: f64) -> Vec<PlatePlan> {

@@ -39,6 +39,9 @@ pub struct PlanStep {
     pub declared: bool,
     pub own_time: bool,
     pub max_wait: Option<f64>,
+    /// A file's step that states its minutes as a distribution: `minutes` is its mean, declared,
+    /// and each visit draws from it ([`Plan::step_draw`]).
+    pub spread: Option<lab_manifest::Distribution>,
     /// The instrument type it requires within its class, if it names one (`Node::serves`).
     pub instrument_type: Option<Arc<str>>,
     /// Its name, release, expiry and due time, as declared (`paths::window`).
@@ -73,7 +76,7 @@ impl Plan {
             let wanted = dag.measurement_type();
             let minutes = figure(dag, dag.measurement_minutes(), (MEASUREMENT_TRAITS, wanted), graph, params);
             let own_time = dag.measurement_minutes().is_none() && !dag.drawn;
-            steps.push(PlanStep { class: MEASUREMENT_TRAITS, plates: measured.clone(), deps, minutes, declared: false, own_time, max_wait: None, instrument_type: wanted.map(Arc::from), window: super::Window::default() });
+            steps.push(PlanStep { class: MEASUREMENT_TRAITS, plates: measured.clone(), deps, minutes, declared: false, own_time, max_wait: None, spread: None, instrument_type: wanted.map(Arc::from), window: super::Window::default() });
         }
         let plates = (0..dag.samples).map(|p| plate(dag, p, &measured, graph, params)).collect();
         Plan { steps, plates }
@@ -115,6 +118,16 @@ impl Plan {
         let draw = own.sample(rng);
         if class > 0.0 { draw * s.minutes / class } else { draw }
     }
+
+    /// Step `step`'s own draw when a file states its minutes as a distribution: what the visit
+    /// runs on ANY instrument, the serving instrument's own time neither replacing nor scaling it
+    /// (the step's spread is the protocol's, the instrument's is how it serves a step that states
+    /// none). Its mean is the declared figure a rule reads ([`Plan::minutes_on`]). `None` for
+    /// every other step. The caller hands it a stream of its own (`dispatch.rs`).
+    pub fn step_draw(&self, step: usize, rng: &mut impl rand::Rng) -> Option<f64> {
+        let d = self.steps[step].spread.clone()?;
+        Some(crate::graph::lab::distribution(&lab_manifest::Timing::Distribution(d)).sample(rng))
+    }
 }
 
 /// Plate `p`'s ends: staging plus its retrieval, its return, whether it is measured, and the
@@ -144,7 +157,7 @@ fn planned(dag: &ExperimentDag, s: &DagStep, graph: &Graph, params: &Parameters)
     let needs = (s.kind, s.instrument_type.as_deref());
     PlanStep {
         class: s.kind, plates: s.samples.clone(), deps, minutes: figure(dag, minutes, needs, graph, params), declared, own_time,
-        max_wait: s.max_wait, instrument_type: s.instrument_type.as_deref().map(Arc::from), window: s.window.clone(),
+        max_wait: s.max_wait, spread: s.spread.clone(), instrument_type: s.instrument_type.as_deref().map(Arc::from), window: s.window.clone(),
     }
 }
 

@@ -8,6 +8,7 @@
 
 use super::{Protocol, Step, kind_from_name};
 use crate::paths::DagStep;
+use lab_manifest::Timing;
 
 pub(super) fn protocol(p: &Protocol) -> Result<(), String> {
     if p.samples < 1 {
@@ -38,10 +39,18 @@ fn step(i: usize, s: &Step, samples: usize) -> Result<(), String> {
     if s.instrument_type.as_deref().is_some_and(|t| t.trim().is_empty()) {
         return Err("names a blank type".to_string());
     }
-    if s.duration < 0.0 {
-        return Err(format!("duration {} is negative", s.duration));
-    }
+    duration(&s.duration)?;
     window(s)
+}
+
+/// A number is 0 or more minutes (0: the instrument's own); a distribution is checked as an
+/// instrument's `processing_time` is, and the message names the parameter at fault.
+fn duration(d: &Timing) -> Result<(), String> {
+    match d {
+        Timing::Fixed(m) if *m < 0.0 => Err(format!("duration {m} is negative")),
+        Timing::Fixed(_) => Ok(()),
+        Timing::Distribution(_) => d.check().map_err(|e| format!("duration: {e}")),
+    }
 }
 
 /// `max_wait`, `release_at` and `due` are 0 or more minutes; `expires` is more than 0.
@@ -135,10 +144,15 @@ fn shown(period: Option<f64>) -> String {
     period.map_or_else(|| "none".to_string(), |t| t.to_string())
 }
 
+/// A distribution's mean is the step's declared minutes, and the distribution its spread.
 pub(super) fn declare(s: Step) -> Result<DagStep, String> {
     let window = crate::paths::Window { name: s.name, release_at: s.release_at, expires: s.expires, due: s.due };
+    let (duration, spread) = match s.duration {
+        Timing::Fixed(m) => (m, None),
+        Timing::Distribution(d) => (d.mean(), Some(d)),
+    };
     Ok(DagStep {
-        kind: kind_from_name(&s.kind)?, samples: s.samples, deps: s.deps,
-        duration: s.duration, terminal: false, max_wait: s.max_wait, instrument_type: s.instrument_type, window,
+        kind: kind_from_name(&s.kind)?, samples: s.samples, deps: s.deps, duration, spread,
+        terminal: false, max_wait: s.max_wait, instrument_type: s.instrument_type, window,
     })
 }
