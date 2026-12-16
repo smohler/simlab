@@ -17,7 +17,10 @@
 use std::path::Path;
 
 use lab_manifest::{Capacity, Distribution, Duration, Instrument, Manifest, Timing};
+/// A `[[zone]]` table, as the lab states it (`copies.rs`).
+pub use lab_manifest::Zone;
 
+use super::copies;
 use super::{Graph, Node, NodeCapacity, NodeDuration, NodeTraits, STORAGE_TRAITS, TRASH_TRAITS};
 use crate::distributions::{DistributionParams, DistributionType, TimingDistribution};
 use crate::parameters::Parameters;
@@ -36,6 +39,9 @@ pub struct LabInfo {
     /// The operators on shift, when the manifest states them (`[operators]`, issue #28).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub operators: Option<super::Crew>,
+    /// The lab's `[[zone]]` tables: each zone's copies and batch limit (`copies.rs`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<Zone>,
 }
 
 /// Read and validate a manifest, with the file named in any refusal — once: an unreadable
@@ -57,8 +63,9 @@ fn refusal(path: &Path, why: impl std::fmt::Display) -> String {
 /// Transit has to land here and not only on the edges: everything that reads `b2b_time` or
 /// `i2i_time` from the parameters (the analyses, the report) rather than from an edge would
 /// otherwise see a transit the lab does not have. `bpa_num` / `ipb_num` are the bench count
-/// and the LARGEST bench, so nothing that still reads them sees the 10x10 default; the
-/// instrument count itself is the graph's (`engine::runner::metrics`).
+/// (every copy of a zone's benches counted) and the LARGEST bench, so nothing that still reads
+/// them sees the 10x10 default; the instrument count itself is the graph's
+/// (`engine::runner::metrics`).
 pub fn apply(params: &mut Parameters, m: &Manifest) {
     if let Some(t) = m.transit.within_bench {
         params.i2i_time = t;
@@ -66,7 +73,7 @@ pub fn apply(params: &mut Parameters, m: &Manifest) {
     if let Some(t) = m.transit.between_benches {
         params.b2b_time = t;
     }
-    params.bpa_num = m.benches.len();
+    params.bpa_num = m.benches.iter().map(|b| m.copies_of(b)).sum();
     params.ipb_num = m.benches.iter().map(|b| b.instruments.len()).max().unwrap_or(0);
 }
 
@@ -77,24 +84,26 @@ impl Graph {
     }
 
     /// The declared facility. `Err` when the lab cannot be walked at all.
+    /// A zone with `copies` is built that many times over (`copies.rs`).
     pub fn from_lab(m: &Manifest, params: &Parameters) -> Result<Self, String> {
-        let nodes: Vec<Node> =
-            m.instruments().enumerate().map(|(id, (bench, inst))| zoned(node(id, bench, inst, params), m.benches[bench].zone.as_deref())).collect();
+        let built = copies::benches(m);
+        let nodes: Vec<Node> = copies::instruments(&built).enumerate().map(|(id, (bench, at, inst))| zoned(node(id, bench, inst, params), at)).collect();
         walkable(&nodes)?;
         let mut graph = Self::from_nodes(nodes, params);
-        graph.lab = Some(info(m));
+        graph.lab = Some(info(m, &built));
         Ok(graph)
     }
 }
 
-fn info(m: &Manifest) -> LabInfo {
+fn info(m: &Manifest, built: &[copies::Built]) -> LabInfo {
     let from_params = |i: &Instrument| i.processing_time.is_none() && i.capacity != Capacity::Trash;
-    let defaulted = m.instruments().enumerate().filter(|(_, (_, i))| from_params(i)).map(|(id, _)| id);
+    let defaulted = copies::instruments(built).enumerate().filter(|(_, (_, _, i))| from_params(i)).map(|(id, _)| id);
     LabInfo {
         name: m.lab.name.clone(),
-        benches: m.benches.iter().map(|b| b.name.clone()).collect(),
+        benches: built.iter().map(|b| b.name.clone()).collect(),
         defaulted: defaulted.collect(),
         operators: m.operators.as_ref().map(super::Crew::of),
+        zones: m.zones.clone(),
     }
 }
 
@@ -108,9 +117,11 @@ fn node(id: usize, bench: usize, inst: &Instrument, params: &Parameters) -> Node
     Node { id, bench, traits, name: Some(inst.name.clone()), processing: Some(processing), instrument_type: inst.instrument_type.clone(), ops }
 }
 
-/// `node` on a bench of `zone`.
-fn zoned(mut node: Node, zone: Option<&str>) -> Node {
-    node.ops.zone = zone.map(str::to_string);
+/// `node` on the built bench `at`: its zone, and its copy's name and number.
+fn zoned(mut node: Node, at: &copies::Built) -> Node {
+    node.ops.zone = at.bench.zone.clone();
+    node.ops.copy = at.copy;
+    node.name = node.name.map(|n| copies::named(&n, at.copy));
     node
 }
 

@@ -110,6 +110,8 @@ pub(super) struct Core<'a> {
     pub derived: super::derived::Derived,
     /// Each batch instrument's runs and entries (`ops/batch.rs`).
     pub fills: super::ops::batch::Fills,
+    /// Each zone's copies and the experiments placed in them (`cells`).
+    pub cells: super::cells::Cells,
 }
 
 impl<'a> Core<'a> {
@@ -129,7 +131,7 @@ impl<'a> Core<'a> {
             released: Map::default(), late: TimeSensitive::default(), abandoned: 0, since: Since::default(), armed: f64::NEG_INFINITY, opening: vec![f64::NEG_INFINITY; graph.nodes.len()],
             windows: Default::default(), breakdowns: Default::default(), preparations: Default::default(),
             shift: super::ops::operators::Shift::of(graph.lab.as_ref().and_then(|l| l.operators)),
-            derived: super::derived::Derived::of(setup.events), fills: Default::default(),
+            derived: super::derived::Derived::of(setup.events), fills: Default::default(), cells: super::cells::Cells::of(graph),
         }
     }
 

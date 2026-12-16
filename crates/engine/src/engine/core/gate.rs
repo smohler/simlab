@@ -97,7 +97,8 @@ pub struct Admission {
 
 /// What the gate asks: each experiment's plate count, the rule's pick (an index into the
 /// backlog, given the free slots), the barrier (given how many are in the system), and the free
-/// slots an experiment may use at most (its zone's, issue #30; `usize::MAX`: any).
+/// slots an experiment may use at most (its zone's, issue #30; for a workcell zone, the most one
+/// copy under its batch limit offers, `cells`; `usize::MAX`: any).
 pub struct Asks<'a> {
     pub plates: &'a dyn Fn(ExpId) -> usize,
     pub pick: &'a mut dyn FnMut(&[ExpId], usize) -> usize,

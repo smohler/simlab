@@ -135,3 +135,22 @@ fn every_distribution_keeps_its_mean_across_the_conversion() {
     }
 }
 
+/// `[[zone]] copies = 2` builds the zone's bench twice, in place, each copy's bench and
+/// instruments suffixed with its number and marked with it; the bench in no zone is built once.
+/// A table of one copy builds the graph of no table at all.
+#[test]
+fn a_zone_with_copies_is_built_once_per_copy_in_place() {
+    let cell = LAB.replace("[[bench]]\nname = \"Prep\"", "[[zone]]\nname = \"cell\"\ncopies = 2\n[[bench]]\nname = \"Prep\"\nzone = \"cell\"");
+    let g = Graph::from_lab(&manifest(&cell), &Parameters::default()).expect("walkable");
+    let got: Vec<(usize, &str, Option<u16>)> = g.nodes.iter().map(|n| (n.bench, n.name.as_deref().unwrap(), n.ops.copy)).collect();
+    assert_eq!(got.len(), 9);
+    assert_eq!(&got[..4], [(0, "Hotel 1", Some(1)), (0, "Fast LH 1", Some(1)), (0, "Slow LH 1", Some(1)), (1, "Hotel 2", Some(2))]);
+    assert_eq!((got[5], got[6]), ((1, "Slow LH 2", Some(2)), (2, "Incubator", None)));
+    assert_eq!(g.lab.as_ref().unwrap().benches, ["Prep 1", "Prep 2", "Read"]);
+    assert_eq!(g.nodes.iter().filter(|n| n.ops.zone.as_deref() == Some("cell")).count(), 6);
+    let one = manifest(&cell.replace("copies = 2\n", ""));
+    let plain = manifest(&cell.replace("[[zone]]\nname = \"cell\"\ncopies = 2\n", ""));
+    let json = |m: &Manifest| serde_json::to_string(&Graph::from_lab(m, &Parameters::default()).unwrap().nodes).unwrap();
+    assert_eq!(json(&one), json(&plain));
+}
+
