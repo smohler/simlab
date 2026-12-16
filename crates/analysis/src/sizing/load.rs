@@ -1,5 +1,6 @@
-//! "How much can my lab do?": the lab on hand, with the week's counts scaled down and up. No count
-//! is called its maximum; the figures say how each one went.
+//! "How much can my lab do?": the lab on hand, with the week's counts scaled down and up, and its
+//! entries at fixed minutes repeated or thinned at those minutes (`timed.rs`). No count is called
+//! its maximum; the figures say how each one went.
 
 use super::{Busy, Figures, Week};
 use crate::protocol;
@@ -65,13 +66,25 @@ fn times(n: usize, multiple: f64) -> usize {
     ((n as f64 * multiple).round() as usize).max(1)
 }
 
-/// The file with every entry's count scaled. An entry with no count arrives at a minute of its own,
-/// and there is no having it half as often.
-fn scaled(text: &str, multiple: f64) -> Result<String, String> {
+/// The file with every entry scaled: a counted entry's count times `multiple`, and an entry with
+/// no count, which arrives at a minute of its own, repeated at that minute (`timed.rs`). The copies
+/// of an entry stand together, in the file's order.
+pub(super) fn scaled(text: &str, multiple: f64) -> Result<String, String> {
     let mut file = protocol::parse(text)?;
-    for (i, p) in file.experiments.iter_mut().enumerate() {
-        let n = p.count.ok_or_else(|| format!("experiment {i} has no count, so there is no running more or fewer of it"))?;
-        p.count = Some(times(n, multiple));
-    }
+    let minutes: Vec<f64> = file.experiments.iter().filter(|p| p.count.is_none()).map(|p| p.submit_time).collect();
+    let mut copies = super::timed::copies(&minutes, multiple).into_iter();
+    let each = |mut p: protocol::Protocol| {
+        let n = p.count.map_or_else(|| copies.next().unwrap_or(0), |_| 1);
+        p.count = p.count.map(|c| times(c, multiple));
+        std::iter::repeat_n(p, n)
+    };
+    file.experiments = std::mem::take(&mut file.experiments).into_iter().flat_map(each).collect();
     serde_json::to_string(&file).map_err(|e| e.to_string())
+}
+
+/// How many of the file's entries arrive at a fixed minute, scaled by repetition (`timed.rs`);
+/// none for a generated week or a file that does not parse (whose run says why).
+pub fn timed(week: &Week) -> usize {
+    let file = week.experiments.and_then(|t| protocol::parse(t).ok());
+    file.map_or(0, |f| f.experiments.iter().filter(|p| p.count.is_none()).count())
 }

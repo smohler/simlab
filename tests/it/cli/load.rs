@@ -21,6 +21,22 @@ fn load_names_the_window_its_arrivals_were_drawn_over() {
     assert!(ok(&["--load", "--experiments", &week]).lines().next().unwrap().contains("a week"));
 }
 
+/// A week of four experiments at fixed minutes (0, 1440, 2880, 4320) is scaled by repetition at
+/// those minutes. By hand, at m: 4 x floor(m) plus round(4 x fraction), and at least one below 1:
+/// 0.25 -> 1, 0.5 -> 2, 0.75 -> 3, 1 -> 4, 1.25 -> 5, 1.5 -> 6, 2 -> 8, 2.5 -> 10, 3 -> 12, 4 -> 16.
+/// The table says the timed entries were scaled so; the JSON says how many there were.
+#[test]
+fn load_scales_a_week_of_fixed_minutes() {
+    let entry = |at: u32| WEEK.split_once(r#"[{"#).unwrap().1.trim_end_matches("]}").replace(r#""count":40,"#, &format!(r#""submit_time":{at},"#));
+    let file = format!(r#"{{"experiments":[{{{}]}}"#, [0, 1440, 2880, 4320].map(entry).join(",{"));
+    let week = scratch("timed.json", &file);
+    let json: serde_json::Value = serde_json::from_str(&ok(&["--load", "--experiments", &week, "--output", "json"])).unwrap();
+    let counts: Vec<u64> = json["loads"].as_array().unwrap().iter().map(|p| p["figures"]["experiments"].as_u64().unwrap()).collect();
+    assert_eq!((counts, json["timed_entries"].as_u64()), (vec![1, 2, 3, 4, 5, 6, 8, 10, 12, 16], Some(4)));
+    let table = ok(&["--load", "--experiments", &week]);
+    assert!(table.contains("4 entries at a fixed submit_time were scaled by repeating them at their own minutes"), "{table}");
+}
+
 /// Each row of `--load` and of `--load --until` carries its busiest type and the types it was
 /// short of, in the table and in the JSON (what they name is worked out by hand in the sizing
 /// unit tests; here, that every row says them).
