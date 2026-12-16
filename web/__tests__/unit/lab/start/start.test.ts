@@ -1,6 +1,7 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 import { describe, it, expect } from "vitest";
-import type { Instrument, Lab } from "../../../lib/labmodel.js";
-import { BRANCHES, labSketch, levelAt, moreText, tipText, TOP, type At } from "../../../lib/week/start.js";
+import type { Instrument, Lab } from "../../../../lib/labmodel.js";
+import { BRANCHES, labSketch, levelAt, moreText, tipText, TOP, type At } from "../../../../lib/week/start.js";
 
 const ss: Instrument = { name: "Hotel", capacity: "single", duration: "short" };
 const sl: Instrument = { name: "Reader", capacity: "single", duration: "long" };
@@ -53,7 +54,10 @@ describe("the Start view's questions", () => {
         // Then whether there is a lab: planning one opens the labs of every size; having one, it is checked.
         const lab = levelAt({ ...chose.to, checked: true });
         expect([lab.heading, lab.view, lab.rows.map((r) => r.title)], c.id).toEqual(["Do you have a lab yet?", "rows", ["Not yet, I'm planning one", "Yes"]]);
-        expect(lab.rows[0].act, c.id).toEqual({ go: { kind: "compare", topic: "need" } });
+        // Planning: the labs of every size measured in place, then what to ask of them next.
+        const plan = levelAt((lab.rows[0].act as { to: At }).to);
+        expect([plan.heading, plan.view, plan.up], c.id).toEqual(["What lab does this work need?", "plan", { ...chose.to, checked: true }]);
+        expect(plan.rows.map((r) => [r.title, r.act]), c.id).toEqual([["What if the work grows?", { go: { kind: "compare", topic: "load" } }], ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }]]);
         const yours = levelAt((lab.rows[1].act as { to: At }).to);
         expect([yours.heading, yours.view], c.id).toEqual(["Is this your lab?", "lab"]);
         const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });

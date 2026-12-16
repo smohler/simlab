@@ -1,17 +1,18 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 // The lab as the Start view edits it (apps/render/shell/startlab.ts): one lab, the editor's. Counts
 // make it a declared lab; on the random layout, benches and arrangement are its own settings; a
 // lab that could not run is refused and said; "Is this your lab?" starts from one for the work.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { describe_experiments } from "../../../pkg/simlab_wasm.js";
-import type { Graph, NodeTraits } from "../../../lib/types.js";
-import type { Lab } from "../../../lib/labmodel.js";
-import { kindsOf } from "../../../lib/labsheet/kinds.js";
-import { getValue, resetStore } from "../../../lib/settings/store.js";
-import { setWorkSource } from "../../../lib/work/expfile.js";
-import { ADHERENT } from "../../../lib/workflows/culture.js";
-import { currentLab, labDraft, readGraphFrom, setLab } from "../../../apps/render/editor/store.js";
-import { labEditor, labView, onWorkcells, startLab } from "../../../apps/render/shell/startlab.js";
-import { startList } from "../../../apps/render/work/listpane.js";
+import { describe_experiments } from "../../../../pkg/simlab_wasm.js";
+import type { Graph, NodeTraits } from "../../../../lib/types.js";
+import type { Lab } from "../../../../lib/labmodel.js";
+import { kindsOf } from "../../../../lib/labsheet/kinds.js";
+import { getValue, resetStore } from "../../../../lib/settings/store.js";
+import { setWorkSource } from "../../../../lib/work/expfile.js";
+import { ADHERENT } from "../../../../lib/workflows/culture.js";
+import { currentLab, labDraft, readGraphFrom, setLab } from "../../../../apps/render/editor/store.js";
+import { labEditor, labView, onWorkcells, startLab } from "../../../../apps/render/shell/startlab.js";
+import { startList } from "../../../../apps/render/work/listpane.js";
 
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
 const graph: Graph = { edges: [], nodes: [

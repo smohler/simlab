@@ -21,6 +21,7 @@ import { lanesSvg } from "../widgets/lanes.js";
 import { checkView } from "./startcheck.js";
 import { randomView } from "./startrandom.js";
 import { benchTile, labEditor, labView, onWorkcells, startLab } from "./startlab.js";
+import { leaveAnswer, planView } from "./startanswer.js";
 import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
@@ -68,9 +69,9 @@ function questions(wide: (on: boolean) => void): HTMLElement {
   crumb.type = "button";
   let here: At = TOP;
   const show = (at: At, focus = true): void => {
-    const lv = levelAt(at), entering = lv.view === "lab" && levelAt(here).view !== "lab";
+    const lv = levelAt(at);
+    between(levelAt(here).view, lv.view);
     [title.textContent, crumb.textContent, crumb.hidden, here] = [lv.heading, lv.crumb, !lv.up, at];
-    if (entering) startLab();
     fill(list, lv, at, show);
     wide(lv.view !== "rows");
     if (focus) list.querySelector("button")?.focus();
@@ -96,7 +97,17 @@ function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): voi
     return list.replaceChildren(at.choice?.setup.kind === "pattern" ? randomView(done) : checkView(done));
   }
   if (lv.view === "lab") return list.replaceChildren(labView(() => show({ ...at, labChecked: true })));
-  list.replaceChildren(...lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview)));
+  if (lv.view === "plan") return list.replaceChildren(planView(rowsOf(lv, show)));
+  list.replaceChildren(...rowsOf(lv, show));
+}
+
+const rowsOf = (lv: Level, show: (at: At) => void): HTMLElement[] => lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview));
+
+/** From one view to another: entering the lab's check starts it from the work's lab when there is
+ * none of one's own; leaving an answer stops its study. */
+function between(was: Level["view"], now: Level["view"]): void {
+  if (now === "lab" && was !== "lab") startLab();
+  if (was === "plan" && now !== "plan") leaveAnswer();
 }
 
 function column(crumb: HTMLElement, title: HTMLElement, list: HTMLElement): HTMLElement {

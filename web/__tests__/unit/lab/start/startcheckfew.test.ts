@@ -1,13 +1,14 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 // The Start view's check with several experiments in force (apps/render/shell/startcheck.ts): each
 // can be switched off, kept in the list and left out of the week, but never the last one running;
 // more can be added, from nothing or from any experiment the Start view knows. A file of its own:
 // the list is the Work sheet's module state, and a written list is kept by every later choice.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { describe_experiments } from "../../../pkg/simlab_wasm.js";
-import { resetStore } from "../../../lib/settings/store.js";
-import { LABS } from "../../../lib/workflows/index.js";
-import { checkView } from "../../../apps/render/shell/startcheck.js";
-import { listedNow, startList } from "../../../apps/render/work/listpane.js";
+import { describe_experiments } from "../../../../pkg/simlab_wasm.js";
+import { resetStore } from "../../../../lib/settings/store.js";
+import { LABS } from "../../../../lib/workflows/index.js";
+import { checkView } from "../../../../apps/render/shell/startcheck.js";
+import { listedNow, startList } from "../../../../apps/render/work/listpane.js";
 
 const culture = LABS.find((c) => c.id === "culture")!;
 const listOf = culture.setup.kind === "list" ? culture.setup.list : [];

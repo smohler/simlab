@@ -1,13 +1,14 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 // The Start view's check (apps/render/shell/startcheck.ts): the work a choice set up, shown back as
 // plate lanes with its count, how it arrives and when the lab is staffed, then "Close enough".
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { describe_experiments } from "../../../pkg/simlab_wasm.js";
-import { getValue, resetStore, setValue } from "../../../lib/settings/store.js";
-import { EXAMPLES } from "../../../lib/work/explist.js";
-import { shortName } from "../../../lib/work/lanes.js";
-import { ADHERENT } from "../../../lib/workflows/culture.js";
-import { checkView } from "../../../apps/render/shell/startcheck.js";
-import { listedNow, startList } from "../../../apps/render/work/listpane.js";
+import { describe_experiments } from "../../../../pkg/simlab_wasm.js";
+import { getValue, resetStore, setValue } from "../../../../lib/settings/store.js";
+import { EXAMPLES } from "../../../../lib/work/explist.js";
+import { shortName } from "../../../../lib/work/lanes.js";
+import { ADHERENT } from "../../../../lib/workflows/culture.js";
+import { checkView } from "../../../../apps/render/shell/startcheck.js";
+import { listedNow, startList } from "../../../../apps/render/work/listpane.js";
 
 const described = { experiments: 1, samples: [1, 1], steps: [1, 1], last_arrival: 0 };
 

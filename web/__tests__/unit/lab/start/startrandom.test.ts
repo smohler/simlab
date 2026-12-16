@@ -1,11 +1,12 @@
+// Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 // The Start view's check for "Something different every time" (apps/render/shell/startrandom.ts):
 // three of the engine's own experiments as plate lanes, the next three on "Draw three more", and
 // a row per shape they are drawn from, each edited with All settings' control for it.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sample_dags } from "../../../pkg/simlab_wasm.js";
-import { resetStore } from "../../../lib/settings/store.js";
-import type { DagJson } from "../../../lib/work/daglayout.js";
-import { randomView } from "../../../apps/render/shell/startrandom.js";
+import { sample_dags } from "../../../../pkg/simlab_wasm.js";
+import { resetStore } from "../../../../lib/settings/store.js";
+import type { DagJson } from "../../../../lib/work/daglayout.js";
+import { randomView } from "../../../../apps/render/shell/startrandom.js";
 
 /** An experiment of `plates` plates and one Multi/Short step, as the engine sends it; from the
  * fourth on, its first plate is thrown away, so the second three are told from the first. */

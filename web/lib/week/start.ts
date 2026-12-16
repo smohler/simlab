@@ -73,6 +73,8 @@ export interface At {
   checked?: boolean;
   have?: boolean;
   labChecked?: boolean;
+  /** "Not yet": the labs of every size, measured on the Start view. */
+  planning?: boolean;
 }
 
 export const TOP: At = { branch: null, choice: null };
@@ -99,13 +101,19 @@ export interface Level {
   crumb: string;
   up: At | null;
   rows: Row[];
-  view: "rows" | "work" | "lab";
+  view: "rows" | "work" | "lab" | "plan";
 }
 
-/** Planning a lab opens the labs of every size; having one, it is shown to be checked. */
+/** What to ask next of an answer: where each is answered, said in the person's words. */
+const FOLLOW: Record<string, string> = { load: "What if the work grows?", fail: "What if instruments fail?" };
+function follows(id: string, qs: readonly Question[]): Row[] {
+  return qs.map((q, i) => ({ title: q.to.kind === "compare" ? (FOLLOW[q.to.topic] ?? q.title) : q.title, tip: tipText(q), id: `${id}-${i}`, act: { go: q.to } }));
+}
+
+/** Planning a lab measures the labs of every size; having one, it is shown to be checked. */
 function labRows(at: At): Row[] {
   return [
-    { title: "Not yet, I'm planning one", tip: NEED.detail, id: "plan", act: { go: NEED.to } },
+    { title: "Not yet, I'm planning one", tip: NEED.detail, id: "plan", act: { to: { ...at, planning: true } } },
     { title: "Yes", tip: "Your lab, to check its instruments and benches.", id: "have", act: { to: { ...at, have: true } } },
   ];
 }
@@ -117,6 +125,7 @@ export function levelAt(at: At): Level {
   const crumb = `← ${c.title}`, here = { branch: b, choice: c };
   // Whatever the choice set up, a list or a shape, is shown back; then the lab; then the questions.
   if (!at.checked) return { heading: b.id === "one" ? "Is this your experiment?" : "Is this your work?", crumb, up: { branch: b, choice: null }, view: "work", rows: [] };
+  if (at.planning) return { heading: "What lab does this work need?", crumb, up: { ...here, checked: true }, view: "plan", rows: follows("plan", [MUCH, FAIL]) };
   if (!at.have) return { heading: "Do you have a lab yet?", crumb, up: here, view: "rows", rows: labRows(at) };
   if (!at.labChecked) return { heading: "Is this your lab?", crumb, up: { ...here, checked: true }, view: "lab", rows: [] };
   const rows = b.questions.map((q, i) => ({ title: q.title, tip: tipText(q), id: `${b.id}-${i}`, act: { go: q.to } }));
