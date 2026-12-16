@@ -106,6 +106,22 @@ export function refOf(lab: Lab, nodeId: number): Ref | null {
   return null;
 }
 
+/** The file's bench that built bench `built` (`Node::bench`, every copy of a zone counted) is a
+ * copy of: the canvas and the bench grid count built benches, an edit counts the file's. */
+export function benchOf(lab: Lab, built: number): number | null {
+  let at = built;
+  for (let b = 0; b < lab.bench.length; b++) {
+    at -= copiesOf(lab, lab.bench[b]);
+    if (at < 0) return b;
+  }
+  return null;
+}
+
+/** How many benches the lab is built with, every copy counted (`graph::lab::apply`'s `bpa_num`). */
+export function builtBenches(lab: Lab): number {
+  return lab.bench.reduce((n, b) => n + copiesOf(lab, b), 0);
+}
+
 /** The node of `ref`, on the first copy of its bench. */
 export function nodeIdOf(lab: Lab, ref: Ref): number {
   return lab.bench.slice(0, ref.bench).reduce((s, b) => s + b.instruments.length * copiesOf(lab, b), 0) + ref.index;
@@ -211,6 +227,10 @@ function shiftFor(lab: Lab, ref: Ref): Ref {
   return { bench: ref.bench - before, index: ref.index };
 }
 
-function dropEmpty(lab: Lab): Lab {
-  return { ...lab, bench: lab.bench.filter((b) => b.instruments.length > 0) };
+/** Without its empty benches, and without a `[[zone]]` table no bench is in any more: the
+ * manifest refuses one (`zone.rs`). */
+export function dropEmpty(lab: Lab): Lab {
+  const bench = lab.bench.filter((b) => b.instruments.length > 0);
+  const zone = lab.zone?.filter((z) => bench.some((b) => b.zone === z.name));
+  return { ...lab, bench, ...(zone ? { zone } : {}) };
 }
