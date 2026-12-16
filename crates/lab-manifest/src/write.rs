@@ -1,6 +1,6 @@
-//! A manifest back out as TOML, in the shape a person writes one: `[lab]`, `[transit]`, then
-//! one `[[bench]]` per bench with each instrument on its own line as an inline table, `name`
-//! first. `toml::to_string` is valid but unreadable for this — it expands every instrument
+//! A manifest back out as TOML, in the shape a person writes one: `[lab]`, `[transit]`, each
+//! `[[zone]]`, then one `[[bench]]` per bench (its `zone` under its name) with each instrument
+//! on its own line as an inline table, `name` first. `toml::to_string` is valid but unreadable for this — it expands every instrument
 //! into its own `[[bench.instruments]]` block and sorts every key — and an exported lab is a
 //! file someone will open and edit.
 //!
@@ -11,6 +11,7 @@ use std::fmt::Write;
 
 use crate::model::{Bench, Instrument, Manifest};
 use crate::timing::Timing;
+use crate::zone::Zone;
 
 pub fn to_toml(m: &Manifest) -> String {
     let mut out = String::new();
@@ -18,6 +19,7 @@ pub fn to_toml(m: &Manifest) -> String {
         let _ = writeln!(out, "[lab]\nname = {}\n", text(name));
     }
     transit(&mut out, m);
+    m.zones.iter().for_each(|z| zone(&mut out, z));
     for bench in &m.benches {
         write_bench(&mut out, bench);
     }
@@ -38,8 +40,24 @@ fn transit(out: &mut String, m: &Manifest) {
     out.push('\n');
 }
 
+/// A `[[zone]]` table, `copies` and `batches` only when they say more than the default.
+fn zone(out: &mut String, z: &Zone) {
+    let _ = writeln!(out, "[[zone]]\nname = {}", text(&z.name));
+    if z.copies != 1 {
+        let _ = writeln!(out, "copies = {}", z.copies);
+    }
+    if let Some(b) = z.batches {
+        let _ = writeln!(out, "batches = {b}");
+    }
+    out.push('\n');
+}
+
 fn write_bench(out: &mut String, b: &Bench) {
-    let _ = writeln!(out, "[[bench]]\nname = {}\ninstruments = [", text(&b.name));
+    let _ = writeln!(out, "[[bench]]\nname = {}", text(&b.name));
+    if let Some(z) = &b.zone {
+        let _ = writeln!(out, "zone = {}", text(z));
+    }
+    out.push_str("instruments = [\n");
     for inst in &b.instruments {
         let _ = writeln!(out, "  {},", instrument(inst));
     }
