@@ -82,7 +82,7 @@ Without either, simlab draws a lab from its parameters (benches × instruments p
 }
 ```
 
-That is 200 two-plate assays over the week, each due four hours after it arrives: liquid handling, then a long single-plate step. Results are reported per `name`.
+That is 200 two-plate assays over the run's duration (`sim_duration`: a week unless the parameters say otherwise), each due four hours after it arrives: liquid handling, then a long single-plate step. Results are reported per `name`.
 
 ```bash
 simlab --lab labs/small.toml --experiments week.json                   # how this lab handles this work

@@ -3,27 +3,27 @@
 
 use std::process::{Command, Output};
 
-const WEEK: &str = r#"{"experiments":[{"name":"A","count":40,"samples":1,"steps":[
+pub(super) const WEEK: &str = r#"{"experiments":[{"name":"A","count":40,"samples":1,"steps":[
   {"kind":"liquid","type":"Liquid handler","samples":[0],"deps":[],"duration":15},
   {"kind":"incubate","type":"Incubator","samples":[0],"deps":[0],"duration":600}],"measure_type":"Plate reader","measure_min":10}]}"#;
 
-fn scratch(name: &str, text: &str) -> String {
+pub(super) fn scratch(name: &str, text: &str) -> String {
     let path = std::env::temp_dir().join(format!("simlab-sizing-{}-{name}", std::process::id()));
     std::fs::write(&path, text).expect("temp file");
     path.to_string_lossy().into_owned()
 }
 
-fn simlab(args: &[&str]) -> Output {
+pub(super) fn simlab(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_simlab")).args(args).output().expect("binary runs")
 }
 
-fn ok(args: &[&str]) -> String {
+pub(super) fn ok(args: &[&str]) -> String {
     let out = simlab(args);
     assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).unwrap()
 }
 
-fn refused(args: &[&str]) -> String {
+pub(super) fn refused(args: &[&str]) -> String {
     let out = simlab(args);
     assert!(!out.status.success(), "{args:?} ran");
     String::from_utf8(out.stderr).unwrap()

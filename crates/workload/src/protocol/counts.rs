@@ -110,9 +110,9 @@ mod tests {
     }
 
     /// 500 of one, 200 of another and one plain entry at minute 90: exactly that many of each, the
-    /// plain one where it said, arrivals inside the week, ids in arrival order.
+    /// plain one where it said, arrivals inside the run's duration (a week here), ids in arrival order.
     #[test]
-    fn a_counted_entry_is_that_many_experiments_over_the_week() {
+    fn a_counted_entry_is_that_many_experiments_over_the_runs_duration() {
         let two = format!("{{\"samples\":2,\"count\":200,{}}}", STEPS);
         let text = file(&[entry("\"count\":500,"), two, entry("\"submit_time\":90.0,\"priority\":7,")]);
         let ev = from_json(&text, &Parameters::default(), 1).unwrap();
