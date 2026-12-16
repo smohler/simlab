@@ -107,17 +107,15 @@ export function failureJobs(b: Base): [Job, Job] {
   return [jobWith(b), jobWith(b, { fail_rate: moreFailures(b.params.fail_rate) })];
 }
 
+/** What ten times the failures did to the average, measured: never whether it matters, which is
+ * the person's to judge. */
 function failureVerdict(rel: number, pct: string): string {
-  if (rel <= -0.05) return `Ten times the failures: ${pct} faster, not slower.`;
-  if (rel < 0.05) return "Failures barely matter here.";
-  if (rel < 0.25) return `Ten times the failures: ${pct} slower.`;
-  return `Failures matter here: ten times as many, ${pct} slower.`;
+  return `Ten times the failures: ${pct} ${rel < 0 ? "faster" : "slower"}.`;
 }
 
-function failureSub(now: Summary, more: Summary, rate: number, barely: boolean): string {
+function failureSub(now: Summary, more: Summary, rate: number): string {
   const verb = more.avg_time >= now.avg_time ? "rises" : "falls";
-  const moved = barely ? `yet the average ${verb} only` : `and the average ${verb}`;
-  const head = `At ${share(rate)} of steps failing, ${count(more.rerouted)} experiments reroute instead of ${count(now.rerouted)}, ${moved} from ${minutes(now.avg_time)} to ${minutes(more.avg_time)} minutes.`;
+  const head = `At ${share(rate)} of steps failing, ${count(more.rerouted)} experiments reroute instead of ${count(now.rerouted)}, and the average ${verb} from ${minutes(now.avg_time)} to ${minutes(more.avg_time)} minutes.`;
   return waits(now) && waits(more) ? `${head} Most of their time is waiting either way.` : head;
 }
 
@@ -132,5 +130,5 @@ export function failurePair(now: Summary, more: Summary, b: Base): Pair {
   const closing: Closing = waits(now)
     ? { text: "The waiting comes from the work.", label: "Look at the work", act: { kind: "sheet", id: "work" } }
     : { text: "Failure rate and downtime are settings.", label: "Failure settings", act: { kind: "settings", group: "Failures" } };
-  return { verdict: failureVerdict(rel, pct), sub: failureSub(now, more, rate, Math.abs(rel) < 0.05), sides, closing };
+  return { verdict: failureVerdict(rel, pct), sub: failureSub(now, more, rate), sides, closing };
 }

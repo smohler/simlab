@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../../apps/analysis/sizeview.js", () => ({ showSize: vi.fn() }));
 vi.mock("../../../../apps/analysis/client.js", () => ({ stopStudy: vi.fn(), runLatest: vi.fn() }));
 vi.mock("../../../../apps/analysis/pairview.js", () => ({ paintPair: vi.fn() }));
-vi.mock("../../../../lib/analysis/pairs.js", () => ({ failureJobs: vi.fn(() => ["today", "ten times"]), failurePair: vi.fn(() => ({ verdict: "Failures barely matter here." })) }));
+vi.mock("../../../../lib/analysis/pairs.js", () => ({ failureJobs: vi.fn(() => ["today", "ten times"]), failurePair: vi.fn(() => ({ verdict: "Ten times the failures: 1% slower." })) }));
 vi.mock("../../../../apps/analysis/ranking.js", () => ({ currentBase: vi.fn(() => ({ base: true })) }));
 const heard: ((d: unknown) => void)[] = [];
 vi.mock("../../../../apps/render/state.js", () => ({ onRunApplied: (fn: (d: unknown) => void) => heard.push(fn) }));
@@ -66,7 +66,7 @@ describe("the Start view's planning answer", () => {
     await done;
     expect(vi.mocked(runLatest).mock.calls.at(-1)).toEqual(["start-whatif", ["today", "ten times"]]);
     expect(vi.mocked(failurePair).mock.calls.at(-1)?.slice(0, 2)).toEqual([{ avg_time: 60 }, { avg_time: 61 }]);
-    expect([panel.querySelector(".cmp-sub")?.textContent, vi.mocked(paintPair).mock.calls.length]).toEqual(["Failures barely matter here.", 1]);
+    expect([panel.querySelector(".cmp-sub")?.textContent, vi.mocked(paintPair).mock.calls.length]).toEqual(["Ten times the failures: 1% slower.", 1]);
     [...panel.querySelectorAll("button")].find((b) => b.textContent === "Close")!.click();
     expect(panel.hidden).toBe(true);
     view.remove();

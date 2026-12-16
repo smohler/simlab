@@ -52,21 +52,22 @@ describe("failure rate", () => {
     expect([moreFailures(0.5), moreFailures(0)]).toEqual([1, 0.02]);
   });
 
-  it("says the approved verdict and sentence from the approved numbers", () => {
+  // Measured, not graded: the verdict says what moved and by how much, never whether it matters.
+  it("says what ten times the failures did, from the approved numbers", () => {
     const p = failurePair(NOW, TENFOLD, base());
-    expect(p.verdict).toBe("Failures barely matter here.");
+    expect(p.verdict).toBe("Ten times the failures: 1% slower.");
     expect(p.sub).toBe(
-      "At 20% of steps failing, 737 experiments reroute instead of 132, yet the average rises only from 2,723.0 to 2,747.2 minutes. Most of their time is waiting either way.",
+      "At 20% of steps failing, 737 experiments reroute instead of 132, and the average rises from 2,723.0 to 2,747.2 minutes. Most of their time is waiting either way.",
     );
     expect(p.sides.map((s) => s.title)).toEqual(["2% of steps fail", "20% of steps fail"]);
     expect(p.closing).toMatchObject({ label: "Look at the work", act: { kind: "sheet", id: "work" } });
   });
 
-  it("grows its verdict with the slowdown", () => {
+  it("says the slowdown as it is, however large", () => {
     const b = base();
     expect(failurePair(summary({ avg_time: 100 }), summary({ avg_time: 110 }), b).verdict).toBe("Ten times the failures: 10% slower.");
     const big = failurePair(summary({ avg_time: 100 }), summary({ avg_time: 140 }), b);
-    expect(big.verdict).toBe("Failures matter here: ten times as many, 40% slower.");
+    expect(big.verdict).toBe("Ten times the failures: 40% slower.");
     expect(big.sub).toMatch(/and the average rises from 100\.0 to 140\.0 minutes\.$/);
     expect(big.closing.label).toBe("Failure settings");
   });
