@@ -18,6 +18,11 @@
   gap: var(--space-5);
 }
 
+/* A list in a check or an answer (what to add, what to ask next) runs its full width, as Start's own does. */
+.check > .q-list {
+  align-self: stretch;
+}
+
 .check-exp {
   display: flex;
   flex-direction: column;

@@ -54,7 +54,7 @@ export const START_TOPICS: readonly TopicDoc[] = [
     summary: "What lab the work needs, or the week on your lab, and what to ask next.",
     body: [
       "Not yet, I'm planning one answers What lab does this work need? with the Lab size study of Compare, measured on the Start view: the labs of every size as curves, and a lab you pick to see what it holds and put on screen. What if the work grows? opens Compare at Load, What if instruments fail? at Failures.",
-      "Show my week answers Your lab, this week: Time to result (the average, how long nine in ten took, and every experiment's time as bars), Busy, share of the week (each kind of instrument, busiest first), and As the work grows (the Load study of Compare). What if instruments fail? opens Compare at Failures, What raises utilization? at Utilization, and Watch the week the Lab view.",
+      "Show my week answers Your lab, this week: Time to result (the average, how long nine in ten took, and every experiment's time as bars), Busy, share of the week (each kind of instrument, busiest first), and As the work grows (the Load study of Compare). What if instruments fail? shows, under the answer, the same week with ten times the failures beside it as it is; What raises utilization? opens Compare at Utilization, and Watch the week the Lab view.",
     ],
     see: ["guide-compare", "guide-this-week"],
   },

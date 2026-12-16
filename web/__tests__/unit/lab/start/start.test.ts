@@ -64,7 +64,7 @@ describe("the Start view's questions", () => {
         const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });
         expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["Your lab, this week", `← ${c.title}`, "have"]);
         expect(asked.rows.map((r) => [r.title, r.act]), c.id).toEqual([
-          ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }],
+          ["What if instruments fail?", { go: { kind: "whatif", topic: "fail" } }],
           ["What raises utilization?", { go: { kind: "compare", topic: "levers" } }],
           ["Watch the week", { go: { kind: "lab" } }],
         ]);
