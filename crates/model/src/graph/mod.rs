@@ -27,7 +27,7 @@ pub use traits::{
 pub use traits::{NodeCapacity, NodeDuration, NodeRole, NodeTraits};
 pub use lab::LabInfo;
 pub use ops::{Crew, NodeOps};
-pub use classes::{NO_TRASH, has_trash, held_classes};
+pub use classes::{NO_MEASUREMENT, NO_TRASH, has_trash, held_classes};
 
 /// A single instrument node in the lab graph.
 ///

@@ -18,7 +18,7 @@ use std::path::Path;
 
 use lab_manifest::{Capacity, Distribution, Duration, Instrument, Manifest, Timing};
 
-use super::{Graph, MEASUREMENT_TRAITS, Node, NodeCapacity, NodeDuration, NodeTraits, STORAGE_TRAITS, TRASH_TRAITS};
+use super::{Graph, Node, NodeCapacity, NodeDuration, NodeTraits, STORAGE_TRAITS, TRASH_TRAITS};
 use crate::distributions::{DistributionParams, DistributionType, TimingDistribution};
 use crate::parameters::Parameters;
 
@@ -130,17 +130,18 @@ pub fn traits_of(inst: &Instrument) -> NodeTraits {
     NodeTraits::new(capacity, duration)
 }
 
-/// The two types every walk visits — `layout::ESSENTIAL` — and trash, without which no lab is
-/// run (user ruling, 2026-11-30). The statistical builder repairs
-/// a facility missing one by converting a node (`ensure_essentials`); a declared lab is
-/// the user's own statement, so it is refused instead of quietly rewritten.
+/// Storage, which every walk visits, and trash, without which no lab is run (user ruling,
+/// 2026-11-30). The statistical builder repairs a facility missing one by converting a node
+/// (`ensure_essentials`); a declared lab is the user's own statement, so it is refused instead
+/// of quietly rewritten. The measurement station (Single/Long) is NOT required here: only
+/// measured work needs one, and the work is not known yet. A generated week measures every
+/// experiment (`labweek::check_classes` refuses the lab then); an experiment file measures
+/// every entry that does not say `"measure": []` (`protocol::scenario` refuses the first by
+/// its index).
 fn walkable(nodes: &[Node]) -> Result<(), String> {
     let has = |t: NodeTraits| nodes.iter().any(|n| n.traits == t);
     if !has(STORAGE_TRAITS) {
         return Err("the lab has no single/short instrument; every experiment starts and ends at one (storage)".into());
-    }
-    if !has(MEASUREMENT_TRAITS) {
-        return Err("the lab has no single/long instrument; every experiment is measured at one".into());
     }
     if !has(TRASH_TRAITS) {
         return Err(super::NO_TRASH.into());

@@ -60,11 +60,12 @@ fn stated(class: NodeTraits) -> (Capacity, Option<Duration>) {
 
 /// Every kind the week's steps ask for, with storage and trash, which every lab has; by class, then
 /// in the order first asked. A step that names no type runs on any instrument of its class, so a
-/// class asked for by type needs no untyped instrument.
+/// class asked for by type needs no untyped instrument. A measurement nothing is measured at
+/// (`"measure": []`) asks for nothing, so a file that measures nothing starts with no Single/Long.
 pub(super) fn kinds(week: &Week) -> Result<Vec<Kind>, String> {
     let mut found: Vec<Kind> = Vec::new();
     for e in &events(week)? {
-        for s in e.dag.iter().flat_map(|d| &d.steps) {
+        for s in e.dag.iter().flat_map(|d| d.visited()) {
             let kind = Kind { class: s.kind, instrument_type: s.instrument_type.as_deref().map(|t| t.trim().to_string()) };
             if !found.iter().any(|k| k.class == kind.class && k.is(kind.instrument_type.as_deref())) {
                 found.push(kind);
