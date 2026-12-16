@@ -1,29 +1,31 @@
 //! "How much can my lab do?": the lab on hand, with the week's counts scaled down and up. No count
 //! is called its maximum; the figures say how each one went.
 
-use super::{Figures, Week};
+use super::{Busy, Figures, Week};
 use crate::protocol;
 
 /// The counts measured, as multiples of the week's own.
 pub const MULTIPLES: [f64; 10] = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0];
 
-/// The lab at one count.
+/// The lab at one count: its figures, its busiest instrument type, and every type it was short of
+/// (all of that type occupied while a plate waited for one, `busiest.rs`), busiest first.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct Point {
     pub multiple: f64,
     pub figures: Figures,
+    pub busiest: Option<Busy>,
+    pub short: Vec<Busy>,
 }
 
 /// The week's counts times `multiple`, on the lab on hand.
 pub fn point(week: &Week, multiple: f64) -> Result<Point, String> {
-    let figures = match week.experiments {
-        Some(text) => of(&Week { experiments: Some(&scaled(text, multiple)?), ..week.clone() })?,
+    match week.experiments {
+        Some(text) => of(&Week { experiments: Some(&scaled(text, multiple)?), ..week.clone() }, multiple),
         None => {
             let total_experiments = times(week.params.total_experiments, multiple);
-            of(&Week { params: &crate::parameters::Parameters { total_experiments, ..week.params.clone() }, ..week.clone() })?
+            of(&Week { params: &crate::parameters::Parameters { total_experiments, ..week.params.clone() }, ..week.clone() }, multiple)
         }
-    };
-    Ok(Point { multiple, figures })
+    }
 }
 
 /// Every count in [`MULTIPLES`], up to the first larger than the week's own that a run refuses,
@@ -53,8 +55,10 @@ pub(super) fn past(multiple: f64, why: &str) -> String {
     format!("stopped at {multiple} times the week, which a run refuses: {why}")
 }
 
-fn of(week: &Week) -> Result<Figures, String> {
-    week.run(week.lab).map(|(_, r)| Figures::of(&r))
+fn of(week: &Week, multiple: f64) -> Result<Point, String> {
+    let (graph, r) = week.run(week.lab)?;
+    let types = super::busiest::of(&graph, &r);
+    Ok(Point { multiple, figures: Figures::of(&r), busiest: types.busiest, short: types.short })
 }
 
 fn times(n: usize, multiple: f64) -> usize {
