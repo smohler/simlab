@@ -55,7 +55,15 @@ function part(key: string): Node {
   const c = controlFor(setting(key)!);
   syncs.set(key, c.sync);
   c.sync();
+  if (key === "class_mix") mixIcons(c.el);
   return c.el;
+}
+
+/** The step mix's three weights, each after its class's icon, in the engine's order (class_mix). */
+const MIX: ClassId[] = ["sl", "ms", "ml"];
+function mixIcons(box: HTMLElement): void {
+  box.classList.add("random-mix");
+  [...box.querySelectorAll("input")].forEach((input, i) => input.before(classIcon(MIX[i])));
 }
 
 function rows(): HTMLElement {

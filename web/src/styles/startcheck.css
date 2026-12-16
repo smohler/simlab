@@ -45,6 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  white-space: nowrap;
 }
 
 .check-count {
@@ -152,6 +153,19 @@
   gap: var(--space-2) var(--space-4);
 }
 
+/* The step mix: each weight after its class's icon, on one line. */
+.random-mix {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.random-mix input {
+  width: 4.5rem;
+}
+
+.random-mix[hidden],
 .random-draws[hidden],
 .random-rows[hidden],
 .random-row[hidden],

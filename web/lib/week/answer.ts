@@ -51,7 +51,8 @@ export interface Busy {
 export function busiest(r: Results): Busy[] {
   const rows = r.type_use?.length ? r.type_use : (r.class_use ?? []);
   return rows.map((u) => {
-    const id = toneOf(u.class) as ClassId;
+    // The engine names the trash's class "Trash/Short"; every other is capacity x duration.
+    const id = (u.class.startsWith("Trash") ? "tr" : toneOf(u.class)) as ClassId;
     const type = "type" in u ? (u as TypeUse).type : null;
     return { id, name: type || exampleName(id), instruments: u.instruments, pct: u.busy_pct };
   }).sort((a, b) => b.pct - a.pct);

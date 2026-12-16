@@ -63,7 +63,7 @@ function row(title: string, tipSays: string, id: string, act: () => void, previe
  * then what to know about it. `wide` is told when the check needs the room the card takes. */
 function questions(wide: (on: boolean) => void): HTMLElement {
   const [title, crumb, list] = [el("h1", "start-title"), el("button", "link start-back"), el("div", "q-list")];
-  crumb.type = "button";
+  [crumb.type, title.tabIndex] = ["button", -1];
   let here: At = TOP;
   const show = (at: At, focus = true): void => {
     const lv = levelAt(at);
@@ -71,7 +71,8 @@ function questions(wide: (on: boolean) => void): HTMLElement {
     [title.textContent, crumb.textContent, crumb.hidden, here] = [lv.heading, lv.crumb, !lv.up, at];
     fill(list, lv, at, show);
     wide(lv.view !== "rows");
-    if (focus) list.querySelector("button")?.focus();
+    // A list's first row takes focus; any other screen its heading, so it opens at its top.
+    if (focus) (lv.view === "rows" ? list.querySelector("button") : title)?.focus();
   };
   crumb.addEventListener("click", () => { const up = levelAt(here).up; if (up) show(up); });
   follow(() => here, show);
@@ -80,8 +81,10 @@ function questions(wide: (on: boolean) => void): HTMLElement {
 }
 
 /** The work or the lab changed elsewhere (the Work sheet, the Lab sheet, the card): the check of it
- * on screen is shown as it now is. */
+ * on screen is shown as it now is; a new run redraws the answer; Start goes back to the beginning. */
 function follow(here: () => At, show: (at: At, focus: boolean) => void): void {
+  // Start in the header, and the simlab name, go back to the first question.
+  document.addEventListener("click", (e) => (e.target as Element | null)?.closest?.('[data-go="start"]') && show(TOP, false));
   onWorkChange(() => levelAt(here()).view === "work" && show(here(), false));
   onLabChange(() => levelAt(here()).view === "lab" && show(here(), false));
   onRunApplied(() => levelAt(here()).view === "have" && show(here(), false));
