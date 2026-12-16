@@ -24,6 +24,20 @@ describe("written experiments under a lever", () => {
     expect(withTimes(text, 1)).toBe(text);
   });
 
+  it("scales a step's distribution by its minutes, not to NaN", () => {
+    const steps = [
+      { kind: "liquid", duration: { distribution: "uniform", min: 10, max: 20 } },
+      { kind: "liquid", duration: { distribution: "normal", mean: 30, std_dev: 4 } },
+      { kind: "liquid", duration: { distribution: "lognormal", mu: 2, sigma: 0.5 } },
+      { kind: "liquid", duration: { distribution: "gamma", shape: 3, scale: 8 } },
+    ];
+    const text = JSON.stringify({ experiments: [{ samples: 1, steps }] });
+    const out = of(withTimes(text, 0.5))[0].steps.map((s: { duration: Record<string, number> }) => s.duration);
+    expect(out.slice(0, 2)).toEqual([{ distribution: "uniform", min: 5, max: 10 }, { distribution: "normal", mean: 15, std_dev: 2 }]);
+    expect(out[2].mu).toBeCloseTo(2 + Math.log(0.5));
+    expect([out[2].sigma, out[3].shape, out[3].scale]).toEqual([0.5, 3, 4]);
+  });
+
   it("gives the lever table and the sweep the same two levers on them", () => {
     const b = base({ experiments: TEXT });
     const [more, faster] = ["experiments", "faster"].map((id) => levers(b).find((l) => l.id === id)!);

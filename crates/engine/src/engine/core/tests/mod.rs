@@ -35,7 +35,7 @@ pub const MULTI: NodeTraits = NodeTraits { capacity: NodeCapacity::MultiSample, 
 
 /// A plan step of `class` over `plates`, after `deps`, of `minutes`.
 pub fn step(class: NodeTraits, plates: &[u16], deps: &[u16], minutes: f64) -> PlanStep {
-    PlanStep { class, plates: plates.to_vec(), deps: deps.to_vec(), minutes, declared: true, own_time: false, max_wait: None, instrument_type: None, window: Default::default() }
+    PlanStep { class, plates: plates.to_vec(), deps: deps.to_vec(), minutes, declared: true, own_time: false, max_wait: None, spread: None, instrument_type: None, window: Default::default() }
 }
 
 /// A plan of `steps` over `plates` plates, each with 1-minute ends; `trashed` are disposed of

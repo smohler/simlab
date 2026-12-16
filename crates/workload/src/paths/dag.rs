@@ -28,6 +28,10 @@ pub struct DagStep {
     /// Minutes: DECLARED by a file (0 = "that instrument's own", drawn at the visit), or
     /// DRAWN from the class bin at arrival when the whole DAG is [`ExperimentDag::drawn`].
     pub duration: f64,
+    /// A file's step that states its minutes as a distribution: `duration` is its mean, and each
+    /// visit draws from it (`Plan::step_draw`). `None` for every other step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spread: Option<lab_manifest::Distribution>,
     pub terminal: bool,
     /// Time-sensitive: start within this many minutes of the predecessor's finish. Only a
     /// file declares it (`protocol::Step::max_wait`); the walk does not enforce it yet.
@@ -187,6 +191,6 @@ pub(super) fn stage(
     params: &Parameters,
     terminal: bool,
 ) -> DagStep {
-    DagStep { duration: kind.processing_time(params), kind, samples, deps, terminal, max_wait: None, instrument_type: None, window: super::Window::default() }
+    DagStep { duration: kind.processing_time(params), spread: None, kind, samples, deps, terminal, max_wait: None, instrument_type: None, window: super::Window::default() }
 }
 

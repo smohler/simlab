@@ -82,3 +82,19 @@ fn on_a_lab_the_plan_and_the_walk_time_a_drawn_step_alike() {
         }
     }
 }
+
+/// A file's step stated as uniform(10, 20) plans its mean, 15, as a DECLARED figure: what a rule
+/// reads on every instrument, whatever the instrument's own time; its draws stay in [10, 20].
+#[test]
+fn a_step_distribution_plans_its_mean_as_declared() {
+    let params = Parameters::default();
+    let graph = Graph::build(&params);
+    let text = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[],"duration":{"distribution":"uniform","min":10,"max":20}}]}]}"#;
+    let events = crate::protocol::from_json(text, &params, 1).expect("the file reads");
+    let plan = Plan::from_dag(events[0].dag.as_deref().unwrap(), &graph, &params);
+    assert_eq!((plan.steps[0].minutes, plan.steps[0].declared, plan.steps[0].own_time), (15.0, true, false));
+    assert!((0..graph.nodes.len()).all(|n| plan.minutes_on(0, n, &graph, &params) == 15.0));
+    let mut rng = rand::rngs::StdRng::seed_from_u64(5);
+    assert!((0..200).all(|_| plan.step_draw(0, &mut rng).is_some_and(|m| (10.0..=20.0).contains(&m))));
+    assert_eq!(plan.step_draw(1, &mut rng), None, "the measurement states no distribution");
+}

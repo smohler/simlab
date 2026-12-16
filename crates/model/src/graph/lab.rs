@@ -165,8 +165,9 @@ fn bin(traits: NodeTraits, params: &Parameters) -> TimingDistribution {
 
 /// The manifest's timing in the simulator's own types. Same parameterizations throughout
 /// (`sim::sampling`), except that the manifest's exponential states a mean and this one a
-/// rate.
-pub(crate) fn distribution(t: &Timing) -> TimingDistribution {
+/// rate. Public because an experiment file's step states its `duration` in the same forms
+/// (`protocol::format::Step`), and its plan draws it with the same sampler.
+pub fn distribution(t: &Timing) -> TimingDistribution {
     let d = match t {
         Timing::Fixed(v) => return TimingDistribution::constant(*v),
         Timing::Distribution(d) => d,

@@ -34,6 +34,7 @@ use crate::parameters::Parameters;
 use crate::graph::{Graph, MEASUREMENT_TRAITS, NodeTraits, STORAGE_TRAITS};
 use crate::paths::dag::{DagStep, ExperimentDag};
 use crate::paths::plan::in_class_units;
+use lab_manifest::Timing;
 
 /// The facility the week was drawn for, and its parameters: what a drawn figure is restated
 /// against when it is written (`in_class_units`).
@@ -94,9 +95,11 @@ pub fn processing(dag: &ExperimentDag) -> &[DagStep] {
 }
 
 /// Deps on the retrieve stage are left out: `wrap` attaches a step with none to it. `duration`
-/// is the step's minutes as the file states them ([`week`]).
-fn step(s: &DagStep, duration: f64) -> Step {
+/// is the step's minutes as the file states them ([`week`]), or the distribution it declared,
+/// written back as the table it was read from rather than as its mean.
+fn step(s: &DagStep, minutes: f64) -> Step {
     let deps = s.deps.iter().filter(|&&d| d > 0).map(|&d| d - 1).collect();
+    let duration = s.spread.clone().map_or(Timing::Fixed(minutes), Timing::Distribution);
     let w = &s.window;
     let (name, release_at, expires, due) = (w.name.clone(), w.release_at, w.expires, w.due);
     Step { name, instrument_type: s.instrument_type.clone(), kind: kind_name(s.kind).to_string(), samples: s.samples.clone(), deps, duration, max_wait: s.max_wait, release_at, expires, due, spawns: None }

@@ -99,6 +99,11 @@ pub struct Protocol {
 /// samples that meet there, and the stages that must finish first. `duration`
 /// omitted (or 0.0) means "however long that instrument takes" — the instrument's own time,
 /// drawn at the visit when it declares a distribution; a positive value is honored literally.
+/// It may also be a distribution in the forms an instrument's `processing_time` takes
+/// (`lab_manifest::Timing`: `{"distribution": "uniform", "min": 10, "max": 20}`, normal,
+/// lognormal, exponential, gamma, beta): the plan declares its mean, honoured on any instrument,
+/// and each visit is served by a draw from it (`Plan::step_draw`), whatever the serving
+/// instrument's own time; the instrument's distribution neither replaces nor scales it.
 ///
 /// `max_wait` (minutes, at least 0) marks the step TIME-SENSITIVE: it must start within that
 /// long of its predecessor's finish. Since rebuild slice 5b every rule holds such a step in place
@@ -117,8 +122,8 @@ pub struct Step {
     pub kind: String,
     pub samples: Vec<u16>,
     pub deps: Vec<usize>,
-    #[serde(default)]
-    pub duration: f64,
+    #[serde(default = "own_time")]
+    pub duration: lab_manifest::Timing,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_wait: Option<f64>,
     /// Minutes after the experiment's submission before which the step is not released; its
@@ -138,3 +143,8 @@ pub struct Step {
     pub spawns: Option<Box<Protocol>>,
 }
 
+
+/// An absent `duration`: 0, the instrument's own time.
+fn own_time() -> lab_manifest::Timing {
+    lab_manifest::Timing::Fixed(0.0)
+}
