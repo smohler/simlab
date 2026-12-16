@@ -9,6 +9,7 @@ mod inputs;
 mod lab;
 mod load;
 mod outputs;
+mod pick;
 mod portequiv;
 mod protocol;
 #[cfg(feature = "server")]
