@@ -14,6 +14,8 @@ vi.mock("./pkg/simlab_wasm.js", () => ({
   lab_to_toml: vi.fn(),
   lab_step: vi.fn(),
   load_point: vi.fn(),
+  lab_zones: vi.fn(),
+  zone_step: vi.fn(),
 }));
 
 // Mock canvas for rendering tests. Absent under `@vitest-environment node` (the HTTP suite).

@@ -20,6 +20,7 @@ export {
   lab_from_toml,
   lab_step,
   lab_to_toml,
+  lab_zones,
   load_point,
   sample_dags,
   simulate,
@@ -27,6 +28,7 @@ export {
   simulate_lab,
   summarize,
   week_file,
+  zone_step,
 } from "./pkg/simlab_wasm.js";
 
 /** This build's WASM binary, for `init`: web/pkg/, beside the glue. */

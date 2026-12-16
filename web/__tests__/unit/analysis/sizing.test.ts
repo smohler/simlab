@@ -30,7 +30,7 @@ describe("the rows of a question of size", () => {
       ["3", "61.5%", "53.2%", "57.2%", "7.1 days", "232.3 min", "720.0 min", "50.1%", "Incubator"],
     ]);
     expect(holds(rung(2, null))).toEqual(["Incubator × 2, 71.3% busy", "Trash × 1, 0.0% busy"]);
-    expect(loadTable([figures({ deadlines: due })], "time_to_result").rows[0].slice(0, 5)).toEqual(["600", "232.3 min", "720.0 min", "50.1%", "588/600"]);
+    expect(loadTable([{ multiple: 1, figures: figures({ deadlines: due }), busiest: null, short: [] }], "time_to_result", "a week").rows[0].slice(0, 5)).toEqual(["600", "232.3 min", "720.0 min", "50.1%", "588/600"]);
   });
 
   it("says which thing ended the list", () => {

@@ -40,7 +40,7 @@ const setUp = (title: string): Question => ({ title, detail: "Steps, instruments
 const LAB: Question = { title: "How long do results take?", detail: "Time, waiting and how busy each instrument is, over a week.", opens: "Opens the lab", to: { kind: "lab" } };
 const BUSY: Question = { ...LAB, title: "Can my lab keep up?" };
 const NEED: Question = { title: "What lab do I need?", detail: "Labs of every size, the same week on each.", opens: "Opens a comparison", to: { kind: "compare", topic: "need" } };
-const MUCH: Question = { title: "How much can my lab do?", detail: "Your lab with fewer and more experiments a week.", opens: "Opens a comparison", to: { kind: "compare", topic: "load" } };
+const MUCH: Question = { title: "How much can my lab do?", detail: "Your lab with fewer and more experiments.", opens: "Opens a comparison", to: { kind: "compare", topic: "load" } };
 const LEVERS: Question = { title: "What raises utilization?", detail: "Change one thing at a time, or sweep a lever.", opens: "Opens a comparison", to: { kind: "compare", topic: "levers" } };
 const RULES: Question = { title: "Which scheduling rule is fastest?", detail: "Rank all 29 on your lab.", opens: "Opens the ranking", to: { kind: "rank" } };
 const FAIL: Question = { title: "What if instruments fail?", detail: "The same week with ten times the failures.", opens: "Opens a comparison", to: { kind: "compare", topic: "fail" } };

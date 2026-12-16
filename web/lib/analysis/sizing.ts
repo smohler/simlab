@@ -9,8 +9,9 @@ import type { Job } from "./protocol.js";
 
 export type Goal = "throughput" | "time_to_result";
 
-/** What is asked: labs up to `most` instruments, or the lab on hand at rising counts. */
-export type Study = { kind: "grow"; job: Job; most: number } | { kind: "load"; job: Job };
+/** What is asked: labs up to `most` instruments, the lab on hand with 1, 2, ... copies of one of
+ * its zones (`zone_step`), or the lab on hand at rising counts. */
+export type Study = { kind: "grow"; job: Job; most: number } | { kind: "zone"; job: Job; zone: string; most: number } | { kind: "load"; job: Job };
 
 export interface Figures {
   experiments: number;
@@ -39,9 +40,25 @@ export interface GrowRow {
   row: { rung: Rung; next: number[] | null; ended: Ended | null };
 }
 
+/** One instrument type and its busy share, 0-100 (`sizing::Busy`). */
+export interface Busy {
+  name: string;
+  busy_pct: number;
+}
+
+/** The lab at one count (`load::Point`): its figures, its busiest type, and the types it was short of. */
+export interface Point {
+  multiple: number;
+  figures: Figures;
+  busiest: Busy | null;
+  short: Busy[];
+}
+
+/** `window` is the engine's name for the span the arrivals were drawn over ("a week", "in 14.0
+ * days"); `timed`, how entries at a fixed minute were scaled, when the file has any. */
 export interface LoadRow {
   goal: Goal;
-  row: { point: { multiple: number; figures: Figures }; of: number };
+  row: { point: Point; of: number; window: string; timed: string | null };
 }
 
 export type StudyRow = GrowRow | LoadRow;
@@ -85,10 +102,42 @@ export function growTable(rungs: readonly Rung[], goal: Goal): StudyTable {
   };
 }
 
-/** Each count: how many a week, and their figures. */
-export function loadTable(figures: readonly Figures[], goal: Goal): StudyTable {
-  const cols = columns(goal, figures);
-  return { head: ["A week", ...cols.map(([name]) => name)], rows: figures.map((f) => [count(f.experiments), ...cols.map(([, say]) => say(f))]) };
+/** Each copy count of a zone: its copies, its figures, and the instruments the lab then holds. */
+export function zoneTable(rungs: readonly Rung[], goal: Goal): StudyTable {
+  const cols = columns(goal, rungs.map((r) => r.figures));
+  return {
+    head: ["Copies", ...cols.map(([name]) => name), "Instruments"],
+    rows: rungs.map((r) => [count(copiesOf(r)), ...cols.map(([, say]) => say(r.figures)), count(r.instruments)]),
+  };
+}
+
+/** A zone's row holds one kind, the zone, and its instruments are the copies. */
+export const copiesOf = (r: Rung): number => r.kinds[0]?.instruments ?? 0;
+
+/** "Incubator 93.1%": the type with the greatest busy share. A measure, not a verdict. */
+const busiestText = (p: Point): string => (p.busiest ? `${p.busiest.name} ${pct(p.busiest.busy_pct)}` : "");
+
+/** The types short, busiest first: all of them, or the first `most` and how many more. */
+function shortText(short: readonly Busy[], most = Infinity): string {
+  if (!short.length) return "none";
+  const names = short.slice(0, most).map((b) => b.name).join(", ");
+  return short.length > most ? `${names} +${short.length - most}` : names;
+}
+
+/** What the two type columns are, opened on click beside the charts. */
+export const TYPES_NOTE = "Busiest: the type with the greatest busy share at that count. Short of: each type all of whose instruments were occupied while a plate waited for one.";
+
+/** The window as a column's head: "A week", "In 14.0 days". */
+const windowHead = (window: string): string => (window ? `${window[0].toUpperCase()}${window.slice(1)}` : "Experiments");
+
+/** Each count: how many in `window`, their figures, the busiest type and the types short. `most`
+ * shortens the list of types short, for the figures read beside the charts. */
+export function loadTable(points: readonly Point[], goal: Goal, window: string, most = Infinity): StudyTable {
+  const cols = columns(goal, points.map((p) => p.figures));
+  return {
+    head: [windowHead(window), ...cols.map(([name]) => name), "Busiest", "Short of"],
+    rows: points.map((p) => [count(p.figures.experiments), ...cols.map(([, say]) => say(p.figures)), busiestText(p), shortText(p.short, most)]),
+  };
 }
 
 /** What a lab holds: "Incubator × 6, 51.7% busy". */
@@ -99,4 +148,10 @@ export function holds(r: Rung): string[] {
 /** Why the list ends where it does. */
 export function endedText(ended: Ended, instruments: number): string {
   return ended === "limit" ? `Ends at your limit, ${count(instruments)} instruments.` : `Ends at ${count(instruments)}: no kind was ever all busy with a plate waiting.`;
+}
+
+/** Why a zone's list ends where it does (`bycell.rs`): the limit, or nothing of it was short. */
+export function zoneEndedText(ended: Ended, r: Rung): string {
+  if (ended === "limit") return endedText(ended, r.instruments);
+  return `Ends at ${count(copiesOf(r))} copies: no kind in it was ever all busy with a plate waiting, and no experiment waited to start.`;
 }

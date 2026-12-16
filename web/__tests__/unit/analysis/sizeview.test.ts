@@ -14,7 +14,7 @@ const figures = (experiments: number): Figures => ({
   experiments, execution_efficiency: 60, utilization: 40, system_efficiency: 49, finish: 1, avg_result_time: 90, p90_result_time: 300, waiting: 10,
   deadlines: { with: 0, met: 0, missed: 0, max_lateness: 0 },
 });
-const point = (goal: Goal, multiple: number): StudyRow => ({ goal, row: { point: { multiple, figures: figures(600 * multiple) }, of: 600 } });
+const point = (goal: Goal, multiple: number): StudyRow => ({ goal, row: { point: { multiple, figures: figures(600 * multiple), busiest: null, short: [] }, of: 600, window: "a week", timed: null } });
 
 const titles = (host: HTMLElement): string[] => [...host.querySelectorAll(".size-chart-title")].map((h) => h.textContent ?? "");
 

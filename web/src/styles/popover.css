@@ -11,6 +11,11 @@
   display: inline-flex;
 }
 
+/* A trigger withheld until there is something to explain (Compare › Load's fixed-minute note). */
+.pop[hidden] {
+  display: none;
+}
+
 .pop-panel {
   position: absolute;
   top: calc(100% + 6px);
