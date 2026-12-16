@@ -46,6 +46,8 @@ export interface Lab {
   bench: Bench[];
   /** The people who load and unload attended instruments. */
   operators?: { count: number; hours?: string };
+  /** `[[zone]]`: a zone built `copies` times over, at most `batches` experiments in progress in one copy. */
+  zone?: { name: string; copies?: number; batches?: number }[];
 }
 /** An instrument's place: which bench, which slot on it. */
 export interface Ref {
@@ -86,19 +88,27 @@ export function fromGraph(graph: Graph): Lab {
   return { lab: { name: "Browser lab" }, transit: {}, bench };
 }
 
-/** Node ids are the instruments bench by bench, in order — `Graph::from_lab`'s numbering. */
+/** How many times a bench is built: its zone's `copies` (`[[zone]]`), else once (`graph/copies.rs`). */
+function copiesOf(lab: Lab, bench: Bench): number {
+  return lab.zone?.find((z) => z.name === bench.zone)?.copies ?? 1;
+}
+
+/** Node ids are the instruments bench by bench, in order, each bench once per copy of its zone —
+ * `Graph::from_lab`'s numbering. Every copy's node is the one instrument of the file. */
 export function refOf(lab: Lab, nodeId: number): Ref | null {
   let id = nodeId;
   for (let b = 0; b < lab.bench.length; b++) {
     const n = lab.bench[b].instruments.length;
-    if (id < n) return { bench: b, index: id };
-    id -= n;
+    const built = n * copiesOf(lab, lab.bench[b]);
+    if (id < built) return { bench: b, index: id % n };
+    id -= built;
   }
   return null;
 }
 
+/** The node of `ref`, on the first copy of its bench. */
 export function nodeIdOf(lab: Lab, ref: Ref): number {
-  return lab.bench.slice(0, ref.bench).reduce((s, b) => s + b.instruments.length, 0) + ref.index;
+  return lab.bench.slice(0, ref.bench).reduce((s, b) => s + b.instruments.length * copiesOf(lab, b), 0) + ref.index;
 }
 
 export function instrumentAt(lab: Lab, ref: Ref): Instrument | undefined {

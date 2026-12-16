@@ -66,6 +66,7 @@ const LAB: HelpTopic = {
         { name: "batch_wait", text: "minutes an under-full batch waits for more before it starts" },
         { name: "load, unload", text: "minutes an operator works as each run starts and ends; it waits for one" },
         { name: "zone (on a [[bench]])", text: "a pod: an experiment of that zone uses only its benches and those in no zone" },
+        { name: "[[zone]]", text: "name, copies, batches: a zone built N times; the rule keeps each experiment in one copy" },
         { name: "[operators]", text: "count = 2, hours = \"06:00-24:00\": the people who load and unload; without it, always enough" },
       ],
     },
