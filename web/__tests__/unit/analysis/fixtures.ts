@@ -23,7 +23,7 @@ export function base(patch: Partial<Base> = {}, params: Record<string, unknown> 
 
 export function summary(s: Partial<Summary> = {}): Summary {
   return {
-    total: 900, completed: 900, rerouted: 0, avg_time: 100, avg_idle_time: 10, avg_backlog_time: 0,
+    total: 900, completed: 900, rerouted: 0, avg_time: 100, avg_idle_time: 10, avg_backlog_time: 0, avg_result_time: 100,
     execution_efficiency: 70, facility_utilization: 40, system_efficiency: 52.9, total_instruments: 25, ...s,
   };
 }

@@ -62,6 +62,16 @@ fn print_metric(name: &str, v1: f64, v2: f64, unit: &str) {
         name, v1, unit, v2, unit, delta, sig);
 }
 
+/// Under a comparison on a lab with one-batch cells: what the rules can decide there.
+pub fn print_cells_note(cells: &[String]) {
+    if cells.is_empty() {
+        return;
+    }
+    println!("\nOne-batch cells ({}): one batch per copy, one instrument of each kind, so a rule picks only", cells.join(", "));
+    println!("which waiting batch enters next and which free copy it gets. Rules that only route, admitting");
+    println!("first come first served, run these cells at fcfs's times (the copy they pick may differ).");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

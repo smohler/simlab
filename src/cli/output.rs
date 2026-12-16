@@ -193,7 +193,7 @@ fn print_plant(r: &engine::Results) {
 }
 
 fn print_timing_metrics(r: &engine::Results) {
-    println!("Avg time:        {:.1} min", r.avg_time);
+    println!("Avg time:        {:.1} min to result, {:.1} from admission", r.avg_result_time, r.avg_time);
     println!("Avg idle time:   {:.1} min", r.avg_idle_time);
     println!("Avg backlog:     {:.1} min", r.avg_backlog_time);
     println!("Avg complexity:  {:.1} visits/exp", r.avg_complexity);

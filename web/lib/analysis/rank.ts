@@ -9,22 +9,29 @@ import { SCHEDULER_GROUPS, SCHEDULER_NAMES, ruleName } from "../settings/schedul
 import type { Ranking, Refusals } from "../week/ranking.js";
 import { minutes } from "../week/sentences.js";
 import { jobWith, type Base } from "./levers.js";
-import { refused, type Job, type Outcome } from "./protocol.js";
+import { refused, type Job, type Outcome, type Summary } from "./protocol.js";
 
 /** One run per rule, in registry order. */
 export function rankingJobs(b: Base): Job[] {
   return SCHEDULER_NAMES.map((rule) => jobWith(b, { scheduler_type: rule }));
 }
 
-/** Rule → average experiment time, from `rankingJobs`' outcomes. A refused run is left out
+/** Rule → average time to result (submission to finish, the gate's wait included: `avg_time`
+ * starts at admission and misses the wait for a workcell), from `rankingJobs`' outcomes. A refused run is left out
  * here and listed by `toRefusals`. */
 export function toRanking(outcomes: readonly (Outcome | undefined)[]): Ranking {
   const out: Record<string, number> = {};
   SCHEDULER_NAMES.forEach((rule, i) => {
     const o = outcomes[i];
-    if (o && !refused(o) && o.completed > 0) out[rule] = o.avg_time;
+    if (o && !refused(o) && o.completed > 0) out[rule] = o.avg_result_time;
   });
   return out;
+}
+
+/** The lab's one-batch cells, as the engine named them in the runs; empty for most labs. */
+export function toCells(outcomes: readonly (Outcome | undefined)[]): string[] {
+  const ran = outcomes.find((o): o is Summary => !!o && !refused(o));
+  return ran?.one_batch_cells ?? [];
 }
 
 /** Rule → why it is not in `toRanking`: the engine's refusal, or that it finished nothing.

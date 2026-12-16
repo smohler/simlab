@@ -29,6 +29,8 @@ export interface Summary {
   avg_time: number;
   avg_idle_time: number;
   avg_backlog_time: number;
+  /** Submission to finish, the wait for room at the gate included: what rules rank on. */
+  avg_result_time: number;
   execution_efficiency: number;
   facility_utilization: number;
   /** The geometric mean of execution efficiency and utilization: the CLI's "System eff". */
@@ -36,6 +38,8 @@ export interface Summary {
   total_instruments: number;
   /** Busy share per instrument class (`Results.class_use`); optional for older fixtures. */
   class_use?: { class: string; instruments: number; busy_pct: number }[];
+  /** The lab's one-batch cells (`Graph::one_batch_cells`); absent for most labs. */
+  one_batch_cells?: string[];
 }
 
 /** A run the engine refused: the message it gave. */
