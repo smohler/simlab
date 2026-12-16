@@ -11,7 +11,7 @@
 //
 // One batch at a time, in the order they were posted; between two runs the worker yields, so a
 // `cancel` posted meanwhile is heard before the next run starts rather than after the batch.
-import init, { lab_step, load_point, simulate, simulate_experiments, simulate_lab, summarize, wasmUrl } from "../../wasm.js";
+import init, { lab_step, load_point, simulate, simulate_experiments, simulate_lab, summarize, wasmUrl, zone_step } from "../../wasm.js";
 import type { GrowRow, LoadRow, Study, StudyRow } from "../../lib/analysis/sizing.js";
 import { clean, type Job, type Outcome, type Reply, type Request, type RunReply, type RunRequest } from "../../lib/analysis/protocol.js";
 
@@ -60,8 +60,10 @@ function* rowsOf(s: Study): Generator<StudyRow> {
     }
     return;
   }
-  for (let counts: number[] | null = []; counts; ) {
-    const r: GrowRow = ask<GrowRow>(lab_step(...week, JSON.stringify(counts), s.most));
+  // A zone's next is its copies plus one, as a list of one.
+  const step = (counts: number[]): string => (s.kind === "zone" ? zone_step(...week, s.zone, counts[0], s.most) : lab_step(...week, JSON.stringify(counts), s.most));
+  for (let counts: number[] | null = s.kind === "zone" ? [1] : []; counts; ) {
+    const r: GrowRow = ask<GrowRow>(step(counts));
     counts = r.row.next;
     yield r;
   }

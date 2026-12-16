@@ -16,6 +16,7 @@ import { mountInspector } from "./inspector.js";
 import { currentLab, edit, labDraft, onViewChange, select, selection, setLab } from "./store.js";
 import { classIcon } from "../widgets/classicon.js";
 import { button, el, textButton } from "./dom.js";
+import { zoneField, zoneRows } from "./zones.js";
 
 const classMean = (key: ClassKey): number => meanMinutes(fromDist(classDefault(key)));
 const same = (a: Ref | null, b: Ref): boolean => !!a && a.bench === b.bench && a.index === b.index;
@@ -64,7 +65,7 @@ function bench(lab: Lab, b: number, card: HTMLElement): HTMLElement {
   const head = el("div", "exact-bench-head");
   const name = nameInput(lab.bench[b].name, "Bench name", (v) => renameTo(b, v), "cell bench-cell");
   name.dataset.bench = String(b);
-  head.append(name, el("span", "muted-text", instrumentCount(lab.bench[b].instruments.length)), el("span", "fill"),
+  head.append(name, el("span", "muted-text", instrumentCount(lab.bench[b].instruments.length)), zoneField(lab, b), el("span", "fill"),
     button("Add instrument", () => edit((l) => addInstrument(l, b))));
   sec.appendChild(head);
   lab.bench[b].instruments.forEach((inst, index) => {
@@ -118,7 +119,7 @@ export function mountExact(): [HTMLElement, () => void] {
     const benches = lab ? lab.bench.map((_, b) => bench(lab, b, card)) : [el("p", "sheet-note", "Nothing has run yet.")];
     const more = el("span", "");
     more.appendChild(button("Add a bench", () => edit(addBench)));
-    table.replaceChildren(...benches, more);
+    table.replaceChildren(...(lab ? zoneRows(lab) : []), ...benches, more);
     if (card.isConnected) card.scrollIntoView({ block: "nearest" });
   };
   onViewChange(paint);

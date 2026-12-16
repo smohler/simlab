@@ -242,6 +242,10 @@ pub struct Outcome {
     /// Which entry of the experiment file it came from (`DemandEvent::entry`), if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entry: Option<usize>,
+    /// The copy of its workcell (`[[zone]] copies`) it was placed in at admission, from 1; `None`
+    /// when its zone is built once or it has none (`core/cells`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub copy: Option<u16>,
 }
 
 impl Outcome {

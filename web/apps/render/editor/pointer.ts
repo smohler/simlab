@@ -5,7 +5,7 @@
 // canvas draws in CSS pixels (`sizeCanvas` scales the context by devicePixelRatio), so
 // `offsetX/Y` are already in layout coordinates.
 import type { Layout, Pt } from "../../../lib/types.js";
-import { move, refOf } from "../../../lib/labmodel.js";
+import { benchOf, move, refOf } from "../../../lib/labmodel.js";
 import type { RenderState } from "../state.js";
 import { currentLab, edit, inspect, select } from "./store.js";
 
@@ -77,8 +77,10 @@ function release(state: RenderState): void {
   if (!ref) return;
   if (!done.moved) return inspect(ref);
   const rect = benchAt(layout, done.at);
-  // A drill-in lays out one bench, so its one rect is that bench, not bench 0 (layout.ts).
-  const bench = rect === null ? null : (layout.benchIds?.[rect] ?? rect);
+  // A drill-in lays out one bench, so its one rect is that bench, not bench 0 (layout.ts). Both
+  // count BUILT benches, each copy of a zone's once: the file's bench is the one it copies.
+  const built = rect === null ? null : (layout.benchIds?.[rect] ?? rect);
+  const bench = built === null ? null : benchOf(lab, built);
   if (bench !== null) edit((l) => move(l, ref, bench));
 }
 

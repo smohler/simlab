@@ -35,6 +35,8 @@
 @import "./work.css";
 /* After work.css: the Work sheet's experiment cards narrow its fields. */
 @import "./experiments.css";
+/* After experiments.css and labsheet.css: workcells narrow their cells, fields and steps. */
+@import "./workcells.css";
 @import "./settings.css";
 @import "./help.css";
 @import "./start.css";

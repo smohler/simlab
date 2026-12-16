@@ -196,3 +196,17 @@ fn a_load_names_its_busiest_type_and_the_types_it_was_short_of() {
     let (n, busiest, short) = read(4.0);
     assert_eq!((n, busiest, short.first().map(String::as_str)), (4, Some("Incubator".into()), Some("Incubator")));
 }
+
+/// The window every layer names: 10 080 minutes is "a week"; 20 160 is 14.0 days, not a week. The
+/// note on entries at a fixed minute counts them (A at 0 and B at 100; C is counted), and a
+/// counted week has none.
+#[test]
+fn the_window_and_the_timed_note_are_said_once_for_every_layer() {
+    let (p, two) = (params(), Parameters { sim_duration: Some(20_160.0), ..params() });
+    assert_eq!((load::window(&week(&p, None)), load::window(&week(&two, None))), ("a week".to_string(), "in 14.0 days".to_string()));
+    let timed = THREE.replace(r#""name":"B""#, r#""submit_time":100,"name":"B""#).replace(r#""name":"C""#, r#""count":3,"name":"C""#);
+    let note = load::timed_note(&week(&p, Some(&timed))).unwrap();
+    assert!(note.starts_with("2 entries at a fixed submit_time were scaled by repeating them at their own minutes"), "{note}");
+    assert_eq!(load::timed_note(&week(&p, Some(&THREE.replace("\"name\":", "\"count\":2,\"name\":")))), None);
+    assert_eq!(load::timed_note(&week(&p, None)), None);
+}

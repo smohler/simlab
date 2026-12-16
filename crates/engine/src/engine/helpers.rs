@@ -31,7 +31,7 @@ pub fn experiment_seed(seed: u64, experiment_id: usize) -> u64 {
     z ^ (z >> 31)
 }
 
-pub(super) fn build_outcome(event: &DemandEvent, arrival: f64, path: paths::ExperimentPath) -> Outcome {
+pub(super) fn build_outcome(event: &DemandEvent, arrival: f64, path: paths::ExperimentPath, copy: Option<u16>) -> Outcome {
     let finish = arrival + path.total_time;
     let backlog_time = (arrival - event.time).max(0.0);
     let priority = path.priority;
@@ -43,5 +43,6 @@ pub(super) fn build_outcome(event: &DemandEvent, arrival: f64, path: paths::Expe
         backlog_time,
         priority,
         entry: event.entry.as_ref().map(|e| e.index),
+        copy,
     }
 }

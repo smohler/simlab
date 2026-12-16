@@ -25,7 +25,7 @@ export const COMPARE_TOPICS: readonly TopicDoc[] = [
     facts: "Compare › Lab size",
     summary: "The same week on labs of every size, from one instrument of each kind up.",
     body: [
-      "The study starts from a lab with one instrument of every kind the experiments ask for, then adds one instrument at a time of the busiest kind the week was short of, until no kind is short or the limit is reached. The At most field sets that limit, in instruments (100 to start). The line under the heading says why the study ended.",
+      "The study starts from one instrument of every kind the experiments ask for, then adds one at a time of the busiest kind the week was short of, until none is short or the At most limit is reached (100 instruments to start). A lab with zones can instead grow one zone by its copies. The line under the heading says why it ended.",
       "Two curves plot the results against the number of instruments: the system curve (execution efficiency, utilization and balance) and the time to result (the average and the time within which 90% finished, on a log scale). For the lab you select on the curves, a line lists its instruments and how busy each kind was, and Use this lab makes it the current lab and opens the Lab view.",
     ],
     see: ["guide-compare-charts", "metrics"],
@@ -35,9 +35,9 @@ export const COMPARE_TOPICS: readonly TopicDoc[] = [
     title: "Load: how much can my lab do?",
     chapter: CHAPTER,
     facts: "Compare › Load",
-    summary: "Your lab with fewer and more experiments a week.",
+    summary: "Your lab with fewer and more experiments.",
     body: [
-      "The study runs your lab with the week's experiment count scaled down and up, and plots the same two curves against experiments per week, with your current load marked. Where utilization stops rising, the lab is full; where the time to result turns sharply upward, work is queueing.",
+      "The study runs your lab with the experiment counts scaled down and up (an entry at a fixed minute repeats at it), and plots the same two curves against experiments in the run's window, your load marked. Each point names its busiest type and the types it was short of.",
     ],
     see: ["guide-compare-charts", "total-experiments"],
   },

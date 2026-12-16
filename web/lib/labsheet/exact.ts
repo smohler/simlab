@@ -39,5 +39,5 @@ export function instrumentCount(n: number): string {
 /** What the table shows, minus the names: equal means the table already shows it. */
 export function tableShape(lab: Lab, selected: Ref | null, classMean: (key: ClassKey) => number): string {
   const benches = lab.bench.map((b) => b.instruments.map((i) => [className(i), i.type ?? "", timeFace(i, classMean).text]));
-  return JSON.stringify([benches, selected]);
+  return JSON.stringify([benches, selected, lab.bench.map((b) => b.zone ?? ""), lab.zone ?? []]);
 }

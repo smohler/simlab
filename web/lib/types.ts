@@ -6,6 +6,9 @@ export interface Node {
   name?: string;
   /** Its type within its class, when the lab gives it one. */
   type?: string;
+  /** How it operates (`graph::NodeOps`); only what the page reads: its bench's zone, and which
+   * copy of that zone it is on, from 1, when the zone is built more than once. */
+  ops?: { zone?: string; copy?: number };
 }
 export interface Edge {
   from: number;
@@ -17,6 +20,8 @@ export interface LabInfo {
   name?: string;
   benches: string[];
   defaulted: number[];
+  /** The `[[zone]]` tables: each zone's copies and batch limit. */
+  zones?: { name: string; copies: number; batches?: number }[];
 }
 export interface Graph {
   nodes: Node[];
@@ -69,6 +74,8 @@ export interface Outcome {
   backlog_time: number;
   /** The experiment's priority label; null when it has none (rebuild slice 3). */
   priority: number | null;
+  /** The copy of its workcell zone the engine placed it in, from 1; absent when it had none. */
+  copy?: number;
 }
 export interface Failure {
   node: number;

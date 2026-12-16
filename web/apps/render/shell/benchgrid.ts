@@ -19,6 +19,7 @@ import { nodeStates, type NodeState } from "../../../lib/benchstate.js";
 import { instrumentNames, type ClassId } from "../../../lib/labsheet/classes.js";
 import { classIdOf } from "../../../lib/icons.js";
 import { nodeIdOf } from "../../../lib/labmodel.js";
+import { cellOf, countIn, tileGroups, type TileGroup } from "../../../lib/labsheet/cells.js";
 import { facilityMode, type FacilityMode } from "../layout.js";
 import { benchName } from "../views.js";
 import type { RenderState } from "../state.js";
@@ -87,11 +88,28 @@ function tileFor(data: SimOutput, bench: number): Tile {
   return { button, name, marks, said: "" };
 }
 
+/** A bench's tile, or one copy of a workcell zone: its benches' tiles together under "cell 2 of 3". */
+function groupFor(g: TileGroup): HTMLElement {
+  if (!g.cell) return tiles[g.benches[0]].button;
+  const box = document.createElement("div");
+  box.className = "cell-copy";
+  box.setAttribute("role", "group");
+  const label = document.createElement("span");
+  label.className = "copy-label";
+  label.textContent = `${g.cell.zone} ${g.cell.copy} of ${g.cell.of}`;
+  box.setAttribute("aria-label", label.textContent);
+  const row = document.createElement("div");
+  row.className = "cell-benches";
+  row.append(...g.benches.map((b) => tiles[b].button));
+  box.append(label, row);
+  return box;
+}
+
 function build(grid: HTMLElement, data: SimOutput, count: number): void {
   graph = data.graph;
   tiles = [...Array(count).keys()].map((b) => tileFor(data, b));
   shown = [];
-  grid.replaceChildren(...tiles.map((t) => t.button));
+  grid.replaceChildren(...tileGroups(data.graph, count).map(groupFor));
   fit(grid);
 }
 
@@ -160,6 +178,23 @@ function paintChrome(state: RenderState, mode: FacilityMode | null): void {
   const hint = byId("stage-hint");
   if (hint) hint.textContent = mode === "overview" ? "Click a bench." : "Click an instrument.";
   if (mode === "bench") byId("bench-name")!.textContent = benchName(state.simData!, state.focus!);
+  paintCell(mode === "bench" ? state : null);
+}
+
+let cellSaid: [SimOutput | null, number | null] = [null, null];
+
+/** On a copy of a workcell drilled into: which copy, and how many experiments ran in it. */
+function paintCell(state: RenderState | null): void {
+  const line = byId("bench-cell");
+  const data = state?.simData ?? null;
+  const focus = state?.focus ?? null;
+  if (!line || (cellSaid[0] === data && cellSaid[1] === focus)) return;
+  cellSaid = [data, focus];
+  const cell = data && focus !== null ? cellOf(data.graph, focus) : null;
+  line.hidden = !cell;
+  if (!cell) return;
+  const n = countIn(data!.results.experiments, data!.graph, cell);
+  line.textContent = `${cell.zone} ${cell.copy} of ${cell.of} · ${n} experiment${n === 1 ? "" : "s"}`;
 }
 
 /** Each frame: show the tiles, the drill-in's back control, or neither, and repaint the marks. */

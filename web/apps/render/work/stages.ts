@@ -3,6 +3,10 @@
 // random week's are (graphs.ts).
 import { CLASS_NAME, STEP_CLASSES, addBeside, chained, platesText, readPlates, removeStep, type ListExperiment, type ListStep, type StepClass } from "../../../lib/work/explist.js";
 import { layoutDag } from "../../../lib/work/daglayout.js";
+import { minutesText, minutesTitle, readMinutes } from "../../../lib/work/stepmins.js";
+import { fromDist, meanMinutes, toDist } from "../../../lib/labtiming.js";
+import type { Timing } from "../../../lib/labmodel.js";
+import { createDistControl } from "../widgets/distcontrol.js";
 import { button, el } from "../editor/dom.js";
 import { classIcon } from "../widgets/classicon.js";
 import { drawing } from "./graphs.js";
@@ -69,6 +73,46 @@ function minutes(s: { name: string; minutes: number }, edits: Edits): HTMLElemen
   return mins;
 }
 
+/** A step's minutes: typed as a number, a range or a spread (stepmins.ts), or set to any family
+ * through the distribution control that "~" opens under it. What the field cannot read reverts. */
+function stepMinutes(s: ListStep, edits: Edits): HTMLElement {
+  const box = el("div", "exp-time");
+  const mins = el("span", "exp-mins");
+  const field = textField("", `${s.name}: minutes, a number or a range`, "cell exp-range", (v) => set(readMinutes(v) ?? s.minutes));
+  const more = el("button", "exp-dist-btn", "~");
+  more.type = "button";
+  more.setAttribute("aria-label", `${s.name}: minutes as a distribution`);
+  more.setAttribute("aria-expanded", "false");
+  const holder = el("div", "exp-dist");
+  holder.hidden = true;
+  const show = (t: Timing): void => {
+    field.value = minutesText(t);
+    field.title = minutesTitle(t);
+  };
+  const set = (t: Timing): void => {
+    show(t);
+    if (JSON.stringify(t) === JSON.stringify(s.minutes)) return;
+    s.minutes = t;
+    edits.value();
+  };
+  more.addEventListener("click", () => {
+    holder.hidden = !holder.hidden;
+    more.setAttribute("aria-expanded", String(!holder.hidden));
+    if (!holder.hidden) holder.replaceChildren(distFor(s.minutes, set));
+  });
+  show(s.minutes);
+  mins.append(field, "min", more);
+  box.append(mins, holder);
+  return box;
+}
+
+function distFor(t: Timing, set: (t: Timing) => void): HTMLElement {
+  const d = toDist(t);
+  const ctl = createDistControl(d.type, meanMinutes(t), d.params, (v) => set(fromDist(v)));
+  (ctl.el as HTMLDetailsElement).open = true;
+  return ctl.el;
+}
+
 /** A tile's name and instrument type, in fields. */
 function named(s: { name: string; type: string }, icon: SVGSVGElement, edits: Edits): [HTMLElement, HTMLElement] {
   const head = el("span", "exp-step-head");
@@ -81,7 +125,7 @@ function stepTile(e: ListExperiment, k: number, i: number, edits: Edits): HTMLEl
   const tile = el("div", "exp-step");
   const [head, instrument] = named(s, classIcon(s.cls), edits);
   if (e.stages.flat().length > 1) head.append(cross(`Remove ${s.name}`, () => edits.shape(() => removeStep(e, k, i))));
-  tile.append(head, instrument, classPick(s, edits), minutes(s, edits));
+  tile.append(head, instrument, classPick(s, edits), stepMinutes(s, edits));
   if (e.plates > 1) tile.append(platesField(e, s, edits));
   return tile;
 }

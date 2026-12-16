@@ -6,6 +6,7 @@
 // of instrument it needs within its class ("Incubator"): on a lab that gives its instruments types it runs only on one of it. It becomes an
 // experiment file (`toSubmission`), so it runs through the same engine path as one a person wrote:
 // the engine draws each copy's arrival (crates/workload/src/protocol/counts.rs).
+import type { Timing } from "../labmodel.js";
 
 /** The classes a processing step may name. */
 export const STEP_CLASSES = ["ms", "sl", "ml"] as const;
@@ -19,8 +20,8 @@ export interface ListStep {
   name: string;
   type: string;
   cls: StepClass;
-  /** 0 = the instrument's own time. */
-  minutes: number;
+  /** The file's `duration`: minutes (0 = the instrument's own time), or a distribution (stepmins.ts). */
+  minutes: Timing;
   /** The plates it takes, from 0; null = every plate. */
   plates: number[] | null;
 }
@@ -34,10 +35,12 @@ export interface ListExperiment {
   /** In order; the steps of one stage run side by side. Never empty, nor is a stage. */
   stages: ListStep[][];
   /** The measurement every experiment ends on, at a Single/Long instrument. */
-  read: Omit<ListStep, "cls" | "plates">;
+  read: { name: string; type: string; minutes: number };
+  /** The workcell zone it runs in (a lab bench's `zone`); absent: any bench. */
+  zone?: string;
 }
 
-export const step = (name: string, type: string, cls: StepClass, minutes: number, plates: number[] | null = null): ListStep => ({ name, type, cls, minutes, plates });
+export const step = (name: string, type: string, cls: StepClass, minutes: Timing, plates: number[] | null = null): ListStep => ({ name, type, cls, minutes, plates });
 const read = (): ListExperiment["read"] => ({ name: "Read", type: "Plate reader", minutes: 10 });
 
 /** Concrete starting points, in the order "Add an experiment" offers them. */
@@ -52,7 +55,7 @@ export const EXAMPLES: readonly ListExperiment[] = [
     stages: [[step("Lyse", "Liquid handler", "ms", 15)], [step("Extract", "Extraction robot", "ml", 45)], [step("Elute", "Liquid handler", "ms", 15)]] },
 ];
 
-const copyStep = (s: ListStep): ListStep => ({ ...s, plates: s.plates && [...s.plates] });
+const copyStep = (s: ListStep): ListStep => ({ ...s, minutes: structuredClone(s.minutes), plates: s.plates && [...s.plates] });
 
 export const copyOf = (e: ListExperiment): ListExperiment => ({ ...e, stages: e.stages.map((g) => g.map(copyStep)), read: { ...e.read } });
 
@@ -134,7 +137,7 @@ const named = (field: string, type: string): Record<string, string> => (type.tri
 /** The list as the file `simlab --experiments` runs. */
 export function toSubmission(list: readonly ListExperiment[]): string {
   const experiments = list.map((e) => ({
-    name: e.name, count: e.count, samples: e.plates, ...(e.dueHours > 0 ? { due_in: e.dueHours * 60 } : {}),
+    name: e.name, count: e.count, samples: e.plates, ...(e.dueHours > 0 ? { due_in: e.dueHours * 60 } : {}), ...(e.zone ? { zone: e.zone } : {}),
     steps: chained(e).map(({ step: s, samples, deps }) => ({ name: s.name, ...named("type", s.type), kind: KIND[s.cls], samples, deps, duration: s.minutes })),
     measure_min: e.read.minutes, ...named("measure_type", e.read.type),
   }));

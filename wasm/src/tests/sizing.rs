@@ -29,6 +29,53 @@ fn a_count_is_the_same_lab_with_more_to_do() {
     assert_eq!(at(0)["row"]["of"], 10);
 }
 
+/// Each count names the window its arrivals were drawn over, as the CLI does: "a week" only at
+/// 10 080 minutes. A file of entries at fixed minutes is scaled, not refused, and says how.
+#[test]
+fn a_count_names_its_window_and_how_fixed_minutes_were_scaled() {
+    let at = |params: &str, file: &str| json(&load_point(params, "", file, 7, 9))["row"].clone();
+    assert_eq!((at(PARAMS, FILE)["window"].as_str(), at(PARAMS, FILE)["timed"].is_null()), (Some("a week"), true));
+    let two = r#"{"total_experiments": 60, "fail_rate": 0.0, "sim_duration": 20160}"#;
+    assert_eq!(at(two, FILE)["window"], "in 14.0 days");
+    let timed = FILE.replace(r#""count":20,"#, r#""submit_time":30,"#);
+    let row = at(PARAMS, &timed);
+    assert_eq!(row["point"]["figures"]["experiments"], 4, "one entry at a fixed minute, four times over: {row}");
+    assert!(row["timed"].as_str().is_some_and(|t| t.starts_with("1 entry at a fixed submit_time")), "{row}");
+    assert!(row["point"]["busiest"]["name"].is_string() && row["point"]["short"].is_array(), "{row}");
+}
+
+/// A zone of the lab on hand, grown one copy at a time; only the zones its benches name are offered.
+#[test]
+fn a_zone_grows_by_its_copies() {
+    let lab = json(&crate::lab_from_toml(CELL)).to_string();
+    let cell = r#"{"samples":1,"zone":"cell","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let file = format!(r#"{{"experiments":[{cell},{cell}]}}"#);
+    let step = |copies| json(&zone_step(PARAMS, &lab, &file, 7, "cell", copies, 50));
+    let one = step(1);
+    assert_eq!((&one["row"]["rung"]["kinds"][0]["instruments"], &one["row"]["next"]), (&serde_json::json!(1), &serde_json::json!([2])), "{one}");
+    assert_eq!(step(2)["row"]["rung"]["instruments"], 7, "3 instruments a copy, twice, and the bin");
+    assert_eq!(json(&lab_zones(&lab)), serde_json::json!(["cell"]));
+    assert!(json(&zone_step(PARAMS, &lab, &file, 7, "bay", 1, 50))["error"].as_str().unwrap().contains("no zone"));
+    assert!(json(&lab_zones("not json"))["error"].is_string());
+}
+
+const CELL: &str = r#"
+[[zone]]
+name = "cell"
+batches = 1
+[[bench]]
+name = "Cell"
+zone = "cell"
+instruments = [
+  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+]
+[[bench]]
+name = "Bay"
+instruments = [{ name = "Bin", capacity = "trash" }]
+"#;
+
 #[test]
 fn a_refusal_is_a_message() {
     assert!(json(&lab_step(PARAMS, "", FILE, 7, "[]", 2))["error"].as_str().unwrap().contains("most allowed is 2"));

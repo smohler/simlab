@@ -3,7 +3,7 @@
 //! `experiments_json` mean none, as in `summarize`; a refusal is `{"error": "..."}`.
 
 use simlab::parameters::Parameters;
-use simlab::sizing::{grow, load, Goal, Week};
+use simlab::sizing::{bycell, grow, load, Goal, Week};
 use wasm_bindgen::prelude::*;
 
 use crate::lab::{error, manifest, params};
@@ -14,10 +14,14 @@ struct Row<T> {
     row: T,
 }
 
+/// A count measured, with the window its arrivals were drawn over ("a week", "in 14.0 days") and,
+/// when the file has entries at a fixed minute, how they were scaled: both as the CLI says them.
 #[derive(serde::Serialize)]
 struct LoadRow {
     point: load::Point,
     of: usize,
+    window: String,
+    timed: Option<String>,
 }
 
 /// The lab with `counts_json` of each kind (`[]`: one of each), and what follows it.
@@ -29,12 +33,25 @@ pub fn lab_step(params_json: &str, lab_json: &str, experiments_json: &str, seed:
     })
 }
 
+/// The lab on hand with `copies` of its zone `zone` (`--size-lab --kind ZONE`), and what follows it.
+#[wasm_bindgen]
+pub fn zone_step(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64, zone: &str, copies: usize, most: usize) -> String {
+    answer(params_json, lab_json, experiments_json, seed, |week| bycell::step(week, zone, copies, most))
+}
+
+/// The zones of a lab that can be grown by their copies, those its benches name, as a JSON list.
+#[wasm_bindgen]
+pub fn lab_zones(lab_json: &str) -> String {
+    manifest(lab_json).map_or_else(|why| error(&why), |lab| serde_json::json!(bycell::zones(&lab)).to_string())
+}
+
 /// The lab on hand at the `index`th count, of `of`.
 #[wasm_bindgen]
 pub fn load_point(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64, index: usize) -> String {
     answer(params_json, lab_json, experiments_json, seed, |week| {
         let multiple = load::MULTIPLES.get(index).ok_or("no such count")?;
-        Ok(LoadRow { point: load::point(week, *multiple)?, of: load::MULTIPLES.len() })
+        let point = load::point(week, *multiple)?;
+        Ok(LoadRow { point, of: load::MULTIPLES.len(), window: load::window(week), timed: load::timed_note(week) })
     })
 }
 

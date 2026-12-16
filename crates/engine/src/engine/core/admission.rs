@@ -125,10 +125,11 @@ impl<'a> Core<'a> {
         self.tracks.remove(&exp);
         self.homes.remove(&exp);
         self.gate.leave();
+        let copy = self.cells.copy_of(exp);
         self.cells.leave(exp);
         self.session.on_leave(exp, self.now);
         let event = self.event_of(exp).into_owned();
-        self.record.close(&event);
+        self.record.close(&event, copy);
     }
 
     /// A one-plate storage visit of `exp`'s plate `plate`, travelling from `from`.

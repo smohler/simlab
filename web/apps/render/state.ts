@@ -12,7 +12,7 @@ import {
 } from "./computeroute.js";
 import { showRunError, showRunLimit } from "./runstatus.js";
 import { labDraft } from "./editor/store.js";
-import type { Lab } from "../../lib/labmodel.js";
+import { builtBenches, type Lab } from "../../lib/labmodel.js";
 import { activeExperimentFile, fileScale, type ExperimentFile } from "../../lib/work/expfile.js";
 import type { Job } from "../../lib/analysis/protocol.js";
 import { runInWorker, stopRun } from "../analysis/runworker.js";
@@ -135,7 +135,7 @@ function refuse(state: RenderState, why: string): Promise<string> {
 // A declared lab's own size, for the WASM/server routing decision (`computeRoute` reads
 // `bpa_num * ipb_num`). Rust overwrites both from the lab anyway (`graph::lab::apply`).
 export function labScale(lab: Lab): { bpa_num: number; ipb_num: number } {
-  return { bpa_num: lab.bench.length, ipb_num: Math.max(...lab.bench.map((b) => b.instruments.length)) };
+  return { bpa_num: builtBenches(lab), ipb_num: Math.max(...lab.bench.map((b) => b.instruments.length)) };
 }
 
 // POST /api/simulate for heavy runs the WASM build can't do snappily — and for every
