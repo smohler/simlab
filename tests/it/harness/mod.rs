@@ -33,9 +33,18 @@ pub struct Run {
     pub rows: Vec<Row>,
 }
 
-/// Parameters for a deterministic run of `rule`: no failures, no random disposal.
+/// The default parameters staffed round the clock: what every test not about staffed hours was
+/// written against before the default became a working day (08:00 to 18:00), so it keeps meaning
+/// what it meant. A test of the hours sets them itself.
+pub fn round_the_clock() -> Parameters {
+    Parameters { open_hour: 0.0, close_hour: 24.0, ..Parameters::default() }
+}
+
+/// Parameters for a deterministic run of `rule`: no failures, no random disposal, and staffed
+/// round the clock, which every timetable worked out by hand here assumes (the default became a
+/// working day, 08:00 to 18:00; a test of staffed hours sets its own).
 pub fn params(rule: &str) -> Parameters {
-    Parameters { scheduler_type: rule.to_string(), fail_rate: 0.0, trash_probability: 0.0, ..Parameters::default() }
+    Parameters { scheduler_type: rule.to_string(), fail_rate: 0.0, trash_probability: 0.0, ..round_the_clock() }
 }
 
 /// Run `rule` on `lab` (TOML) and `experiments` (JSON) at [`SEED`].

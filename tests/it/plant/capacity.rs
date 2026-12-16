@@ -16,7 +16,7 @@ fn file(n: usize) -> String {
 /// it measured that was not, one experiment apart.
 #[test]
 fn the_search_finds_the_edge_within_a_count() {
-    let params = Parameters { fail_rate: 0.0, cyclicality: 0.0, ..Parameters::default() };
+    let params = Parameters { fail_rate: 0.0, cyclicality: 0.0, ..crate::harness::round_the_clock() };
     let (text, lab) = (file(100), lab_manifest::parse(LAB).unwrap());
     let week = Week { params: &params, experiments: Some(&text), lab: Some(&lab), seed: 1 };
     let found = capacity::search(&week, Stop::OnTime(100.0)).unwrap();
@@ -29,7 +29,7 @@ fn the_search_finds_the_edge_within_a_count() {
 /// No window stated: there is nothing to carry "within", and the search says so.
 #[test]
 fn no_window_no_search() {
-    let params = Parameters::default();
+    let params = crate::harness::round_the_clock();
     let text = file(10).replace(r#","due_in":1440"#, "").replace(r#""name":"image","#, "");
     let lab = lab_manifest::parse(LAB).unwrap();
     let week = Week { params: &params, experiments: Some(&text), lab: Some(&lab), seed: 1 };

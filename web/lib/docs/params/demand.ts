@@ -120,7 +120,7 @@ export const DEMAND_DOCS: ParamDoc[] = [
     label: "LAB HOURS",
     group: "Demand",
     fields: ["open_hour", "close_hour"],
-    default: "0 to 24 (round the clock)",
+    default: "8 to 18 (a working day)",
     range: "0 to 24",
     tip: "When instruments can be loaded. Equal hours: round the clock.",
     body:

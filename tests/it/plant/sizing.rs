@@ -20,7 +20,7 @@ fn week<'a>(params: &'a Parameters, text: &'a str, lab: &'a lab_manifest::Manife
 /// one, whose 96% is enough by the person's own share.
 #[test]
 fn one_kind_grows_until_the_stated_share_is_met() {
-    let (params, text, lab) = (Parameters { fail_rate: 0.0, ..Parameters::default() }, file(), lab_manifest::parse(LAB).unwrap());
+    let (params, text, lab) = (Parameters { fail_rate: 0.0, ..crate::harness::round_the_clock() }, file(), lab_manifest::parse(LAB).unwrap());
     let imagers = |stop: Stop| {
         let mut rows = Vec::new();
         let ended = bykind::grow(&week(&params, &text, &lab), "Imager", (20, stop), |r| rows.push((r.kinds[0].instruments, r.figures.on_time[0].pct))).unwrap();
@@ -34,7 +34,7 @@ fn one_kind_grows_until_the_stated_share_is_met() {
 /// it at the second imager. Without `--until`, it grows past them: someone always waits at 06:00.
 #[test]
 fn the_whole_lab_grows_until_on_time_and_not_past_it() {
-    let (params, text, lab) = (Parameters { fail_rate: 0.0, ..Parameters::default() }, file(), lab_manifest::parse(LAB).unwrap());
+    let (params, text, lab) = (Parameters { fail_rate: 0.0, ..crate::harness::round_the_clock() }, file(), lab_manifest::parse(LAB).unwrap());
     let mut rows = Vec::new();
     let ended = grow::grow_until(&week(&params, &text, &lab), 20, Stop::OnTime(100.0), |r| rows.push(r)).unwrap();
     assert_eq!(ended, grow::Ended::OnTime);

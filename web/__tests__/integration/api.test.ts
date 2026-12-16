@@ -15,6 +15,11 @@ import { SHAPES } from "../../lib/workflows/shapes.js";
 
 const BASE = process.env.SIMLAB_API ?? "http://localhost:3030";
 
+/** The page's defaults staffed round the clock. The load these tests measure the default lab
+ * against was set for a lab that never closes; the default hours became a working day, and how
+ * the default lab copes is a question about its capacity, not its hours. */
+const ALWAYS = { ...PAGE_DEFAULTS, open_hour: 0, close_hour: 24 };
+
 beforeAll(async () => {
   const up = await fetch(`${BASE}/health`).then((r) => r.ok, () => false);
   if (!up) throw new Error(`no server on ${BASE}: run via \`just test::web\`, which starts one`);
@@ -32,7 +37,7 @@ describe("Rocket routes", () => {
 // old defaults opened on one with 0% of its week on time (user, 2026-11-30).
 describe("the page's default lab", () => {
   const week = async (over: Record<string, unknown> = {}, seed = 42) => {
-    const params = { ...PAGE_DEFAULTS, ...over };
+    const params = { ...ALWAYS, ...over };
     const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params, seed }) });
     expect(res.status, await res.clone().text()).toBe(200);
     const r = (await res.json()).results;
@@ -67,7 +72,7 @@ describe("the page's default lab", () => {
 // A list of experiments with counts is what the Work sheet's "Experiments" posts.
 describe("experiments with counts", () => {
   const run = async (experiments: unknown, scheduler_type = "fcfs") => {
-    const body = JSON.stringify({ params: { ...PAGE_DEFAULTS, scheduler_type }, seed: 42, experiments });
+    const body = JSON.stringify({ params: { ...ALWAYS, scheduler_type }, seed: 42, experiments });
     const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
     return { ok: res.ok, text: await res.text() };
   };

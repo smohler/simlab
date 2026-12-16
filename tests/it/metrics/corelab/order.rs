@@ -16,7 +16,7 @@ use simlab::scheduler::{Fcfs, Random, Scheduler};
 fn week() -> (Graph, Parameters, Vec<simlab::demand::DemandEvent>) {
     let params = Parameters {
         bpa_num: 2, ipb_num: 6, total_experiments: 120, sim_duration: Some(1440.0), samples_min: 1, samples_max: 4,
-        steps_min: 1, steps_max: 4, storage_capacity: 2, fail_rate: 0.0, ..Parameters::default()
+        steps_min: 1, steps_max: 4, storage_capacity: 2, fail_rate: 0.0, ..crate::harness::round_the_clock()
     };
     let graph = Graph::build(&params);
     let events = generate(&params, 7);

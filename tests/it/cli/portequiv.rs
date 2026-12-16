@@ -5,6 +5,9 @@
 //! composes the two for the still-sequential walk. Every one of those steps claims to
 //! be a refactor. This is what can call the claim false.
 //!
+//! Measured round the clock, the configuration it was recorded on (`crate::harness::round_the_clock()`),
+//! since the default hours became a working day; nothing was re-recorded.
+//!
 //! Originally recorded from `f8c6a5f`, the commit before S-89 added a line of the new
 //! port, and green across all of E2 — the gate did its job. **Re-recorded once, at S-92**,
 //! which replaced `experiment_seed`'s `seed + id` with a salted hash and so moved every
@@ -205,7 +208,7 @@ type Scalars = [f64; 13];
 
 /// 900 experiments over 3 benches x 6 instruments = 18 instruments.
 fn contended() -> Parameters {
-    Parameters { bpa_num: 3, ipb_num: 6, ..Parameters::default() }
+    Parameters { bpa_num: 3, ipb_num: 6, ..crate::harness::round_the_clock() }
 }
 
 fn measure(seed: u64) -> Scalars {

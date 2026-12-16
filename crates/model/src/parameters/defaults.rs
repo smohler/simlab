@@ -18,9 +18,11 @@ pub const DEFAULT_TOTAL_EXPERIMENTS: usize = 900;
 pub const DEFAULT_CYCLICALITY: f64 = 1.0;
 /// Default peak arrival hour: 8am (matches prior burst_frequency peak).
 pub const DEFAULT_PEAK_HOUR: f64 = 8.0;
-/// Default staffed hours: round the clock.
-pub const DEFAULT_OPEN_HOUR: f64 = 0.0;
-pub const DEFAULT_CLOSE_HOUR: f64 = 24.0;
+/// Default staffed hours: a working day, 08:00 to 18:00. Most labs load instruments only while
+/// someone is there, and a week run round the clock forecasts more than they get; a lab that runs
+/// unattended says so (`open_hour = close_hour`, or 0 and 24).
+pub const DEFAULT_OPEN_HOUR: f64 = 8.0;
+pub const DEFAULT_CLOSE_HOUR: f64 = 18.0;
 pub const DEFAULT_SAMPLES: usize = 1;
 pub const DEFAULT_STEPS: usize = 1;
 pub const DEFAULT_SAMPLES_MIN: usize = 1;

@@ -15,8 +15,10 @@ fn run_on(p: &Parameters) -> Results {
 }
 
 /// `n` experiments on a `b`x`i` facility at the default workload ranges.
+/// Staffed round the clock: these measure waiting against provisioning, not against closing time
+/// (the default hours are a working day).
 fn facility(b: usize, i: usize, n: usize) -> Parameters {
-    Parameters { samples: 1, steps: 1, bpa_num: b, ipb_num: i, total_experiments: n, trash_probability: 0.0, ..Default::default() }
+    Parameters { samples: 1, steps: 1, bpa_num: b, ipb_num: i, total_experiments: n, trash_probability: 0.0, open_hour: 0.0, close_hour: 24.0, ..Default::default() }
 }
 
 #[test]

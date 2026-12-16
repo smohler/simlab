@@ -53,7 +53,7 @@ pub fn chain(submit: f64, steps: &[(&str, f64)], max_wait: Option<f64>) -> serde
 
 /// The facility, its parameters (no failures) and the week a lab and an experiments file declare.
 pub fn scenario(lab: &str, experiments: Vec<serde_json::Value>) -> (Graph, Parameters, Vec<DemandEvent>) {
-    let mut p = Parameters { fail_rate: 0.0, trash_probability: 0.0, ..Parameters::default() };
+    let mut p = Parameters { fail_rate: 0.0, trash_probability: 0.0, ..crate::harness::round_the_clock() };
     let manifest = lab_manifest::parse(lab).unwrap_or_else(|e| panic!("lab: {e}"));
     let text = serde_json::json!({ "experiments": experiments }).to_string();
     let (graph, events) = simlab::protocol::scenario(&mut p, &text, Some(&manifest), 42).unwrap_or_else(|e| panic!("scenario: {e}"));

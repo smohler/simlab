@@ -78,6 +78,9 @@ fn at(rate: f64, seed: u64) -> (Parameters, Vec<DemandEvent>) {
         samples_max: 3,
         steps_min: 3,
         steps_max: 3,
+        // Round the clock: the two transports are compared, not the staffed hours.
+        open_hour: 0.0,
+        close_hour: 24.0,
         ..Default::default()
     };
     let mut events = demand::generate(&params, seed);
