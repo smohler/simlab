@@ -126,6 +126,20 @@ fn a_plain_table_gives_the_timetable_of_no_table() {
     assert_eq!(rows("[[zone]]\nname = \"cell\"\ncopies = 1"), none);
 }
 
+/// The outcome records the copy each experiment was placed in, the one every visit of it was in
+/// (`copy_of` reads it off the instruments' names): 1, 2, 1, 2 as above. A plate of no zone has none.
+#[test]
+fn each_outcome_records_the_copy_it_ran_in() {
+    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let file = together(4).replace("]}]}]}", &format!("]}}]}},{free}]}}"));
+    let r = run("fcfs", &lab("[[zone]]\nname = \"cell\"\ncopies = 2"), &file);
+    let recorded = |e: usize| r.results.experiments.iter().find(|o| o.path.experiment_id == e).unwrap().copy;
+    for e in 0..4 {
+        assert_eq!(recorded(e).map(|k| char::from_digit(k.into(), 10).unwrap()), Some(copy_of(&r, e)), "experiment {e}");
+    }
+    assert_eq!(recorded(4), None);
+}
+
 /// The copy is the RULE's routing decision, on the queues as they stand. Plate 0 (handler 100
 /// min) ties to copy 1 at 0; plate 1 (handler 5) goes to copy 2 (copy 1's hotel is busy); plate 1
 /// leaves copy 2 at 3 + 5 + 30 + 1 = 39. Plate 2 arrives at 50: copy 1's handler is busy until

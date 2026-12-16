@@ -120,12 +120,13 @@ impl Record {
         }
     }
 
-    /// `exp` finished: its path, timed from its admission, becomes an outcome.
-    pub fn close(&mut self, event: &DemandEvent) {
+    /// `exp` finished: its path, timed from its admission, becomes an outcome, with the copy it
+    /// was placed in.
+    pub fn close(&mut self, event: &DemandEvent, copy: Option<u16>) {
         let book = self.books.remove(&event.experiment_id).expect("an experiment closed that was never opened");
         let failures = (book.failures, book.rerouted);
         let path = ExperimentPath::assemble(event.experiment_id, event.priority, book.shape, book.dots, failures, book.admitted);
-        self.done.push(build_outcome(event, book.admitted, path));
+        self.done.push(build_outcome(event, book.admitted, path, copy));
     }
 
     /// The finished experiments, in finish order.
