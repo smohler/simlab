@@ -51,10 +51,12 @@ impl Next {
     /// The least finish of step `next` over the instruments of its class, if it follows `c`.
     fn next_finish(&self, ctx: &RouteCtx, c: &Candidate, next: usize) -> f64 {
         let (graph, plan): (&Graph, &Plan) = (ctx.lab.graph, &ctx.exp.plan);
-        let hours = &ctx.lab.layout.hours;
+        // The experiment is under way by its next step, which starts in that instrument's hours for
+        // it: none on one that keeps the lab's (the automation runs on), else its own (`NodeOps`).
+        let lab_hours = ctx.lab.layout.hours;
         let wanted = plan.steps[next].instrument_type.as_deref();
         ctx.lab.layout.class(plan.steps[next].class).iter().filter(|&&n| graph.nodes[n].serves(wanted)).map(|&n| {
-            let server = &ctx.lab.servers.list[n];
+            let (server, hours) = (&ctx.lab.servers.list[n], graph.nodes[n].ops.start_hours(lab_hours, true));
             let free = if n == c.node { c.finish_est } else { hours.next_open(ctx.now + server.residual(ctx.now)) + server.pending_minutes() };
             let arrive = c.finish_est + ctx.lab.layout.transit(c.node, n);
             hours.next_open(arrive.max(free)) + plan.minutes_on(next, n, graph, &self.params)

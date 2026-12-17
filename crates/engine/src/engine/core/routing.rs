@@ -20,7 +20,7 @@
 //! Return are never routed (`Visit::pinned`): they happen at the plate's own storage node and
 //! wait out a repair in its queue.
 
-use super::entry::{EntryId, Job, NodeId, Visit};
+use super::entry::{EntryId, ExpId, Job, NodeId, Visit};
 use super::events::Kind;
 use super::state::Core;
 use super::views::LabState;
@@ -41,7 +41,7 @@ impl Core<'_> {
         from.sort_unstable();
         from.dedup();
         let leg = |n: NodeId| from.iter().map(|&o| self.layout.transit(o, n)).fold(0.0, f64::max);
-        let cands = self.candidates(&nodes, leg, |n| self.minutes_for(job, n));
+        let cands = self.candidates(job.exp, &nodes, leg, |n| self.minutes_for(job, n));
         self.ask(job, origins[0], &cands)
     }
 
@@ -57,10 +57,11 @@ impl Core<'_> {
         node
     }
 
-    /// `nodes` as candidates, reached after `leg(node)` and taking `minutes(node)` there.
-    pub(super) fn candidates(&self, nodes: &[NodeId], leg: impl Fn(NodeId) -> f64, minutes: impl Fn(NodeId) -> f64) -> Vec<Candidate> {
+    /// `nodes` as candidates for a step of `exp`, reached after `leg(node)` and taking `minutes(node)`
+    /// there, starting in the hours it may start in there (`start_hours`).
+    pub(super) fn candidates(&self, exp: ExpId, nodes: &[NodeId], leg: impl Fn(NodeId) -> f64, minutes: impl Fn(NodeId) -> f64) -> Vec<Candidate> {
         let at = |n: NodeId| (n, self.graph.nodes[n].bench);
-        nodes.iter().map(|&n| self.servers.list[n].candidate(at(n), leg(n), minutes(n), self.now).within(&self.hours_of(n), self.now)).collect()
+        nodes.iter().map(|&n| self.servers.list[n].candidate(at(n), leg(n), minutes(n), self.now).within(&self.start_hours(n, exp), self.now)).collect()
     }
 
     /// May `node` serve `job`: its class, and its type if the step names one (`Node::serves`).

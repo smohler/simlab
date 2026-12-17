@@ -82,6 +82,9 @@ pub(super) struct Core<'a> {
     pub service: Map<Ticket, (NodeId, f64)>,
     /// The experiment each instrument served last.
     pub incumbent: Vec<Option<ExpId>>,
+    /// When each experiment's first visit started: one under way runs on after hours on the
+    /// lab's automation, where a new one waits for people (`ops/hours.rs`).
+    pub begun: Map<ExpId, f64>,
     /// Arrivals not yet applied.
     pub to_arrive: usize,
     /// When each released time-sensitive step (`max_wait`) became ready, by (experiment, step).
@@ -127,7 +130,7 @@ impl<'a> Core<'a> {
             gate: Gate::default(), slots: slots(graph, storage, params.storage_capacity), tracks: Map::default(),
             homes: Map::default(), parked: Map::default(), record: Record::default(), ids: EntryIds::default(),
             session: rule.session(&init), rng: sched_rng(setup.seed), fail_rngs: Map::default(), devices, clock,
-            now: 0.0, service: Map::default(), incumbent: vec![None; graph.nodes.len()], to_arrive: setup.events.len(), layout,
+            now: 0.0, service: Map::default(), incumbent: vec![None; graph.nodes.len()], begun: Map::default(), to_arrive: setup.events.len(), layout,
             released: Map::default(), late: TimeSensitive::default(), abandoned: 0, since: Since::default(), armed: f64::NEG_INFINITY, opening: vec![f64::NEG_INFINITY; graph.nodes.len()],
             windows: Default::default(), breakdowns: Default::default(), preparations: Default::default(),
             shift: super::ops::operators::Shift::of(graph.lab.as_ref().and_then(|l| l.operators)),
