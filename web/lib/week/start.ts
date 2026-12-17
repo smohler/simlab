@@ -1,6 +1,6 @@
 // The Start view, as data: what the lab runs and which one, the work shown back, whether there is a
-// lab, the answer and what to ask of it next (where each goes), and the small
-// drawing of the lab on screen in its "Your lab" card. DOM-free so the copy and the
+// lab, which answer (what to ask of an answer next is the answer's own: apps/render/shell/startplan.ts
+// and startanswer.ts), and the small drawing of the lab on screen in its "Your lab" card. DOM-free so the copy and the
 // drawing's shape are testable; apps/render/shell/start.ts builds them.
 import { classKey, type Lab } from "../labmodel.js";
 import { CLASS_ROWS, exampleName, type ClassId } from "../labsheet/classes.js";
@@ -8,21 +8,6 @@ import type { Choice } from "../workflows/choice.js";
 import type { ListExperiment } from "../work/explist.js";
 import { LABS, ONE } from "../workflows/index.js";
 import { SHAPES } from "../workflows/shapes.js";
-
-/** Where a follow-up opens: the Lab view, a Compare topic, or a comparison shown on the answer itself. */
-export type Destination =
-  | { kind: "lab" }
-  | { kind: "compare"; topic: "need" | "load" | "levers" | "arr" | "fail" }
-  | { kind: "whatif"; topic: "fail" };
-
-export interface Question {
-  title: string;
-  /** What answering it involves, said in the tip under the row. */
-  detail: string;
-  /** Where it goes, said after the detail ("Opens a comparison"). */
-  opens: string;
-  to: Destination;
-}
 
 /** What the lab runs: the first click. It asks which one (`ask`, then a choice that sets the week
  * up), then shows the work back. */
@@ -34,24 +19,11 @@ export interface Branch {
   choices: readonly Choice[];
 }
 
-/** The same failure comparison, shown on the answer beside the week as it is. */
-const FAIL_HERE: Question = { title: "What if instruments fail?", detail: "The same week with ten times the failures, beside it as it is.", opens: "Shows it here", to: { kind: "whatif", topic: "fail" } };
-const WATCH: Question = { title: "Watch the week", detail: "The lab playing the week, instrument by instrument.", opens: "Opens the lab", to: { kind: "lab" } };
-const NEED: Question = { title: "What lab do I need?", detail: "Labs of every size, the same week on each.", opens: "Opens a comparison", to: { kind: "compare", topic: "need" } };
-const MUCH: Question = { title: "How much can my lab do?", detail: "Your lab with fewer and more experiments.", opens: "Opens a comparison", to: { kind: "compare", topic: "load" } };
-const LEVERS: Question = { title: "What raises utilization?", detail: "Change one thing at a time, or sweep a lever.", opens: "Opens a comparison", to: { kind: "compare", topic: "levers" } };
-const FAIL: Question = { title: "What if instruments fail?", detail: "The same week with ten times the failures.", opens: "Opens a comparison", to: { kind: "compare", topic: "fail" } };
-
 export const BRANCHES: readonly Branch[] = [
   { id: "one", title: "One experiment, many times", detail: "The same steps, hundreds of times a week.", ask: "Which experiment?", choices: ONE },
   { id: "few", title: "A few different experiments", detail: "Each with its own steps and its own count.", ask: "What kind of lab?", choices: LABS },
   { id: "many", title: "Something different every time", detail: "Drawn at random from the ranges you give.", ask: "What shape is the work?", choices: SHAPES },
 ];
-
-/** The tip under a question's row: what it involves, then where it goes. */
-export function tipText(q: Question): string {
-  return `${q.detail} ${q.opens}.`;
-}
 
 /** Where the Start list stands: nothing chosen yet, a branch, a branch and its choice; whether
  * the work it set up has been checked ("Close enough"); whether there is a lab, and whether it
@@ -68,8 +40,11 @@ export interface At {
 
 export const TOP: At = { branch: null, choice: null };
 
-/** A row's click: move the list on (setting the week up first, for a choice), or open a question. */
-export type Act = { to: At; sets?: Choice } | { go: Destination };
+/** A row's click: move the list on, setting the week up first for a choice. */
+export interface Act {
+  to: At;
+  sets?: Choice;
+}
 
 export interface Row {
   title: string;
@@ -93,16 +68,10 @@ export interface Level {
   view: "rows" | "work" | "lab" | "plan" | "have";
 }
 
-/** What to ask next of an answer: where each is answered, said in the person's words. */
-const FOLLOW: Record<string, string> = { load: "What if the work grows?", fail: "What if instruments fail?" };
-function follows(id: string, qs: readonly Question[]): Row[] {
-  return qs.map((q, i) => ({ title: q.to.kind !== "lab" ? (FOLLOW[q.to.topic] ?? q.title) : q.title, tip: tipText(q), id: `${id}-${i}`, act: { go: q.to } }));
-}
-
 /** Planning a lab measures the labs of every size; having one, it is shown to be checked. */
 function labRows(at: At): Row[] {
   return [
-    { title: "Not yet, I'm planning one", tip: NEED.detail, id: "plan", act: { to: { ...at, planning: true } } },
+    { title: "Not yet, I'm planning one", tip: "Labs of every size, the same week on each.", id: "plan", act: { to: { ...at, planning: true } } },
     { title: "Yes", tip: "Your lab, to check its instruments and benches.", id: "have", act: { to: { ...at, have: true } } },
   ];
 }
@@ -114,10 +83,10 @@ export function levelAt(at: At): Level {
   const crumb = `← ${c.title}`, here = { branch: b, choice: c };
   // Whatever the choice set up, a list or a shape, is shown back; then the lab; then the answer.
   if (!at.checked) return { heading: b.id === "one" ? "Is this your experiment?" : "Is this your work?", crumb, up: { branch: b, choice: null }, view: "work", rows: [] };
-  if (at.planning) return { heading: "What lab does this work need?", crumb, up: { ...here, checked: true }, view: "plan", rows: follows("plan", [MUCH, FAIL]) };
+  if (at.planning) return { heading: "What lab does this work need?", crumb, up: { ...here, checked: true }, view: "plan", rows: [] };
   if (!at.have) return { heading: "Do you have a lab yet?", crumb, up: here, view: "rows", rows: labRows(at) };
   if (!at.labChecked) return { heading: "Is this your lab?", crumb, up: { ...here, checked: true }, view: "lab", rows: [] };
-  return { heading: "Your lab, this week", crumb, up: { ...here, checked: true, have: true }, view: "have", rows: follows("have", [FAIL_HERE, LEVERS, WATCH]) };
+  return { heading: "Your lab, this week", crumb, up: { ...here, checked: true, have: true }, view: "have", rows: [] };
 }
 
 export interface KeyRow {

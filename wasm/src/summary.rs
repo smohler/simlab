@@ -34,6 +34,12 @@ struct Summary {
     system_efficiency: f64,
     total_instruments: usize,
     class_use: Vec<engine::ClassUse>,
+    /// Busy share per instrument type, on a lab that types its instruments (`Results.type_use`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    type_use: Vec<engine::TypeUse>,
+    /// Each finished experiment's minutes from submission to result, as the Start view's answer
+    /// draws their spread: a few thousand numbers, not the run's megabytes of visits.
+    result_times: Vec<f64>,
     /// The lab's one-batch cells (`Graph::one_batch_cells`): where a rule decides only the next
     /// batch and its copy. Empty for most labs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -55,6 +61,8 @@ impl From<(&graph::Graph, &engine::Results)> for Summary {
             system_efficiency: r.system_efficiency,
             total_instruments: r.total_instruments,
             class_use: r.class_use.clone(),
+            type_use: r.type_use.clone(),
+            result_times: r.experiments.iter().filter(|e| e.finish.is_finite() && e.finish >= e.requested).map(|e| e.finish - e.requested).collect(),
             one_batch_cells: g.one_batch_cells(),
         }
     }

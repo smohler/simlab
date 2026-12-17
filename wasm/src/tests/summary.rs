@@ -56,6 +56,22 @@ fn a_declared_lab_summary_is_the_full_runs_figures() {
     assert_eq!(summary["total_instruments"], 4);
 }
 
+/// The Start view's answer draws each finished experiment's time to result and each type's busy
+/// share from a summary: the run's own, carried across without the run's visits.
+#[test]
+fn a_summary_carries_each_experiments_time_to_result_and_each_types_busy_share() {
+    let typed = LAB.replace(r#""name": "Handler","#, r#""name": "Handler", "type": "Liquid handler","#);
+    let full = json(&simulate_lab(PARAMS, &typed, 3));
+    let summary = json(&summarize(PARAMS, &typed, "", 3));
+    let times: Vec<f64> = full["results"]["experiments"].as_array().unwrap().iter()
+        .filter(|e| e["finish"].as_f64().is_some_and(|f| f >= e["requested"].as_f64().unwrap()))
+        .map(|e| e["finish"].as_f64().unwrap() - e["requested"].as_f64().unwrap()).collect();
+    assert!(!times.is_empty());
+    assert_eq!(summary["result_times"], serde_json::json!(times));
+    assert_eq!(summary["type_use"], full["results"]["type_use"], "{summary}");
+    assert!(summary["type_use"].as_array().unwrap().iter().any(|u| u["type"] == "Liquid handler"));
+}
+
 /// What `Parameters::validate` refuses (here: one slot per bench for every type the ratios ask).
 #[test]
 fn an_impossible_layout_is_an_error_not_a_panic() {

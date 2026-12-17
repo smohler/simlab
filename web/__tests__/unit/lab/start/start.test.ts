@@ -1,7 +1,7 @@
 // Moved from __tests__/unit/lab/ into lab/start/ when that folder passed 16 files; behaviour-preserving.
 import { describe, it, expect } from "vitest";
 import type { Instrument, Lab } from "../../../../lib/labmodel.js";
-import { BRANCHES, labSketch, levelAt, moreText, tipText, TOP, type At } from "../../../../lib/week/start.js";
+import { BRANCHES, labSketch, levelAt, moreText, TOP, type At } from "../../../../lib/week/start.js";
 
 const ss: Instrument = { name: "Hotel", capacity: "single", duration: "short" };
 const sl: Instrument = { name: "Reader", capacity: "single", duration: "long" };
@@ -54,20 +54,14 @@ describe("the Start view's questions", () => {
         // Then whether there is a lab: planning one opens the labs of every size; having one, it is checked.
         const lab = levelAt({ ...chose.to, checked: true });
         expect([lab.heading, lab.view, lab.rows.map((r) => r.title)], c.id).toEqual(["Do you have a lab yet?", "rows", ["Not yet, I'm planning one", "Yes"]]);
-        // Planning: the labs of every size measured in place, then what to ask of them next.
+        // Planning: the labs of every size measured in place; what to ask of them is the answer's own.
         const plan = levelAt((lab.rows[0].act as { to: At }).to);
-        expect([plan.heading, plan.view, plan.up], c.id).toEqual(["What lab does this work need?", "plan", { ...chose.to, checked: true }]);
-        expect(plan.rows.map((r) => [r.title, r.act]), c.id).toEqual([["What if the work grows?", { go: { kind: "compare", topic: "load" } }], ["What if instruments fail?", { go: { kind: "compare", topic: "fail" } }]]);
+        expect([plan.heading, plan.view, plan.up, plan.rows], c.id).toEqual(["What lab does this work need?", "plan", { ...chose.to, checked: true }, []]);
         const yours = levelAt((lab.rows[1].act as { to: At }).to);
         expect([yours.heading, yours.view], c.id).toEqual(["Is this your lab?", "lab"]);
-        // Having one: the week on it, answered, with what to ask next; no menu of questions.
+        // Having one: the week on it, answered; what to ask next is the answer's own, no menu of questions.
         const asked = levelAt({ ...chose.to, checked: true, have: true, labChecked: true });
-        expect([asked.heading, asked.crumb, asked.view], c.id).toEqual(["Your lab, this week", `← ${c.title}`, "have"]);
-        expect(asked.rows.map((r) => [r.title, r.act]), c.id).toEqual([
-          ["What if instruments fail?", { go: { kind: "whatif", topic: "fail" } }],
-          ["What raises utilization?", { go: { kind: "compare", topic: "levers" } }],
-          ["Watch the week", { go: { kind: "lab" } }],
-        ]);
+        expect([asked.heading, asked.crumb, asked.view, asked.rows], c.id).toEqual(["Your lab, this week", `← ${c.title}`, "have", []]);
         // Back from the answer steps back through each: the lab, the question, the work, the choices, the top.
         const backs = [yours.heading, lab.heading, check.heading, b.ask, top.heading];
         const seen: string[] = [];
@@ -75,11 +69,6 @@ describe("the Start view's questions", () => {
         expect(seen, c.id).toEqual(backs);
       }
     }
-  });
-
-  it("writes a follow-up's tip as what it shows, then where it goes", () => {
-    const have = levelAt({ branch: BRANCHES[0], choice: BRANCHES[0].choices[0], checked: true, have: true, labChecked: true });
-    expect(have.rows[1].tip).toBe("Change one thing at a time, or sweep a lever. Opens a comparison.");
   });
 });
 
