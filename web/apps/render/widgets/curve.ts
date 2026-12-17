@@ -18,6 +18,9 @@ export interface CurveSpec {
   now: Series;
   /** A what-if's curve, dashed. */
   then?: Series | null;
+  /** A part of `now` drawn under it, named at its end: what of the figure nothing on the x lowers. */
+  floor?: Series | null;
+  floorName?: string;
   /** Index into `now`; null when none is picked (nor can be). */
   picked?: number | null;
   /** Names drawn over these points of `now`. */
@@ -91,6 +94,17 @@ function names(svg: SVGSVGElement, f: Frame, s: CurveSpec): void {
   }
 }
 
+/** The floor's line, and its name as a key in the plot's top right corner, which a falling curve
+ * leaves empty: a swatch of the line, then the name. */
+function floor(svg: SVGSVGElement, f: Frame, s: Series, name = ""): void {
+  svg.append(svgEl("polyline", { points: path(f, s) }, "answer-floor"));
+  if (!name) return;
+  const [x, y] = [f.w - PAD.right, PAD.top];
+  const said = text({ x, y: y + 4, "text-anchor": "end" }, name, "answer-name");
+  const width = name.length * 6.5;
+  svg.append(svgEl("line", { x1: x - width - 30, y1: y, x2: x - width - 8, y2: y }, "answer-floor"), said);
+}
+
 /** Left and right pick the point before and after, as a slider does. */
 function keys(svg: SVGSVGElement, s: CurveSpec): void {
   if (!s.pick || !s.now.xs.length) return;
@@ -109,6 +123,7 @@ export function curveChart(s: CurveSpec): SVGSVGElement {
   const svg = svgEl("svg", { viewBox: `0 0 ${f.w} ${f.h}`, "aria-label": s.label }, "answer-curve");
   if (!s.pick) svg.setAttribute("role", "img");
   axes(svg, f, s);
+  if (s.floor?.xs.length) floor(svg, f, s.floor, s.floorName);
   if (s.then?.xs.length) svg.append(svgEl("polyline", { points: path(f, s.then) }, "answer-then"));
   svg.append(svgEl("polyline", { points: path(f, s.now) }, "answer-line"));
   points(svg, f, s);

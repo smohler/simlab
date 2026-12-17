@@ -61,7 +61,7 @@ function* rowsOf(s: Study): Generator<StudyRow> {
     return;
   }
   // A zone's next is its copies plus one, as a list of one.
-  const step = (counts: number[]): string => (s.kind === "zone" ? zone_step(...week, s.zone, counts[0], s.most) : lab_step(...week, JSON.stringify(counts), s.most));
+  const step = (counts: number[]): string => (s.kind === "zone" ? zone_step(...week, s.zone, counts[0], s.most) : lab_step(...week, JSON.stringify(counts), s.most, s.until ?? ""));
   for (let counts: number[] | null = s.kind === "zone" ? [1] : []; counts; ) {
     const r: GrowRow = ask<GrowRow>(step(counts));
     counts = r.row.next;

@@ -73,13 +73,16 @@ export function busiest(r: { type_use?: readonly Use[]; class_use?: readonly Use
 /** "1.4 h", "35 min". */
 export const minutesText = (m: number): string => (m >= 90 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
 
+/** Why the list of labs ends where it does, said on its last. */
+const ENDS: Record<Ended, string> = { nothing_short: "short of nothing", limit: "your limit", on_time: "every due time met" };
+
 /** Each lab's own word on the curve of labs: the first is one of each, the picked one says what it
- * added to the one before, and the last why the list ends there. */
+ * added to the one before, and the last why the list ends there, which says more when it is both. */
 export function rungMarks(rungs: readonly Rung[], picked: number | null, ended: Ended | null): Map<number, string> {
   const marks = new Map<number, string>();
   if (!rungs.length) return marks;
-  if (ended) marks.set(rungs.length - 1, ended === "nothing_short" ? "short of nothing" : "your limit");
   if (picked !== null && picked > 0) marks.set(picked, `+ ${addedAt(rungs, picked).toLowerCase()}`);
+  if (ended) marks.set(rungs.length - 1, ENDS[ended]);
   marks.set(0, "1 of each");
   return marks;
 }
@@ -111,3 +114,11 @@ export const pointAt = (points: readonly Point[], multiple: number): Point | und
 
 /** Minutes as hours on a curve's axis. */
 export const hours = (m: number): number => m / 60;
+
+/** Whether an experiment file states a due time for any entry (`due_in` or `deadline`): then a lab
+ * can be grown until it meets them. Generated work states none. */
+export function statesDue(experiments: string | null): boolean {
+  if (!experiments) return false;
+  const all: { due_in?: number; deadline?: number }[] = JSON.parse(experiments).experiments ?? [];
+  return all.some((e) => (e.due_in ?? 0) > 0 || e.deadline !== undefined);
+}

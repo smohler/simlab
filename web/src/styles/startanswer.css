@@ -161,3 +161,10 @@
   display: none;
 }
 
+
+/* The part of the curve's figure that nothing on its x lowers (a lab's waiting for people). */
+.answer-floor {
+  fill: none;
+  stroke: var(--color-subtle);
+  stroke-width: 1.5;
+}
