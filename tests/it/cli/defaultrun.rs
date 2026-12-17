@@ -299,12 +299,12 @@ const LARGE_S42: Scalars = Scalars {
 // the merge into `it`: seed 42 plus the large facility pin two code paths, and
 // `cli::portequiv` pins a contended third.
 fn large() -> Parameters {
-    Parameters { bpa_num: 12, ipb_num: 18, ..Parameters::default() }
+    Parameters { bpa_num: 12, ipb_num: 18, ..crate::harness::round_the_clock() }
 }
 
 #[test]
 fn the_default_run_is_unchanged() {
-    expect("default.s42", &measure(&Parameters::default(), 42), &DEFAULT_S42);
+    expect("default.s42", &measure(&crate::harness::round_the_clock(), 42), &DEFAULT_S42);
 }
 
 #[test]

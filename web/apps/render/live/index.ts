@@ -145,7 +145,7 @@ function provisional(graph: Graph): SimOutput {
   return {
     graph,
     results: {
-      total: 0, completed: 0, rerouted: 0, avg_time: 0, sim_span: 0,
+      total: 0, completed: 0, rerouted: 0, avg_time: 0, sim_span: 0, avg_idle_time: NaN, avg_backlog_time: NaN,
       execution_efficiency: NaN, facility_utilization: NaN, avg_complexity: NaN,
       experiments: [], failures: [], timeline: [],
     },

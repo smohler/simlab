@@ -64,7 +64,7 @@ fn a_held_step_follows_at_night_and_an_untimed_one_waits() {
 /// A generated week with contention and failures.
 fn week() -> Week {
     let params = Parameters {
-        bpa_num: 2, ipb_num: 6, total_experiments: 60, samples_min: 1, samples_max: 3, steps_min: 1, steps_max: 3, fail_rate: 0.05, ..Parameters::default()
+        bpa_num: 2, ipb_num: 6, total_experiments: 60, samples_min: 1, samples_max: 3, steps_min: 1, steps_max: 3, fail_rate: 0.05, ..crate::harness::round_the_clock()
     };
     let graph = Graph::build(&params);
     let events = generate(&params, 7);

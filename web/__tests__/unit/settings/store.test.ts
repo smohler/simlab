@@ -116,7 +116,8 @@ describe("what leaves the page", () => {
 describe("the spec column's one-liners", () => {
   // One tight line each (user, 2026-11-29: "keep that mindset on what is statically displayed").
   it("describes the random layout, the work and the failures in a line each", () => {
-    expect(labSummary(null).text).toBe("5 benches of 7 · mixed");
+    // Staffed 08:00 to 18:00 by default, so the line says so.
+    expect(labSummary(null).text).toBe("5 benches of 7 · mixed · 8–18");
     expect(workSummary().text).toBe("800 a week · 1–2 plates · 2–3 steps");
     expect(failureSentence()).toBe("2% fail, down an hour");
   });
@@ -130,11 +131,11 @@ describe("the spec column's one-liners", () => {
 
   it("follows the store", () => {
     setValues({ dist_balance: 1, samples_min: 1, samples_max: 1, steps_min: 3, steps_max: 3, sim_duration: 4320, fail_rate: 0.005, downtime: 120 });
-    expect(labSummary(null).text).toBe("5 benches of 7 · specialized");
+    expect(labSummary(null).text).toBe("5 benches of 7 · specialized · 8–18");
     expect(workSummary().text).toBe("800 over 3 days · 1 plate · 3 steps");
     expect(failureSentence()).toBe("0.5% fail, down 2 hours");
     setValues({ dist_balance: 0.5, fail_rate: 0 });
-    expect(labSummary(null).text).toBe("5 benches of 7 · partly specialized");
+    expect(labSummary(null).text).toBe("5 benches of 7 · partly specialized · 8–18");
     expect(failureSentence()).toBe("No failures");
   });
 
@@ -152,17 +153,17 @@ describe("the spec column's one-liners", () => {
 
   it("describes a declared lab by its own count", () => {
     const s = labSummary({ name: "Small Screening Lab", benches: 3, instruments: 13 });
-    expect(s).toEqual({ title: "Small Screening Lab", mode: "Exact", text: "3 benches, 13 named instruments" });
+    expect(s).toEqual({ title: "Small Screening Lab", mode: "Exact", text: "3 benches, 13 named instruments · 8–18" });
   });
 
   it("names a declared lab's few benches, as the prototype's card does", () => {
     const lab = { name: "Small Screening Lab", benches: 3, instruments: 13 };
     expect(labSummary({ ...lab, benchNames: ["Prep", "Incubation", "Readout"] }).text).toBe(
-      "3 benches, 13 named instruments: Prep, Incubation and Readout",
+      "3 benches, 13 named instruments: Prep, Incubation and Readout · 8–18",
     );
-    expect(labSummary({ ...lab, benchNames: ["Bench 1", "Bench 2", "Bench 3"] }).text).toBe("3 benches, 13 named instruments");
+    expect(labSummary({ ...lab, benchNames: ["Bench 1", "Bench 2", "Bench 3"] }).text).toBe("3 benches, 13 named instruments · 8–18");
     const five = ["A", "B", "C", "D", "E"];
-    expect(labSummary({ ...lab, benches: 5, benchNames: five }).text).toBe("5 benches, 13 named instruments");
+    expect(labSummary({ ...lab, benches: 5, benchNames: five }).text).toBe("5 benches, 13 named instruments · 8–18");
   });
 });
 

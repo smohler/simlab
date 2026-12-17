@@ -45,7 +45,7 @@ fn config(experiments: usize) -> Parameters {
         dist_balance: 0.5,
         // No failures: every wait below is queueing, never downtime.
         fail_rate: 0.0,
-        ..Parameters::default()
+        ..crate::harness::round_the_clock()
     }
 }
 

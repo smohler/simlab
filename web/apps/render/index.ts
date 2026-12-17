@@ -65,14 +65,14 @@ function render(): void {
   }
 
   hideRunStatus();
-  const isGantt =
-    state.viewMode === "gantt-jobs" || state.viewMode === "gantt-resources";
+  const mode = state.viewMode;
+  const isGantt = mode === "gantt-jobs" || mode === "gantt-resources";
 
   if (isGantt) {
     // Gantt canvas is taller than the viewport; clear its full drawn height so
     // rows below the fold don't leave stale pixels.
     clear(ctx, w, canvas.clientHeight);
-    renderGanttView(ctx, state.simData, w, state.simTime, state.viewMode);
+    renderGanttView(ctx, state.simData, w, state.simTime, mode);
   } else {
     clear(ctx, w, h);
     // Node and dot radii from the layout: per bench, over the instruments the layout places, and

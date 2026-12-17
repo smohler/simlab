@@ -31,6 +31,7 @@ type Check = (s: Setting, v: unknown) => Value | ParamsError;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const fail = (s: Setting, why: string): ParamsError => ({ error: `${s.key} ${why}` });
+const isError = (v: Value | ParamsError): v is ParamsError => v !== null && typeof v === "object" && "error" in v;
 const shown = (v: unknown): string => JSON.stringify(v) ?? String(v);
 
 function checkNumber(s: Setting, v: unknown): Value | ParamsError {
@@ -124,7 +125,7 @@ export function readParamsFile(text: string): ParamsRead | ParamsError {
     }
     const named = canonical(s, raw);
     const v = CHECKS[s.kind]!(s, named);
-    if (v !== null && typeof v === "object" && "error" in v) return v;
+    if (isError(v)) return v;
     report(read, s, raw, named);
     read.patch[key] = v;
   }

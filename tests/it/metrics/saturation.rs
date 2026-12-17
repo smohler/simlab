@@ -12,7 +12,7 @@ use simlab::parameters::Parameters;
 use simlab::{demand, engine, graph, scheduler};
 
 fn exec_eff(total_experiments: usize) -> (f64, f64) {
-    let p = Parameters { total_experiments, ..Parameters::default() };
+    let p = Parameters { total_experiments, ..crate::harness::round_the_clock() };
     let g = graph::Graph::build(&p);
     let ev = demand::generate(&p, 42);
     let r = engine::run(&g, &p, &ev, 42, &*scheduler::from_name(&p.scheduler_type));

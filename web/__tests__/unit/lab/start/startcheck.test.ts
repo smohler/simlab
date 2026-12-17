@@ -54,14 +54,14 @@ describe("the Start view's check", () => {
 
   it("sets how work arrives and when the lab is staffed, and shows a value set elsewhere as it is", () => {
     const view = checkView(() => {});
-    expect([select(view, "Arriving").value, select(view, "Staffed").value]).toEqual(["0.5", "0-24"]);
+    expect([select(view, "Arriving").value, select(view, "Staffed").value]).toEqual(["0.5", "8-18"]);
     change(select(view, "Arriving"), "1");
-    change(select(view, "Staffed"), "8-18");
-    expect([getValue("burstiness"), getValue("open_hour"), getValue("close_hour")]).toEqual([1, 8, 18]);
+    change(select(view, "Staffed"), "0-24");
+    expect([getValue("burstiness"), getValue("open_hour"), getValue("close_hour")]).toEqual([1, 0, 24]);
     setValue("burstiness", 0.3);
     const again = checkView(() => {});
     expect([...select(again, "Arriving").options].map((o) => o.text)).toContain("burstiness 0.3");
-    expect([select(again, "Arriving").value, select(again, "Staffed").selectedOptions[0].text]).toEqual(["0.3", "08:00 to 18:00"]);
+    expect([select(again, "Arriving").value, select(again, "Staffed").selectedOptions[0].text]).toEqual(["0.3", "round the clock"]);
   });
 
   it("goes on when the work is close enough", () => {

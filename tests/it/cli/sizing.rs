@@ -112,9 +112,11 @@ fn load_scales_the_counts_on_the_lab_given() {
 #[test]
 fn the_load_search_prints_its_rows_and_the_most_it_carried() {
     let week = scratch("due.json", &WEEK.replace(r#""count":40,"#, r#""count":40,"due_in":1440,"#));
-    let table = ok(&["--load", "--until", "on-time", "--experiments", &week]);
+    // Staffed round the clock, as written: a working day (the default) meets no 24 h window here.
+    let always = scratch("always.json", r#"{"open_hour":0,"close_hour":24}"#);
+    let table = ok(&["--load", "--until", "on-time", "--experiments", &week, "-p", &always]);
     assert!(table.contains("The most it carried within your windows:") || table.contains("still within your windows"), "{table}");
-    let json: serde_json::Value = serde_json::from_str(&ok(&["--load", "--until", "on-time", "--experiments", &week, "--output", "json"])).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&ok(&["--load", "--until", "on-time", "--experiments", &week, "-p", &always, "--output", "json"])).unwrap();
     assert!(json["capacity"]["points"].as_array().is_some_and(|p| !p.is_empty()));
     assert!(refused(&["--load", "--until", "on-time", "--experiments", &scratch("plain.json", WEEK)]).contains("says when it is due"));
     assert!(refused(&["--until", "on-time"]).contains("--until goes with --size-lab or --load"));

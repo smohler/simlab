@@ -62,7 +62,7 @@ fn the_share_rules_finish_a_week_in_which_services_fail() {
     use simlab::parameters::Parameters;
     use simlab::scheduler::{inputs, Cfs, Lottery, Stride, Wfq};
     let rules: [Box<dyn Scheduler>; 4] = [Box::new(Lottery), Box::new(Stride), Box::new(Cfs), Box::new(Wfq)];
-    let base = Parameters { bpa_num: 2, ipb_num: 6, total_experiments: 80, samples_max: 3, steps_max: 3, fail_rate: 0.3, downtime: 30.0, ..Parameters::default() };
+    let base = Parameters { bpa_num: 2, ipb_num: 6, total_experiments: 80, samples_max: 3, steps_max: 3, fail_rate: 0.3, downtime: 30.0, ..crate::harness::round_the_clock() };
     for rule in rules {
         let (params, _) = inputs::supply_for(rule.needs(), &base);
         let s = (Graph::build(&params), params.clone(), generate(&params, 5));

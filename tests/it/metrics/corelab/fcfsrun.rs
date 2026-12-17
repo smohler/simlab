@@ -59,7 +59,7 @@ fn random_on_the_core_spreads_over_the_class_and_runs_sanely() {
 /// experiment finishes and the timetable is physically sane, for both native rules.
 #[test]
 fn a_default_week_runs_sanely_on_the_core() {
-    let params = simlab::parameters::Parameters::default();
+    let params = crate::harness::round_the_clock();
     for rule in [&Fcfs as &dyn Scheduler, &Random] {
         let s = (simlab::graph::Graph::build(&params), params.clone(), simlab::demand::generate(&params, 42));
         let r = run_local(rule, s);

@@ -61,10 +61,10 @@ fn a_declared_class_beats_the_priority_band() {
 /// for the shorts to run out.
 #[test]
 fn a_policy_switched_into_mlfq_still_boosts() {
-    use simlab::{engine, parameters::Parameters, protocol, scheduler};
+    use simlab::{engine, protocol, scheduler};
     let mut exps = vec![chain(0.0, &[("incubate", 60.0), ("incubate", 60.0)])];
     exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 1.0, &[("incubate", 20.0)])));
-    let mut p = Parameters::default();
+    let mut p = crate::harness::round_the_clock();
     let manifest = lab_manifest::parse(LAB).unwrap();
     let (graph, events) = protocol::scenario(&mut p, &file(exps), Some(&manifest), 42).unwrap();
     p.storage_capacity = 1000;
@@ -86,10 +86,10 @@ fn a_policy_switched_into_mlfq_still_boosts() {
 /// that ignored `now` would boost at 720 (nothing to boost) and next at 1440.
 #[test]
 fn a_policy_switched_into_mlfq_late_boosts_720_after_the_commit() {
-    use simlab::{engine, parameters::Parameters, protocol, scheduler};
+    use simlab::{engine, protocol, scheduler};
     let mut exps = vec![chain(500.0, &[("incubate", 60.0), ("incubate", 60.0)])];
     exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 501.0, &[("incubate", 20.0)])));
-    let mut p = Parameters::default();
+    let mut p = crate::harness::round_the_clock();
     let manifest = lab_manifest::parse(LAB).unwrap();
     let (graph, events) = protocol::scenario(&mut p, &file(exps), Some(&manifest), 42).unwrap();
     p.storage_capacity = 1000;
