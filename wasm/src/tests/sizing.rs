@@ -11,9 +11,9 @@ fn json(s: &str) -> serde_json::Value {
 /// The lab a row hands back, run as a lab, reads the row's own figures.
 #[test]
 fn a_rows_lab_run_on_its_own_reads_the_rows_figures() {
-    let first = json(&lab_step(PARAMS, "", FILE, 7, "[]", 50));
+    let first = json(&lab_step(PARAMS, "", FILE, 7, "[]", 50, ""));
     let next = first["row"]["next"].to_string();
-    let second = json(&lab_step(PARAMS, "", FILE, 7, &next, 50));
+    let second = json(&lab_step(PARAMS, "", FILE, 7, &next, 50, ""));
     let rung = &second["row"]["rung"];
     let run = json(&summarize(PARAMS, &rung["lab"].to_string(), FILE, 7));
     assert_eq!(rung["figures"]["utilization"], run["facility_utilization"]);
@@ -78,8 +78,19 @@ instruments = [{ name = "Bin", capacity = "trash" }]
 
 #[test]
 fn a_refusal_is_a_message() {
-    assert!(json(&lab_step(PARAMS, "", FILE, 7, "[]", 2))["error"].as_str().unwrap().contains("most allowed is 2"));
-    assert!(json(&lab_step(PARAMS, "", FILE, 7, "[1]", 50))["error"].is_string());
+    assert!(json(&lab_step(PARAMS, "", FILE, 7, "[]", 2, ""))["error"].as_str().unwrap().contains("most allowed is 2"));
+    assert!(json(&lab_step(PARAMS, "", FILE, 7, "[1]", 50, ""))["error"].is_string());
     assert!(json(&load_point(PARAMS, "", FILE, 7, 10))["error"].is_string());
     assert!(json(&load_point("not json", "", "", 7, 0))["error"].is_string());
+}
+
+/// Asked to stop on time, the list ends at the first lab that meets every due time the work states,
+/// as `--until on-time` does; work that states none is refused with why.
+#[test]
+fn a_list_asked_to_stop_on_time_ends_at_the_first_lab_on_time() {
+    let due = FILE.replace(r#""count":20,"#, r#""count":20,"due_in":100000,"#);
+    let first = json(&lab_step(PARAMS, "", &due, 7, "[]", 50, "on-time"));
+    assert_eq!((first["row"]["ended"].as_str(), first["row"]["next"].is_null()), (Some("on_time"), true), "{first}");
+    assert!(json(&lab_step(PARAMS, "", FILE, 7, "[]", 50, "on-time"))["error"].as_str().unwrap().contains("due"));
+    assert_eq!(json(&lab_step(PARAMS, "", &due, 7, "[]", 50, ""))["row"]["ended"], serde_json::Value::Null);
 }

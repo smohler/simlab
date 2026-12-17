@@ -3,7 +3,7 @@
 //! `experiments_json` mean none, as in `summarize`; a refusal is `{"error": "..."}`.
 
 use simlab::parameters::Parameters;
-use simlab::sizing::{bycell, grow, load, Goal, Week};
+use simlab::sizing::{bycell, grow, load, Goal, Stop, Week};
 use wasm_bindgen::prelude::*;
 
 use crate::lab::{error, manifest, params};
@@ -24,12 +24,15 @@ struct LoadRow {
     timed: Option<String>,
 }
 
-/// The lab with `counts_json` of each kind (`[]`: one of each), and what follows it.
+/// The lab with `counts_json` of each kind (`[]`: one of each), and what follows it. `until` is
+/// where the list ends, as the CLI's `--until` says it: empty for when nothing was short, or
+/// `on-time` for the first lab that meets every due time the work states.
 #[wasm_bindgen]
-pub fn lab_step(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64, counts_json: &str, most: usize) -> String {
+pub fn lab_step(params_json: &str, lab_json: &str, experiments_json: &str, seed: u64, counts_json: &str, most: usize, until: &str) -> String {
     answer(params_json, lab_json, experiments_json, seed, |week| {
         let counts: Vec<usize> = serde_json::from_str(counts_json).map_err(|e| format!("counts: {e}"))?;
-        grow::step(week, &counts, most)
+        let stop = if until.trim().is_empty() { Stop::NothingShort } else { Stop::parse(until)? };
+        grow::step_until(week, &counts, most, stop)
     })
 }
 

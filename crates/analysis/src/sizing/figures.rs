@@ -25,6 +25,10 @@ pub struct Figures {
     pub p90_result_time: f64,
     /// The share of the average spent waiting, 0-100: for storage room, then for instruments.
     pub waiting: f64,
+    /// Of the average, the minutes an experiment spent with the lab closed and none of its plates
+    /// at work (`closed.rs`): waiting for people, which no further instrument shortens. 0 round the
+    /// clock.
+    pub closed_wait: f64,
     /// Against the due times the person gave.
     pub deadlines: Deadlines,
     /// The share of each stated window met, 0-100: the deadlines', and each named step's visits
@@ -59,6 +63,7 @@ impl Figures {
             avg_result_time: t.avg,
             p90_result_time: t.p90,
             waiting: if t.avg > 0.0 { 100.0 * t.wait / t.avg } else { 0.0 },
+            closed_wait: super::closed::closed_wait(r),
             deadlines: r.deadlines,
             on_time: on_time(r),
         }

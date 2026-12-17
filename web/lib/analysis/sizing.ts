@@ -9,9 +9,9 @@ import type { Job } from "./protocol.js";
 
 export type Goal = "throughput" | "time_to_result";
 
-/** What is asked: labs up to `most` instruments, the lab on hand with 1, 2, ... copies of one of
+/** What is asked: labs up to `most` instruments (ending at the first on time, with `until`), the lab on hand with 1, 2, ... copies of one of
  * its zones (`zone_step`), or the lab on hand at rising counts. */
-export type Study = { kind: "grow"; job: Job; most: number } | { kind: "zone"; job: Job; zone: string; most: number } | { kind: "load"; job: Job };
+export type Study = { kind: "grow"; job: Job; most: number; until?: "on-time" } | { kind: "zone"; job: Job; zone: string; most: number } | { kind: "load"; job: Job };
 
 export interface Figures {
   experiments: number;
@@ -22,6 +22,8 @@ export interface Figures {
   avg_result_time: number;
   p90_result_time: number;
   waiting: number;
+  /** Of the average, the minutes spent with the lab closed and none of its plates at work. */
+  closed_wait: number;
   deadlines: Deadlines;
 }
 
@@ -33,7 +35,7 @@ export interface Rung {
   lab: Lab;
 }
 
-export type Ended = "nothing_short" | "limit";
+export type Ended = "nothing_short" | "limit" | "on_time";
 
 export interface GrowRow {
   goal: Goal;
@@ -147,6 +149,7 @@ export function holds(r: Rung): string[] {
 
 /** Why the list ends where it does. */
 export function endedText(ended: Ended, instruments: number): string {
+  if (ended === "on_time") return `Ends at ${count(instruments)}: every due time met.`;
   return ended === "limit" ? `Ends at your limit, ${count(instruments)} instruments.` : `Ends at ${count(instruments)}: no kind was ever all busy with a plate waiting.`;
 }
 

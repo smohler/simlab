@@ -207,11 +207,11 @@ fn joined(goal: Goal, throughput: String, time: String) -> String {
 
 fn head(goal: Goal) -> String {
     let throughput = format!("{:>6}  {:>6}  {:>6}  {:>11}", "eff", "busy", "system", "finished");
-    joined(goal, throughput, format!("{:>12}  {:>12}  {:>7}  {:>9}", "average", "90% within", "waiting", "on time"))
+    joined(goal, throughput, format!("{:>12}  {:>12}  {:>7}  {:>10}  {:>9}", "average", "90% within", "waiting", "closed", "on time"))
 }
 
 fn line(f: &Figures, goal: Goal) -> String {
     let due = if f.deadlines.with > 0 { format!("{}/{}", f.deadlines.met, f.deadlines.with) } else { "-".into() };
     let throughput = format!("{:>5.1}%  {:>5.1}%  {:>5.1}%  {:>6.1} days", f.execution_efficiency, f.utilization, f.system_efficiency, f.finish / 1440.0);
-    joined(goal, throughput, format!("{:>8.1} min  {:>8.1} min  {:>6.1}%  {due:>9}", f.avg_result_time, f.p90_result_time, f.waiting))
+    joined(goal, throughput, format!("{:>8.1} min  {:>8.1} min  {:>6.1}%  {:>6.1} min  {due:>9}", f.avg_result_time, f.p90_result_time, f.waiting, f.closed_wait))
 }

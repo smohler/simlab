@@ -24,6 +24,12 @@ describe("an answer's curve", () => {
     expect(pick).toHaveBeenCalledWith(10);
   });
 
+  it("draws a floor under it, named at its end", () => {
+    const svg = curveChart(spec(3, { floor: { xs: [2, 3, 4], ys: [1, 1, 1] }, floorName: "waiting for people" }));
+    expect(svg.querySelector(".answer-floor")?.getAttribute("points")?.split(" ").length).toBe(3);
+    expect([...svg.querySelectorAll("text.answer-name")].map((t) => t.textContent)).toContain("waiting for people");
+  });
+
   it("dashes a what-if's curve over it", () => {
     const svg = curveChart(spec(4, { then: { xs: [2, 3, 4], ys: [20, 12, 8] } }));
     expect(svg.querySelector(".answer-then")?.getAttribute("points")?.split(" ").length).toBe(3);

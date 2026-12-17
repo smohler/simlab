@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import type { Results } from "../../../../lib/types.js";
 import type { Rung } from "../../../../lib/analysis/sizing.js";
-import { binned, busiest, busiestKind, holdsText, minutesText, niceWidth, pointAt, resultTimes, rungMarks, rungOf, shareIn, spread } from "../../../../lib/week/answer.js";
+import { binned, busiest, busiestKind, holdsText, statesDue, minutesText, niceWidth, pointAt, resultTimes, rungMarks, rungOf, shareIn, spread } from "../../../../lib/week/answer.js";
 
 const outcome = (requested: number, finish: number) => ({ requested, finish }) as never;
 
@@ -54,8 +54,10 @@ describe("the labs of every size, as the planning answer names them", () => {
 
   it("names the first lab one of each, the picked one by what it added, and the last by why the list ends", () => {
     expect([...rungMarks(rungs, 1, "nothing_short")].sort()).toEqual([[0, "1 of each"], [1, "+ incubator"], [2, "short of nothing"]]);
-    expect([...rungMarks(rungs, 2, "limit")].sort()).toEqual([[0, "1 of each"], [2, "+ imager"]]);
+    expect([...rungMarks(rungs, 2, null)].sort()).toEqual([[0, "1 of each"], [2, "+ imager"]]);
+    expect([...rungMarks(rungs, 2, "limit")].sort()).toEqual([[0, "1 of each"], [2, "your limit"]]);
     expect([...rungMarks(rungs, 0, null)]).toEqual([[0, "1 of each"]]);
+    expect(rungMarks(rungs, 0, "on_time").get(2)).toBe("every due time met");
     expect(rungMarks([], 0, null).size).toBe(0);
   });
 
@@ -66,5 +68,10 @@ describe("the labs of every size, as the planning answer names them", () => {
     expect([rungOf(rungs, 3), rungOf(rungs, 9)]).toEqual([rungs[1], undefined]);
     const points = [{ multiple: 1 }, { multiple: 2 }] as never[];
     expect([pointAt(points, 2), pointAt(points, 3)]).toEqual([points[1], undefined]);
+  });
+
+  it("knows whether work says when it is due", () => {
+    const file = (e: object) => JSON.stringify({ experiments: [{ count: 1, steps: [] }, e] });
+    expect([statesDue(file({ due_in: 60 })), statesDue(file({ deadline: 900 })), statesDue(file({ due_in: 0 })), statesDue(null)]).toEqual([true, true, false, false]);
   });
 });

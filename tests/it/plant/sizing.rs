@@ -44,3 +44,17 @@ fn the_whole_lab_grows_until_on_time_and_not_past_it() {
     grow::grow(&week(&params, &text, &lab), 20, |_| plain += 1).unwrap();
     assert!(plain > rows.len(), "{plain} labs without a stop, {} with it", rows.len());
 }
+
+/// Staffed 8 to 18: E0, submitted at midnight, waits for the 08:00 opening, 480 minutes with the
+/// lab closed and nothing of it at work; E1, at 10:00, starts at once and is done by noon. The
+/// mean minutes waited for people are (480 + 0) / 2. Round the clock, none.
+#[test]
+fn a_lab_says_how_long_its_experiments_waited_for_people() {
+    let one = |at: f64| format!(r#"{{"samples":1,"measure":[],"submit_time":{at},"steps":[{{"name":"image","kind":"incubate","samples":[0],"deps":[],"duration":30}}]}}"#);
+    let text = format!(r#"{{"experiments":[{},{}]}}"#, one(0.0), one(600.0));
+    let lab = lab_manifest::parse(LAB).unwrap();
+    let closed = |params: Parameters| grow::step(&week(&params, &text, &lab), &[], 20).unwrap().rung.figures.closed_wait;
+    let day = Parameters { fail_rate: 0.0, open_hour: 8.0, close_hour: 18.0, ..crate::harness::round_the_clock() };
+    assert_eq!(closed(day), 240.0);
+    assert_eq!(closed(Parameters { fail_rate: 0.0, ..crate::harness::round_the_clock() }), 0.0);
+}
