@@ -1,10 +1,11 @@
-/* The Start view's answers (apps/render/shell/startanswer.ts): the week on the lab as two tiles (how
- * long results took, how busy each kind was), Compare's study under them, then what next.
+/* The Start view's answers (apps/render/shell/startplan.ts, startanswer.ts): the labs of every size
+ * as one curve over three tiles, or the week on the lab as three tiles; a what-if's figures in the
+ * warning colour, its curves dashed, the same colour as its figures; then what to ask next.
  */
 
 .answer-tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   width: 100%;
 }
@@ -33,8 +34,93 @@
 
 .answer-hist {
   width: 100%;
-  max-width: 360px;
   height: auto;
+}
+
+.answer-panel {
+  width: 100%;
+  padding: var(--space-5);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-rule);
+}
+
+.answer-curve {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.answer-curve:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.answer-rule {
+  stroke: var(--color-rule-strong);
+}
+
+.answer-name {
+  fill: var(--color-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+
+.answer-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.answer-then {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.answer-pt-hit {
+  cursor: pointer;
+}
+
+.answer-pt-area {
+  fill: transparent;
+}
+
+.answer-pt {
+  fill: var(--color-paper);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.answer-pt-on {
+  fill: var(--color-accent);
+}
+
+.answer-holds {
+  font-size: var(--text-base);
+}
+
+.answer-arrow {
+  color: var(--color-subtle);
+}
+
+.answer-fig-then {
+  color: var(--color-warning);
+}
+
+.answer-then-tick {
+  stroke: var(--color-warning);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The what-if asked, named above the answer, with its Clear. */
+.answer-whatif-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-warning);
 }
 
 .answer-bar {
@@ -49,7 +135,7 @@
 
 .answer-busy {
   display: grid;
-  grid-template-columns: 18px minmax(0, 8rem) minmax(0, 1fr) 3rem;
+  grid-template-columns: 18px minmax(0, 8rem) minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
   font-size: var(--text-sm);
@@ -60,28 +146,18 @@
   height: 8px;
 }
 
+@media (max-width: 760px) {
+  .answer-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
 .answer-tiles[hidden],
 .answer-tile[hidden],
-.answer-busy[hidden] {
+.answer-busy[hidden],
+.answer-panel[hidden],
+.answer-curve[hidden],
+.answer-whatif-bar[hidden] {
   display: none;
 }
 
-/* A what-if on the answer (showWhatIf): the same week changed, beside it as it is (Compare's pair). */
-.answer-whatif {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-5);
-  border: 1px solid var(--color-rule);
-}
-
-.answer-pair {
-  width: 100%;
-}
-
-.answer-whatif[hidden],
-.answer-pair[hidden] {
-  display: none;
-}

@@ -9,9 +9,8 @@
 // cannot run says why where it is shown.
 import { labSummary } from "../../../lib/settings/summary.js";
 import { setValues } from "../../../lib/settings/store.js";
-import { labSketch, levelAt, moreText, TOP, type Act, type At, type Destination, type KeyRow, type Level } from "../../../lib/week/start.js";
+import { labSketch, levelAt, moreText, TOP, type Act, type At, type KeyRow, type Level } from "../../../lib/week/start.js";
 import type { Choice } from "../../../lib/workflows/choice.js";
-import { showCompare } from "../../analysis/compare.js";
 import { el } from "../editor/dom.js";
 import { openExactLab } from "../editor/labsheet.js";
 import { currentLab, onLabChange } from "../editor/store.js";
@@ -21,7 +20,8 @@ import { lanesSvg } from "../widgets/lanes.js";
 import { checkView } from "./startcheck.js";
 import { randomView } from "./startrandom.js";
 import { benchTile, labEditor, labView, onWorkcells, startLab } from "./startlab.js";
-import { haveView, leaveAnswer, planView, showWhatIf } from "./startanswer.js";
+import { haveView, leaveAnswer } from "./startanswer.js";
+import { planView } from "./startplan.js";
 import { onWorkChange } from "../../../lib/work/expfile.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { startList } from "../work/listpane.js";
@@ -30,9 +30,8 @@ import { showView } from "./router.js";
 import { closeSheet, openSheet } from "./sheets.js";
 import { declaredLab } from "./speccol.js";
 
-function go(to: Destination): void {
-  if (to.kind === "compare") return showCompare(to.topic);
-  if (to.kind === "whatif") return void showWhatIf(to.topic);
+/** "Open this lab": the Lab view. */
+function openLab(): void {
   closeSheet();
   showView("lab");
 }
@@ -61,7 +60,7 @@ function row(title: string, tipSays: string, id: string, act: () => void, previe
 }
 
 /** The clicks, all in the one list: what the lab runs, which one, the work it set up shown back,
- * then what to know about it. `wide` is told when the check needs the room the card takes. */
+ * then the answer. `wide` is told when the check needs the room the card takes. */
 function questions(wide: (on: boolean) => void): HTMLElement {
   const [title, crumb, list] = [el("h1", "start-title"), el("button", "link start-back"), el("div", "q-list")];
   [crumb.type, title.tabIndex] = ["button", -1];
@@ -99,8 +98,8 @@ function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): voi
     return list.replaceChildren(at.choice?.setup.kind === "pattern" ? randomView(done) : checkView(done));
   }
   if (lv.view === "lab") return list.replaceChildren(labView(() => show({ ...at, labChecked: true })));
-  if (lv.view === "plan") return list.replaceChildren(planView(rowsOf(lv, show)));
-  if (lv.view === "have") return list.replaceChildren(haveView(rowsOf(lv, show)));
+  if (lv.view === "plan") return list.replaceChildren(planView(row));
+  if (lv.view === "have") return list.replaceChildren(haveView(row));
   list.replaceChildren(...rowsOf(lv, show));
 }
 
@@ -121,9 +120,8 @@ function column(crumb: HTMLElement, title: HTMLElement, list: HTMLElement): HTML
   return col;
 }
 
-/** A row's click: a question goes where it is answered, a choice sets the week up first. */
+/** A row's click: a choice sets the week up first. */
 function act(a: Act, show: (at: At) => void): void {
-  if ("go" in a) return go(a.go);
   if (a.sets) sets(a.sets);
   show(a.to);
 }
@@ -179,7 +177,7 @@ function card(): [HTMLElement, Card] {
   c.refusal.hidden = true;
   head.append(el("h2", "start-card-title", "Your lab"), c.title);
   const acts = el("div", "page-actions");
-  acts.append(actionButton("Open this lab", "btn btn-primary", () => go({ kind: "lab" })), editToggle(c), actionButton("Import a lab", "btn", () => openSheet("importlab")));
+  acts.append(actionButton("Open this lab", "btn btn-primary", openLab), editToggle(c), actionButton("Import a lab", "btn", () => openSheet("importlab")));
   box.append(head, c.drawing, c.key, c.more, c.editor, c.refusal, acts);
   return [box, c];
 }

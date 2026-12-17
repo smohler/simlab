@@ -38,6 +38,10 @@ export interface Summary {
   total_instruments: number;
   /** Busy share per instrument class (`Results.class_use`); optional for older fixtures. */
   class_use?: { class: string; instruments: number; busy_pct: number }[];
+  /** Busy share per instrument type (`Results.type_use`), on a lab that types its instruments. */
+  type_use?: { class: string; type: string | null; instruments: number; busy_pct: number }[];
+  /** Each finished experiment's minutes from submission to result. */
+  result_times?: number[];
   /** The lab's one-batch cells (`Graph::one_batch_cells`); absent for most labs. */
   one_batch_cells?: string[];
 }
@@ -73,6 +77,6 @@ export type RunReply = { id: number; json: string } | { id: number; error: strin
 export function clean(o: Outcome): Outcome {
   if (refused(o)) return o;
   const out = { ...o };
-  for (const k of Object.keys(out) as (keyof Summary)[]) if (!Number.isFinite(out[k])) (out as Record<string, unknown>)[k] = 0;
+  for (const k of Object.keys(out) as (keyof Summary)[]) if (out[k] === null || (typeof out[k] === "number" && !Number.isFinite(out[k]))) (out as Record<string, unknown>)[k] = 0;
   return out;
 }

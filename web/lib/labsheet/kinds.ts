@@ -23,7 +23,8 @@ export interface Kind {
 
 const ORDER: ClassId[] = CLASS_ROWS.map((r) => r.id);
 const idOf = (i: Instrument): ClassId => classKey(i) ?? "tr";
-const nameOf = (i: Instrument): string => i.type?.trim() || exampleName(idOf(i));
+/** What an instrument's kind is called: its type, else what one of its class is called. */
+export const nameOf = (i: Instrument): string => i.type?.trim() || exampleName(idOf(i));
 
 /** The kinds a lab holds, in the class table's order then by name, each counted. */
 export function kindsOf(lab: Lab): Kind[] {
