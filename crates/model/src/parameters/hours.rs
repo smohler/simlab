@@ -64,6 +64,17 @@ impl Hours {
         if self.open < self.close || m < self.close { day + self.close } else { day + DAY + self.close }
     }
 
+    /// Minutes of `[from, to]` the lab is open. A spell that runs past midnight is counted from the
+    /// day it opens, so each day before `from` that could reach into it is looked at too.
+    pub fn open_minutes(&self, from: f64, to: f64) -> f64 {
+        if to <= from || self.always_open() {
+            return (to - from).max(0.0);
+        }
+        let first = (from / DAY).floor() as i64 - 1;
+        let last = (to / DAY).floor() as i64;
+        (first..=last).map(|d| d as f64 * DAY + self.open).map(|o| (to.min(o + self.span()) - from.max(o)).max(0.0)).sum()
+    }
+
     /// `t`, or the next opening when the lab is closed at `t`.
     pub fn next_open(&self, t: f64) -> f64 {
         if self.is_open(t) {
@@ -110,6 +121,18 @@ mod tests {
         let night = Hours::of(22.0, 6.0);
         assert_eq!((night.close_after(1330.0), night.close_after(1440.0 + 100.0)), (1440.0 + 360.0, 1440.0 + 360.0));
         assert!(Hours::default().close_after(5.0).is_infinite());
+    }
+
+    /// Open minutes of a span, worked by hand: 8 to 18 is open 600 of each day's 1440; 22 to 6
+    /// is open from 22:00 into the next morning.
+    #[test]
+    fn a_span_counts_only_its_open_minutes() {
+        let day = Hours::of(8.0, 18.0);
+        assert_eq!((day.open_minutes(0.0, 1440.0), day.open_minutes(1000.0, 2000.0), day.open_minutes(1080.0, 1920.0)), (600.0, 80.0 + 80.0, 0.0));
+        assert_eq!(day.open_minutes(0.0, 3.0 * 1440.0), 1800.0);
+        let night = Hours::of(22.0, 6.0);
+        assert_eq!((night.open_minutes(0.0, 1440.0), night.open_minutes(1300.0, 1800.0)), (360.0 + 120.0, 120.0 + 360.0));
+        assert_eq!((Hours::default().open_minutes(5.0, 65.0), day.open_minutes(9.0, 2.0)), (60.0, 0.0));
     }
 
     /// 22 to 6 runs past midnight.

@@ -19,6 +19,7 @@ mod timed;
 pub mod bycell;
 pub mod bykind;
 pub mod capacity;
+mod closed;
 mod until;
 
 pub use busiest::Busy;
