@@ -46,7 +46,7 @@ impl Tunable for OpenHour {
 pub struct CloseHour;
 impl Tunable for CloseHour {
     fn name(&self) -> &'static str { "close_hour" }
-    fn describe(&self) -> &'static str { "hour of day [0,24] the lab closes: nothing new starts after it" }
+    fn describe(&self) -> &'static str { "hour of day [0,24] the lab closes: no new experiment starts after it" }
     fn apply(&self, p: &mut Parameters, value: f64) { p.close_hour = value; }
 }
 

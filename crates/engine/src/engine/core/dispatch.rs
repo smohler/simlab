@@ -9,10 +9,12 @@
 //! The operation goes to the port with `transit` 0 (the plate already travelled, before it
 //! queued; `from` names that leg) and `earliest_start` now: nothing is booked ahead of the clock.
 //!
-//! **Hours.** Outside the lab's hours (`Parameters::hours`) nobody loads an instrument: nothing is
-//! picked, a service in progress runs on, and an `Open` event brings the next dispatch. A step HELD
-//! in place (`hold.rs`) starts all the same, since its plate is already in the instrument. Routing,
-//! transit, admission and repairs go on. The failure draw is at the start, so it waits too.
+//! **Hours.** Outside the lab's hours (`Parameters::hours`) nobody starts a new experiment: its first
+//! visit waits, and an `Open` event brings the next dispatch. An experiment already under way runs
+//! on overnight on the lab's automation, every later step of it starting as it would by day, except
+//! on an instrument that keeps hours of its own (`ops/hours.rs`). A step HELD in place (`hold.rs`)
+//! starts all the same, since its plate is already in the instrument. Routing, transit, admission
+//! and repairs go on. The failure draw is at the start, so it waits with it.
 //!
 //! **Service time.** The device is told the planned minutes, except where the time is drawn at the
 //! visit (`served_minutes`): a step whose file states a distribution, which runs its own draw on
@@ -57,7 +59,7 @@ impl Core<'_> {
     /// Serve `node` now if it is open and may start someone (`ops/hours.rs`); else wake it later.
     fn dispatch(&mut self, n: NodeId) -> bool {
         let hours = self.hours_of(n);
-        if !hours.is_open(self.now) {
+        if !hours.is_open(self.now) && !self.runs_on(n) {
             self.reopen(n, hours.next_open(self.now));
             return false;
         }
@@ -111,6 +113,7 @@ impl Core<'_> {
 
     /// `entry` starts at `node` now: the records and the rule hear of it.
     fn started(&mut self, node: NodeId, entry: Entry) {
+        self.begun.entry(entry.exp).or_insert(self.now);
         self.note_time_sensitive(&entry);
         self.windows.started(&entry, self.now);
         self.incumbent[node] = Some(entry.exp);

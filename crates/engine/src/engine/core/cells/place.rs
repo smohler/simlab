@@ -37,7 +37,7 @@ impl Core<'_> {
         let open: Vec<u16> = self.cells.copies(t).filter(|&c| self.cells.open(t, c) && room(c) >= a.slotted).collect();
         let ours = |n: &NodeId| self.graph.nodes[*n].ops.copy.is_some_and(|c| open.contains(&c) && in_copy(self.graph, *n, zone, c));
         let (job, cands) = match self.first_step(a.exp, &ours) {
-            Some((job, nodes)) => (job, self.candidates(&nodes, |n| self.reach(a.exp, zone, n), |n| self.minutes_for(job, n))),
+            Some((job, nodes)) => (job, self.candidates(job.exp, &nodes, |n| self.reach(a.exp, zone, n), |n| self.minutes_for(job, n))),
             None => self.first_store(a.exp, &ours),
         };
         let node = self.ask(job, cands[0].node, &cands);
@@ -58,7 +58,7 @@ impl Core<'_> {
         let stores: Vec<NodeId> = self.layout.class(STORAGE_TRAITS).iter().copied().filter(ours).collect();
         assert!(!stores.is_empty(), "experiment {exp}: its zone's copies hold nothing it uses (refused before a run)");
         let job = self.storage_job(exp, 0, Visit::Retrieve, stores[0]);
-        (job, self.candidates(&self.up_or_all(stores), |_| 0.0, |n| self.minutes_for(job, n)))
+        (job, self.candidates(job.exp, &self.up_or_all(stores), |_| 0.0, |n| self.minutes_for(job, n)))
     }
 
     /// Minutes until `exp`'s plate 0 can reach `node`: its retrieval at a storage node of `node`'s
@@ -67,7 +67,7 @@ impl Core<'_> {
         let c = self.graph.nodes[node].ops.copy.expect("a candidate is on a copy");
         let stores: Vec<NodeId> = self.slots.free_nodes().into_iter().filter(|&s| in_copy(self.graph, s, zone, c)).collect();
         let job = self.storage_job(exp, 0, Visit::Retrieve, node);
-        let retrieved = self.candidates(&stores, |_| 0.0, |s| self.minutes_for(job, s));
+        let retrieved = self.candidates(job.exp, &stores, |_| 0.0, |s| self.minutes_for(job, s));
         let via = retrieved.iter().map(|s| s.finish_est - self.now + self.layout.transit(s.node, node)).fold(f64::INFINITY, f64::min);
         if via.is_finite() { via } else { 0.0 }
     }

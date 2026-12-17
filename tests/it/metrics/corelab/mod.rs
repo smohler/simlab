@@ -10,7 +10,7 @@
 //!   a queue for the repair; a cloud refusal answered the same way.
 //! - `repair`: the first repair in a class re-offers work waiting at a still-down instrument; a
 //!   week of failing services under the fair-share rules.
-//! - `hours`: outside the lab's hours nothing new starts and what is running finishes.
+//! - `hours`: outside the lab's hours no new experiment starts, and one under way runs on.
 //! - `types`: a step that names an instrument type is served only by that type.
 //! - `order`: local and the fleet stand-in settle a generated week identically.
 

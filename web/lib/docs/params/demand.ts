@@ -124,7 +124,7 @@ export const DEMAND_DOCS: ParamDoc[] = [
     range: "0 to 24",
     tip: "When instruments can be loaded. Equal hours: round the clock.",
     body:
-      "Outside them nothing new starts; a running step finishes, and a plate held in place for a time-sensitive step goes on as well. Closing before opening runs past midnight. Every day is alike.",
+      "Outside them no new experiment starts; one already under way runs on through its later steps on the automation, except on an instrument with hours of its own. Closing before opening runs past midnight. Every day is alike.",
     see: ["cyclicality", "peak-hour"],
   },
   {

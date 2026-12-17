@@ -1,6 +1,6 @@
 // The Lab sheet's hours, in both its views: round the clock, or a working day whose opening and
 // closing are the same two settings All settings edits (`open_hour`, `close_hour`). Outside them
-// nothing new starts at an instrument (crates/engine/src/engine/core/dispatch.rs).
+// no new experiment starts; one under way runs on (crates/engine/src/engine/core/dispatch.rs).
 import { setting } from "../../../lib/settings/registry.js";
 import { getValue, onStoreChange, setValues } from "../../../lib/settings/store.js";
 import { alwaysOpen } from "../../../lib/settings/summary.js";

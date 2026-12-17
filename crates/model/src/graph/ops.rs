@@ -50,6 +50,21 @@ pub struct NodeOps {
     pub holds: Option<usize>,
 }
 
+impl NodeOps {
+    /// Whether it follows the lab's hours: it states none of its own and need not finish in them.
+    /// Such an instrument runs on after hours for an experiment already under way, as the lab's
+    /// automation does; one with hours of its own keeps them for every experiment.
+    pub fn keeps_lab_hours(&self) -> bool {
+        self.hours.is_none() && !self.finish_in_hours
+    }
+
+    /// The hours a step may start in here, given the lab's: for an experiment under way on an
+    /// instrument that keeps the lab's hours, none (round the clock); else its own, or the lab's.
+    pub fn start_hours(&self, lab: Hours, under_way: bool) -> Hours {
+        if under_way && self.keeps_lab_hours() { Hours::default() } else { self.hours.unwrap_or(lab) }
+    }
+}
+
 fn is_zero(x: &f64) -> bool {
     *x == 0.0
 }
