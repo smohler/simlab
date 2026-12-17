@@ -1,5 +1,6 @@
-//! When the lab is staffed. Outside its hours nobody loads an instrument: a step in progress runs
-//! on, and nothing new starts until the lab opens (`engine/core/dispatch.rs`). Every day is alike.
+//! When the lab is staffed. Outside its hours nobody starts a new experiment; one already under way
+//! runs on through its later steps on the lab's automation (`engine/core/dispatch.rs`). Every day
+//! is alike.
 
 use super::Parameters;
 

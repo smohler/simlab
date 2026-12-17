@@ -49,8 +49,8 @@ pub struct Parameters {
     /// `cyclicality` > 0). Default 8.0 (8am).
     #[serde(default = "crate::parameters::defaults::default_peak_hour")]
     pub peak_hour: f64,
-    /// The hours of the day [0,24] the lab is staffed. Outside them nothing new starts at an
-    /// instrument; a step in progress runs on, and one held in place (`max_wait`) follows it.
+    /// The hours of the day [0,24] the lab is staffed. Outside them no new experiment starts; one
+    /// already under way runs on through its later steps, except on an instrument with hours of its own.
     /// Equal, or 0 and 24, is round the clock (the default is a working day, 8 to 18); `close_hour` before `open_hour` runs
     /// past midnight. Separate from `cyclicality`, which is when experiments ARRIVE.
     #[serde(default = "crate::parameters::defaults::default_open_hour")]

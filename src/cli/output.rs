@@ -201,7 +201,7 @@ fn print_timing_metrics(r: &engine::Results) {
     println!("Facility util:   {:.1}%", r.facility_utilization);
     print_class_use(r);
     if !r.hours.always_open() {
-        println!("Lab hours:       {}, nothing new starts outside them", r.hours.text());
+        println!("Lab hours:       {}, new experiments start only inside them", r.hours.text());
     }
     println!("System eff (√):  {:.1}%  [geometric mean of exec & util]", r.system_efficiency);
     if let Some(d) = r.calendar_drift {
