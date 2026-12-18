@@ -1,4 +1,4 @@
-// advanced/ — the 3 rules named after completion-time and bench-aware placement. critical, a
+// advanced/ — the 3 rules named after completion-time and bench-aware placement, and ewr. critical, a
 // load-only alias, was merged into heft in slice 10 and has no entry of its
 // own: heft's says so. Each entry says what the rule does (the 2026-11-28 scheduler audit): heft is
 // the algorithm it is named after, mct, and benchaware is simlab's
@@ -19,4 +19,8 @@ export const ADVANCED_SCHED_TOPICS: readonly TopicDoc[] = [
   ruleTopic("benchaware", "Admission: first submitted · Instruments: earliest finish + bench load per instrument", [
     "A simlab heuristic with no published algorithm (the nearest literature is join-the-least-loaded server group). A step goes to the instrument of least earliest finish + 1 x load, where load is the minutes in service, under repair, queued or travelling at the bench's instruments that can serve the step, divided by their number. So a bench is not loaded for being bigger or for storage traffic, and among similar finishes the less loaded wins. The weight 1 is fixed. There is no locality term. Instruments serve first-come, and a failure's reroute uses this rule.",
   ], ["dist-balance", "sched-momentum", "failures"]),
+  ruleTopic("ewr", "Admission: least work remaining · Instruments: least priced work remaining, placed by least insertion cost", [
+    "Experiment-weighted routing. Every waiting step x weighs w = 1 / K, K its experiment's key in prw (its remaining work, each pool's minutes at that pool's price), and every instrument serves in prw's order. When a step e is ready, for each instrument that may serve it: the work already on its way there counts as ahead, then the waiting steps of key at most e's; e would start after those, after any step of larger key that starts before e arrives, and not before e arrives. It would then go ahead of the remaining larger-key steps J.",
+    "The cost there is start + p + p x the sum over J of K_e / K_x, p e's minutes there. Divided by K_e it is exactly the rise in the sum of w x finish time over that queue if nothing else arrives: e finishes at start + p and each step of J p later. The step goes to the least cost; ties to the earliest start as fcfs counts it, then the lowest instrument. With every key equal and equal minutes nothing is overtaken and the cost is the work there plus p, which is earliest start when trips are nil. Storage admits by least work remaining, unpriced.",
+  ], ["sched-prw", "sched-mct"]),
 ];

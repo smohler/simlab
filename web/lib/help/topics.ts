@@ -163,7 +163,7 @@ const SETTINGS_FILE: HelpTopic = {
     { code: '{\n  "bpa_num": 5,\n  "ipb_num": 5,', note: "Names as All settings shows them; one left out takes its default." },
     { code: '  "samples_min": 2,\n  "samples_max": 3,', note: "The fewest and the most." },
     { code: '  "multi_short_time": {\n    "type": "normal",\n    "params": { "mean": 15, "std_dev": 3.75 } },', note: "Minutes, or a distribution: constant, normal, lognormal, uniform, beta, exponential, gamma." },
-    { code: '  "scheduler_type": "balanced"\n}', note: "Any of the 30 rule names." },
+    { code: '  "scheduler_type": "balanced"\n}', note: "Any of the 31 rule names." },
   ],
   notes: ["simlab --template writes one with every setting. The seed and the lab and experiment files are not in it."],
 };
