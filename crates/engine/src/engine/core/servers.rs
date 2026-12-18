@@ -41,11 +41,14 @@ pub struct Server {
     /// Entries served together with the one in `Busy`, in one run (a `batch` instrument, issue
     /// #26): each counted like the one in service.
     pub riders: Vec<Entry>,
+    /// Finished plates still inside it, waiting for a carrier (`carry/held.rs`): it starts
+    /// nothing while any is. Always 0 without `[[carrier]]`.
+    pub held: u16,
 }
 
 impl Default for Server {
     fn default() -> Self {
-        Self { state: ServerState::Idle, queue: Vec::new(), queued_minutes: 0.0, jobs: 0, plates: 0, slots: 1, inbound_minutes: 0.0, inbound_jobs: 0, inbound_plates: 0, riders: Vec::new() }
+        Self { state: ServerState::Idle, queue: Vec::new(), queued_minutes: 0.0, jobs: 0, plates: 0, slots: 1, inbound_minutes: 0.0, inbound_jobs: 0, inbound_plates: 0, riders: Vec::new(), held: 0 }
     }
 }
 
@@ -169,7 +172,7 @@ impl Server {
 
     /// Idle with someone waiting: the dispatch step serves it.
     pub fn dispatchable(&self) -> bool {
-        self.state == ServerState::Idle && !self.queue.is_empty()
+        self.state == ServerState::Idle && self.held == 0 && !self.queue.is_empty()
     }
 
     /// This server as a routing candidate for a step of `minutes`, reached after `transit`:

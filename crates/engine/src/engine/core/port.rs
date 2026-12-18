@@ -129,8 +129,9 @@ impl Core<'_> {
         }
         let admitted = self.admit_all();
         let dispatched = self.dispatch_all();
+        let freed = self.carry.on && self.settle_doors();
         self.arm_timer();
-        dispatched || admitted || moved
+        dispatched || admitted || moved || freed
     }
 
     /// An answer from the port: the clock moves to it, then it is applied.
@@ -157,8 +158,8 @@ impl Core<'_> {
             Kind::Crew(true) => self.operator_free(),
             Kind::Crew(false) => self.crew_wake(),
             Kind::Arrive(exp) => self.arrive(exp),
-            Kind::Join { job, node, minutes } => self.arrive_at(job, node, minutes),
-            Kind::Deliver { .. } | Kind::Carriers => self.carry_event(kind),
+            Kind::Join { job, node, minutes } => _ = self.arrive_at(job, node, minutes),
+            Kind::Deliver { .. } | Kind::Carriers | Kind::Pickup { .. } => self.carry_event(kind),
             Kind::Release(exp) => self.release_due(exp),
             Kind::Expire(key) => self.expire(key),
             Kind::Timer => self.timer(),

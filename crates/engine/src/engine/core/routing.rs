@@ -103,22 +103,28 @@ impl Core<'_> {
     /// With carriers (`carry`), a job that changes place waits for one instead.
     pub(super) fn send(&mut self, t: f64, job: Job, node: NodeId, minutes: f64) {
         if self.carry.on && job.from != node {
-            return self.request_move(job, node, (minutes, t - self.now), vec![job.from]);
+            let pickups = self.plates_of_job(job).into_iter().map(|p| (job.from, p)).collect();
+            return self.request_move(job, node, (minutes, t - self.now), pickups);
+        }
+        if self.carry.on && !self.can_take_now(node) {
+            // Already at `node`, which can neither start it now nor keep it waiting: it parks.
+            return self.park_job(job, node);
         }
         self.servers.list[node].expect(minutes, job.plates);
         self.events.push(t, Kind::Join { job, node, minutes });
     }
 
-    /// A [`Kind::Join`]: the job reached `node`.
-    pub(super) fn arrive_at(&mut self, job: Job, node: NodeId, minutes: f64) {
+    /// A [`Kind::Join`]: the job reached `node`. The entry it became, if it joined the queue there.
+    pub(super) fn arrive_at(&mut self, job: Job, node: NodeId, minutes: f64) -> Option<EntryId> {
         self.servers.list[node].arrived(minutes, job.plates);
         if self.expired_on_arrival(job, node) {
-            return;
+            return None;
         }
         if self.servers.list[node].is_down() && !job.visit.pinned() && self.any_up(job) {
-            return self.route_and_travel(Job { from: node, ..job }, &[node]);
+            self.route_and_travel(Job { from: node, ..job }, &[node]);
+            return None;
         }
-        self.enter(job, node, minutes);
+        Some(self.enter(job, node, minutes))
     }
 
     /// `job` joins `node`'s queue now, taking `minutes` there.

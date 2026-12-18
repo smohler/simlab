@@ -13,11 +13,14 @@
 //! - `hours`: outside the lab's hours no new experiment starts, and one under way runs on.
 //! - `carry`: carriers carry one load at a time, wait for their shift, and report their work
 //!   and the deliveries that came late.
+//! - `doors`: holding at a full door, blocking by a finished plate, stowing for a sibling.
+//! - `swap`: a unit at a blocked door swaps, and small labs with no room anywhere all finish.
 //! - `types`: a step that names an instrument type is served only by that type.
 //! - `order`: local and the fleet stand-in settle a generated week identically.
 //! - `unchanged`: a lab without carriers or stacks runs a seeded week exactly as before them.
 
 mod carry;
+mod doors;
 mod failure;
 mod fcfsrun;
 mod fleet;
@@ -26,5 +29,6 @@ mod hours;
 mod lab;
 mod order;
 mod repair;
+mod swap;
 mod types;
 mod unchanged;
