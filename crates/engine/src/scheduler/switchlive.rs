@@ -88,6 +88,18 @@ impl Session for Live {
         self.current.borrow().hold(ctx)
     }
 
+    fn timetable(&self) -> bool {
+        self.current.borrow().timetable()
+    }
+
+    fn wait(&self, ctx: &PickCtx) -> bool {
+        self.current.borrow().wait(ctx)
+    }
+
+    fn replans(&self) -> bool {
+        self.current.borrow().replans()
+    }
+
     fn carry(&self, ctx: &CarryCtx) -> usize {
         self.current.borrow().carry(ctx)
     }

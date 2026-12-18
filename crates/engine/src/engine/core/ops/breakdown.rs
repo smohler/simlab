@@ -8,7 +8,8 @@
 //! idle instrument goes down at once; a busy one when its service ends, because a running step
 //! is never interrupted; one already down skips it. Going down is a failure's response with no
 //! failed service: down for its repair (`Kind::Up` brings it back), and everything waiting there
-//! routed again (`failure.rs`). The next breakdown is drawn from the end of the repair. Each is
+//! routed again (`failure.rs`; kept there under a
+//! timetable, `Session::timetable`). The next breakdown is drawn from the end of the repair. Each is
 //! reported in `Results.breakdowns`.
 
 use super::super::entry::{Map, NodeId};
@@ -75,8 +76,7 @@ impl Core<'_> {
         self.servers.list[node].down(until);
         self.events.push(until, Kind::Up(node));
         self.breakdowns.list.push(Breakdown { node, start: self.now, end: until });
-        let waiting = self.servers.list[node].drain_movable();
-        waiting.into_iter().for_each(|e| self.reoffer(e, node));
+        self.move_waiting(node);
         let next = until + self.gap(node);
         self.events.push(next, Kind::Breakdown(node));
     }

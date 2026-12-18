@@ -32,7 +32,7 @@ fn route(graph: &Graph, servers: &Servers, cands: &[Candidate], router: impl FnO
     let exps = experiments(&[0.0], &[5.0], &layout);
     let lab = LabState { graph, servers, layout: &layout, carriers: &[] };
     let (exp, origin) = (exps.get(0), cands[0].node);
-    let ctx = RouteCtx { now: NOW, exp, step: 0, visit: Visit::Process, plates: 1, origin, time_sensitive: false, next_class: None, candidates: cands, lab: &lab, exps: &exps };
+    let ctx = RouteCtx { now: NOW, exp, step: 0, visit: Visit::Process, plate: None, plates: 1, origin, time_sensitive: false, next_class: None, candidates: cands, lab: &lab, exps: &exps };
     router(&ctx)
 }
 
