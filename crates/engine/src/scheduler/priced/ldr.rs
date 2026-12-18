@@ -55,6 +55,7 @@ impl Scheduler for Ldr {
     }
 }
 
+#[derive(Clone)]
 struct Lasting {
     order: PricedOrder,
     history: History,

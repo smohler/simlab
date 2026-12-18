@@ -58,6 +58,7 @@ struct StepSpy {
     order: Arc<Mutex<Vec<usize>>>,
 }
 
+#[derive(Clone)]
 struct Spying(Arc<Mutex<Vec<usize>>>);
 
 impl Scheduler for StepSpy {

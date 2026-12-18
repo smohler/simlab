@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// One run following a plan: the session the engine talks to; the plan's book does the work.
+#[derive(Clone)]
 pub(super) struct Follow {
     book: Book,
 }
@@ -35,6 +36,7 @@ impl Follow {
 }
 
 /// The plan, and how far each instrument is through its sequence.
+#[derive(Clone)]
 struct Book {
     plan: Arc<Timetable>,
     /// Where each entry is routed, and its place in that instrument's sequence.

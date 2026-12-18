@@ -20,7 +20,7 @@ function src(path: string): string {
   return readFileSync(resolve(__dirname, "../../../../crates", path), "utf8");
 }
 
-/** Every name in registry.rs's four dispatch tables — the 33 reachable names. */
+/** Every name in registry.rs's four dispatch tables — the 34 reachable names. */
 function schedulerNames(): string[] {
   const table = src("engine/src/scheduler/registry.rs").split("/// Valid names")[0];
   return [...table.matchAll(/^\s*\("([a-z]+)", \|\| Box::new\(.*\)\),$/gm)].map((m) => m[1]);
@@ -72,9 +72,9 @@ describe("sim coverage", () => {
   // else in the schedulers chapter must be a name the registry can resolve.
   const CONCEPTS = ["sched-model", "sched-metadata", "sched-classes", "sched-preempt", "sched-capacity", "sched-collapse"];
 
-  it("documents all 33 schedulers", () => {
+  it("documents all 34 schedulers", () => {
     const names = schedulerNames();
-    expect(names).toHaveLength(33);
+    expect(names).toHaveLength(34);
     const missing = names.filter((n) => !topicById(`sched-${n}`));
     expect(missing, `undocumented schedulers: ${missing.join(", ")}`).toEqual([]);
   });

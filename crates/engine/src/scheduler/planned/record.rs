@@ -55,6 +55,17 @@ struct Recording {
     out: Arc<Mutex<Timetable>>,
 }
 
+/// A copy for a snapshot of the run (`Session::fork`) writes into a timetable of its OWN, a copy
+/// of the one recorded so far: a continuation never writes into the run's recording, which the
+/// run goes on writing unaffected. To read a continuation's timetable, continue the snapshot
+/// under a `Recorder` of its rule (`Snapshot::resume_under`).
+impl Clone for Recording {
+    fn clone(&self) -> Self {
+        let so_far = self.out.lock().expect("the recorded timetable").clone();
+        Self { inner: self.inner.clone(), out: Arc::new(Mutex::new(so_far)) }
+    }
+}
+
 impl Recording {
     fn write(&self, f: impl FnOnce(&mut Timetable)) {
         f(&mut self.out.lock().expect("the recorded timetable"));

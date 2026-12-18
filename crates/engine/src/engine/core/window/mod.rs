@@ -11,7 +11,7 @@ use expiry::Watch;
 /// The run's window state: the plates on their way back to storage to wait for a release, by
 /// (experiment, plate), and how many each experiment still has on the way; the released jobs
 /// that may still expire, those that expired while travelling, and how many plate-visits expired.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Windows {
     stowing: Map<(ExpId, u16), ()>,
     outstanding: Map<ExpId, usize>,

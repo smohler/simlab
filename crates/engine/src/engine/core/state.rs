@@ -48,6 +48,19 @@ impl<'a> Setup<'a> {
         };
         Self { graph, params, events, seed, plans: events.iter().map(plan).collect() }
     }
+
+    pub(super) fn ground(&self) -> Ground<'a> {
+        Ground { graph: self.graph, params: self.params, events: self.events }
+    }
+}
+
+/// What a run borrows for its whole length: the facility, its parameters and the week. A
+/// snapshot's continuation is given its own (`snapshot`), its parameters possibly not the run's.
+#[derive(Clone, Copy)]
+pub(super) struct Ground<'a> {
+    pub graph: &'a Graph,
+    pub params: &'a Parameters,
+    pub events: &'a [DemandEvent],
 }
 
 /// A plate (or a group) passing back through storage between two steps on one instrument (Q3):
@@ -66,6 +79,8 @@ pub(super) struct Core<'a> {
     pub graph: &'a Graph,
     pub params: &'a Parameters,
     pub seed: u64,
+    /// The week, in its own order (what a snapshot's continuation reports on, `snapshot`).
+    pub week: &'a [DemandEvent],
     pub demand: Map<ExpId, &'a DemandEvent>,
     pub layout: Layout,
     pub servers: Servers,
@@ -133,7 +148,7 @@ impl<'a> Core<'a> {
         let storage = layout.class(STORAGE_TRAITS).to_vec();
         let init = Init { seed: setup.seed, graph, params, events: setup.events, now: 0.0 };
         Self {
-            graph, params, seed: setup.seed, demand: setup.events.iter().map(|e| (e.experiment_id, e)).collect(),
+            graph, params, seed: setup.seed, week: setup.events, demand: demand(setup.events),
             exps: experiments(setup, &layout), servers: Servers::new(graph.nodes.len()), events: Events::default(),
             gate: Gate::default(), slots: slots(graph, storage, params.storage_capacity), tracks: Map::default(),
             homes: Map::default(), parked: Map::default(), record: Record::default(), ids: EntryIds::default(),
@@ -162,7 +177,7 @@ impl<'a> Core<'a> {
 /// When a job first queued for a visit, by (experiment, step, plate, visit), for the jobs a failure
 /// (or a repair's re-offer) moved: the wait already done is recorded as waiting, not lost into
 /// transit. Its own type so the run's state stays cohesive.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Since(Map<(ExpId, u16, Option<u16>, Visit), f64>);
 
 impl Since {
@@ -179,6 +194,11 @@ impl Since {
         let key = (entry.exp, entry.step, entry.plate, entry.visit);
         self.0.remove(&key).map_or(*entry, |ready| Entry { ready, ..*entry })
     }
+}
+
+/// Each experiment of the week, by id.
+pub(super) fn demand(events: &[DemandEvent]) -> Map<ExpId, &DemandEvent> {
+    events.iter().map(|e| (e.experiment_id, e)).collect()
 }
 
 /// Every event's live view, with its plan and its task.

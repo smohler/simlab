@@ -41,7 +41,7 @@ impl Scheduler for Coffman {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Labelled {
     order: Futures,
     /// Each live experiment's future, per step.

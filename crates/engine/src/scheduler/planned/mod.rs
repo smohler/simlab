@@ -35,7 +35,7 @@ pub fn plan_day(graph: &Graph, params: &Parameters, events: &[DemandEvent], seed
 
 /// `graph` and `params` with every failure off: the run's rate, and each instrument's own rate
 /// and calendar breakdowns.
-fn failure_free(graph: &Graph, params: &Parameters) -> (Graph, Parameters) {
+pub(crate) fn failure_free(graph: &Graph, params: &Parameters) -> (Graph, Parameters) {
     let mut graph = graph.clone();
     for node in &mut graph.nodes {
         (node.ops.fail_rate, node.ops.mtbf) = (Some(0.0), None);

@@ -29,7 +29,7 @@ use crate::paths::{DotPath, ExperimentPath, Failure};
 pub(super) const NO_HOME: NodeId = NodeId::MAX;
 
 /// One admitted experiment's record so far.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Book {
     dots: Vec<DotPath>,
     failures: Vec<Failure>,
@@ -39,7 +39,7 @@ struct Book {
 }
 
 /// Every admitted experiment's record, and the outcomes of those that finished, in finish order.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Record {
     books: Map<ExpId, Book>,
     done: Vec<Outcome>,
@@ -137,6 +137,11 @@ impl Record {
     /// How many admitted experiments have not finished.
     pub fn open_count(&self) -> usize {
         self.books.len()
+    }
+
+    /// When the admitted, unfinished `exp` was admitted.
+    pub fn admitted(&self, exp: ExpId) -> f64 {
+        self.books.get(&exp).unwrap_or_else(|| panic!("no record for experiment {exp}")).admitted
     }
 
     fn book(&mut self, exp: ExpId) -> &mut Book {

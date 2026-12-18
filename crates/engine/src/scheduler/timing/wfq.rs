@@ -44,7 +44,7 @@ impl Scheduler for Wfq {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Tags {
     lanes: Lanes,
     /// The finish tag of each queued step, by entry.

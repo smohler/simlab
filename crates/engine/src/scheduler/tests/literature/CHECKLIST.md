@@ -1,6 +1,6 @@
 # Scheduler Validation Checklist
 
-**Status: all 33 rules run natively on the event core, 30 as the algorithm their name says and 3
+**Status: all 34 rules run natively on the event core, 31 as the algorithm their name says and 3
 (adaptive, benchaware, momentum) as stated simlab heuristics.** `critical` is a load-only alias of
 heft (entry 29), `greedy` of random (entry 3). The 2026-11-28 scheduler audit
 (`target/audit/REPORT.md`) had found that each check this file used to carry was false: the tests
@@ -211,6 +211,11 @@ counts its time against efficiency like transit).
   - Implementation: `carrier/ucf.rs` over `CarryCtx` and `LabState::carriers` (`carrier/units.rs`). Stated: the pickup estimate 5 is tuned; a group picked up in several places is costed from its farthest pickup; without carriers the engine never asks, and the rule is srtf.
   - L2: `tests/it/textbook/carrier/ucf.rs`: the move that empties a blocked instrument with a unit at its door goes first and releases the unit (hand-worked against srtf's oldest-first); a blocked destination costs the pickup estimate more (the cost read on the engine's own context, hand-worked); without carriers ucf's week is srtf's exactly.
 
+- [x] [x] **35. car** (`carrier/car.rs`, `carrier/place.rs`, native `Car`): implemented to its definition.
+  - Definition: route a ready step to the least `Gamma_i = S_i + p_ie + 30 [only a person can make the move] + z_i / 2`; `g_i` the earliest a unit whose kind serves the plates' places and `i` can reach the farthest plate (when next free: now, its trip's end, the end of the service at its holding door, its next opening; plus the empty leg); `S_i = max(g_i + tau_oi, start_est_i)`, no earlier than a unit serving `i`'s bench can reach `i` when a finished plate is inside; `z_i` from `S_i + p_ie` until a kind serving `i`'s bench and the plates' storage is at work. Placement: the bench of least planned work per instrument + 60 per step of the experiment whose type the bench lacks. Carrier order ucf; queues and admission srtf.
+  - Implementation: `car.rs` (the cost; the plates' places from `on_enqueue`, their storage from `on_route`), `place.rs` (placement), `units.rs` (reach, shifts). Stated: the constants 30, 1/2, 60 are tuned; a plate already at the candidate needs no unit; without carriers `g` is now, no move is a person's and `z` is 0, so it routes by earliest finish.
+  - L2: `tests/it/textbook/carrier/car.rs`: a person-only move is avoided when the arm's alternative finishes within 30 minutes and taken beyond (hand-worked against earliest start); placement keeps each experiment on the bench with its type, with or without carriers; without carriers it waits for a fast busy instrument where earliest start takes the slow idle one.
+
 ---
 
-## Progress: 33 rules native on the event core (30 named algorithms, 3 stated simlab heuristics); critical is merged into heft
+## Progress: 34 rules native on the event core (31 named algorithms, 3 stated simlab heuristics); critical is merged into heft

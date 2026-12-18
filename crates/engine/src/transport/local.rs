@@ -17,6 +17,7 @@ use std::collections::BinaryHeap;
 /// A future event: one outstanding operation, keyed on departure. `Ord` is reversed so
 /// the max-heap pops the earliest, and ties break on ticket so same-instant departures
 /// settle in submission order rather than by heap layout.
+#[derive(Clone)]
 struct Booked {
     departure: f64,
     ticket: Ticket,
@@ -63,6 +64,24 @@ impl<'a> Local<'a> {
     }
 }
 
+/// A `Local`'s whole state, owned: the calendar, the answers still due and the ticket counter.
+/// What a snapshot of a run keeps of its transport (`Devices::reservations`).
+#[derive(Clone)]
+pub struct Reservations {
+    busy: Busy,
+    pending: BinaryHeap<Booked>,
+    issued: u64,
+}
+
+impl Reservations {
+    /// A `Local` that carries on from these: it answers what was due, and tickets go on from
+    /// the last one issued. The answers move into it; the calendar stays here, borrowed.
+    pub fn local(&mut self) -> Local<'_> {
+        let pending = std::mem::take(&mut self.pending);
+        Local { busy: &mut self.busy, pending, issued: self.issued }
+    }
+}
+
 impl Devices for Local<'_> {
     /// `dispatch`'s former body: reserve at submission, so the instrument is held from
     /// handover. Only the answer is deferred.
@@ -105,6 +124,10 @@ impl Devices for Local<'_> {
 
     fn calendar(&self) -> &Busy {
         self.busy
+    }
+
+    fn reservations(&self) -> Option<Reservations> {
+        Some(Reservations { busy: self.busy.clone(), pending: self.pending.clone(), issued: self.issued })
     }
 }
 

@@ -3,7 +3,7 @@ mod basic;
 mod carrier;
 // The rule interface (ENGINE_PLAN 2): `session` holds the stateless `Scheduler` and its per-run
 // `Session`, `compose` the shared routers and picks, `keyed` a rule made of a key. `engine::run`
-// drives the event core with a `Scheduler`; all 33 rules are native (`registry.rs`).
+// drives the event core with a `Scheduler`; all 34 rules are native (`registry.rs`).
 pub mod compose;
 pub mod context;
 pub mod keyed;
@@ -20,13 +20,13 @@ pub mod switching;
 
 pub use advanced::{benchaware, mct, Heft};
 pub use basic::{balanced, shortestqueue, Fcfs, Random, Lcfs, RoundRobin};
-pub use carrier::{ucf, Ucf};
+pub use carrier::{ucf, Car, Ucf};
 pub use priced::{Ewr, Ldr, Prw};
 pub use priority::{priority, Adaptive, Cfs, Lookahead, Lottery, Mlfq, Momentum, Multilevel, Stride};
 pub use timing::{dms, edf, hrrn, ljf, lrtf, rms, sjf, srtf, Coffman, Llf, Wfq};
 pub use keyed::Routed;
 pub use context::{AdmitCtx, Candidate, CarrierView, CarryCtx, HoldCtx, MoveView, PickCtx, RouteCtx};
-pub use session::{Init, Scheduler, Served, Session};
+pub use session::{Fork, Init, Scheduler, Served, Session};
 pub use registry::{from_name, names, try_from_name};
 pub use switching::{Switch, Switching};
 pub use planned::{day_problem, plan_day, Following, Planned, Recorder};

@@ -15,7 +15,7 @@ use super::super::entry::{Entry, Map, NodeId};
 use crate::engine::BatchFill;
 
 /// Each batch instrument's runs and the entries they took (issue #47).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(in super::super) struct Fills(Map<NodeId, (usize, usize)>);
 
 impl Fills {

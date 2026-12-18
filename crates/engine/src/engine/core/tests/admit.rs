@@ -40,6 +40,7 @@ fn keyed(dir: Dir) -> Box<dyn Session> {
 /// The default session admits the earliest submission; ties to the lowest id.
 #[test]
 fn the_default_admission_is_fifo_by_submission() {
+    #[derive(Clone)]
     struct Plain;
     impl Session for Plain {}
     assert_eq!(first(&Plain, &[30.0, 10.0, 10.0, 10.0]), 0);

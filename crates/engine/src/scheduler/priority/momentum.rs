@@ -68,6 +68,7 @@ impl Series {
 }
 
 /// One series per instrument.
+#[derive(Clone)]
 struct Load {
     loads: Vec<Series>,
 }

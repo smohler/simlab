@@ -16,12 +16,12 @@ function rustLabels(): Map<string, string> {
 describe("rule labels", () => {
   it("label every rule exactly as the command line does", () => {
     const rust = rustLabels();
-    expect(rust.size).toBe(33);
+    expect(rust.size).toBe(34);
     const differ = SCHEDULER_NAMES.filter((n) => ruleLabel(n) !== rust.get(n));
     expect(differ, `labels that differ from descs.rs: ${differ.join(", ")}`).toEqual([]);
   });
 
-  // Every one of the 33 rules runs as its algorithm (or its stated
+  // Every one of the 34 rules runs as its algorithm (or its stated
   // simlab heuristic) on the event core, so no label may hedge with "Not yet" or "Today:".
   const GENUINE = SCHEDULER_NAMES;
 

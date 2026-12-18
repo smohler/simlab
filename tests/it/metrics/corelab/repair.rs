@@ -13,6 +13,7 @@ use rand::RngCore;
 /// Routes a step back to where the plate stands when that is a candidate, else to the first
 /// candidate: after a failure with the whole class down, the instrument that just failed it,
 /// whatever its repair time. The decision under test is the engine's, not this.
+#[derive(Clone)]
 struct Stay;
 
 impl Scheduler for Stay {
