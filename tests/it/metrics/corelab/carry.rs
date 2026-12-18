@@ -14,6 +14,11 @@ pub fn lab(carriers: &str) -> String {
     format!("{head}{carriers}\n{a}{b}")
 }
 
+/// The lab with `stack` on Inc.
+pub fn stacked(carriers: &str, stack: usize) -> String {
+    lab(carriers).replace("processing_time = 5.0 }", &format!("processing_time = 5.0, stack = {stack} }}"))
+}
+
 pub const ONE_ARM: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 1";
 
 /// `n` one-plate experiments at 0, each incubating 5 min, none measured.

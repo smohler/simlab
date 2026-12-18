@@ -33,10 +33,12 @@ impl Core<'_> {
             return self.release_unit(unit);
         }
         self.carry.door.entry(node).or_default().push((id, unit, self.now));
+        // A move waiting to take a finished plate out of `node` may now swap with this unit.
+        self.assign_carriers();
     }
 
     /// Plates in `node`'s queue that wait in its stack: not held at its door, not handed in.
-    fn waiting(&self, node: NodeId) -> usize {
+    pub(super) fn waiting(&self, node: NodeId) -> usize {
         let door = self.carry.door.get(&node).map_or(&[][..], Vec::as_slice);
         let loaded = self.carry.loaded.get(&node).map_or(&[][..], Vec::as_slice);
         let stacked = |id: &EntryId| !door.iter().any(|d| d.0 == *id) && !loaded.contains(id);
@@ -44,7 +46,7 @@ impl Core<'_> {
     }
 
     /// Plates `node` may keep waiting beside it (`stack`); any number when it states none.
-    fn stack(&self, node: NodeId) -> usize {
+    pub(super) fn stack(&self, node: NodeId) -> usize {
         self.graph.nodes[node].ops.stack.unwrap_or(usize::MAX)
     }
 
@@ -61,7 +63,9 @@ impl Core<'_> {
         let mut nodes: Vec<NodeId> = self.carry.door.keys().chain(self.carry.loaded.keys()).copied().collect();
         nodes.sort_unstable();
         nodes.dedup();
-        nodes.into_iter().fold(false, |freed, node| self.settle_door(node) | freed)
+        let freed = nodes.into_iter().fold(false, |freed, node| self.settle_door(node) | freed);
+        self.assert_stacks();
+        freed
     }
 
     fn settle_door(&mut self, node: NodeId) -> bool {
