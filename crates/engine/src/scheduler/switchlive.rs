@@ -15,6 +15,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 /// The run's `Init`, owned, so an incoming policy can open its session mid-run.
+#[derive(Clone)]
 pub(super) struct Run {
     pub seed: u64,
     pub graph: Graph,
@@ -32,11 +33,22 @@ pub(super) struct Live {
     in_system: usize,
     /// The latest instant a hook was told: when a swap commits at the barrier, the incoming session opens then.
     seen: std::cell::Cell<f64>,
+    /// A copy for a snapshot of the run (`Session::fork`): it follows the policy in force at the
+    /// instant and never commits a requested swap, which belongs to the live run the watcher
+    /// serves (a copy that committed it would take it from that run).
+    detached: bool,
+}
+
+impl Clone for Live {
+    fn clone(&self) -> Self {
+        let (current, run, backlog) = (self.current.clone(), self.run.clone(), self.backlog.clone());
+        Self { shared: Arc::clone(&self.shared), current, run, backlog, in_system: self.in_system, seen: self.seen.clone(), detached: true }
+    }
 }
 
 impl Live {
     pub fn new(shared: Arc<Shared>, current: RefCell<Box<dyn Session>>, run: Run) -> Self {
-        Self { shared, current, run, backlog: Vec::new(), in_system: 0, seen: std::cell::Cell::new(0.0) }
+        Self { shared, current, run, backlog: Vec::new(), in_system: 0, seen: std::cell::Cell::new(0.0), detached: false }
     }
 
     /// Swap in the pending policy, if any. Caller has established that the system is empty.
@@ -55,7 +67,7 @@ impl Live {
     }
 
     fn waiting(&self) -> bool {
-        self.shared.pending.lock().expect("the pending policy").is_some()
+        !self.detached && self.shared.pending.lock().expect("the pending policy").is_some()
     }
 }
 

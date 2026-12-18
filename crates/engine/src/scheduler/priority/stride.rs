@@ -42,7 +42,7 @@ impl Scheduler for Stride {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Passes {
     lanes: Lanes,
 }

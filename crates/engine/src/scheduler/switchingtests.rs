@@ -33,6 +33,7 @@ impl Scheduler for Probe {
     }
 }
 
+#[derive(Clone)]
 struct ProbeSession {
     joined: Arc<AtomicUsize>,
     held: Arc<AtomicUsize>,

@@ -17,7 +17,7 @@ use crate::parameters::Hours;
 
 /// The crew's state: who is free, the instruments waiting to load or to be unloaded, the runs
 /// ended and not yet unloaded (with when they started and the device's own wait), and the tally.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(in super::super) struct Shift {
     crew: Option<Crew>,
     free: usize,

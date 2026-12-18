@@ -15,7 +15,7 @@ use crate::paths::plan::Plan;
 use std::collections::HashMap;
 
 /// Every distinct future seen, with where each stands in the order.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Futures {
     ids: HashMap<Vec<u32>, u32>,
     /// A future's successors, largest first (by rank).

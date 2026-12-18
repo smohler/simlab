@@ -32,7 +32,7 @@ impl Scheduler for RoundRobin {
 }
 
 /// One run: the turn book (`scheduler/shares.rs`).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Rotation(Turns);
 
 impl Session for Rotation {

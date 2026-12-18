@@ -26,7 +26,7 @@ pub use priority::{priority, Adaptive, Cfs, Lookahead, Lottery, Mlfq, Momentum, 
 pub use timing::{dms, edf, hrrn, ljf, lrtf, rms, sjf, srtf, Coffman, Llf, Wfq};
 pub use keyed::Routed;
 pub use context::{AdmitCtx, Candidate, CarrierView, CarryCtx, HoldCtx, MoveView, PickCtx, RouteCtx};
-pub use session::{Init, Scheduler, Served, Session};
+pub use session::{Fork, Init, Scheduler, Served, Session};
 pub use registry::{from_name, names, try_from_name};
 pub use switching::{Switch, Switching};
 pub use planned::{plan_day, Following, Planned, Recorder};

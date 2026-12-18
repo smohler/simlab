@@ -49,7 +49,7 @@ fn virtual_minutes(minutes: f64, t: f64) -> f64 {
     minutes * NICE_0 / t
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Runtimes {
     lanes: Lanes,
 }

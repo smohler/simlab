@@ -22,7 +22,7 @@ use crate::graph::Graph;
 use crate::graph::lab::Zone;
 
 /// The tables, the experiments in progress in each copy, and each placed experiment's copy.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Cells {
     zones: Vec<Zone>,
     running: Map<(usize, u16), usize>,

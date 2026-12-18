@@ -56,6 +56,7 @@ fn a_time_sensitive_step_is_held_in_place_by_default() {
 /// are time-sensitive, exactly as an untimed L does.
 #[test]
 fn holding_is_the_rules_answer() {
+    #[derive(Clone)]
     struct NeverHolds;
     impl Session for NeverHolds {
         fn hold(&self, _ctx: &HoldCtx) -> bool {

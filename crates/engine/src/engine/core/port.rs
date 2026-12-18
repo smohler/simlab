@@ -24,43 +24,52 @@
 //! and only while work is left, so a periodic timer cannot keep an empty run alive.
 
 use super::events::Kind;
-use super::state::{Core, Setup};
+use super::state::{Core, Ground, Setup};
 use crate::engine::{Outcome, Results, TimeSensitive};
+use crate::paths::Busy;
 use crate::scheduler::Scheduler;
 use crate::transport::{Clock, Devices, Settled, Ticket};
 
 /// Run `rule` over `setup` on the event core, against `devices` on `clock`. The same `Results`
 /// as `engine::run_with_devices` reports, from the same metric code.
 pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> Results {
-    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills, carriers }) = drive_all(setup, rule, devices, clock);
+    let mut core = Core::new(setup, rule, devices, clock);
+    core.start();
+    let ran = drive_all(core);
+    report(setup.ground(), rule, devices.calendar(), ran)
+}
+
+/// The `Results` of a run driven to its end: a whole run's, or a snapshot's continuation's.
+pub(super) fn report(run: Ground, rule: &dyn Scheduler, calendar: &Busy, ran: (Vec<Outcome>, Tally)) -> Results {
+    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills, carriers }) = ran;
     // The warm-up (issue #33): what was submitted before it ran and is in the timetable
     // (`experiments`), but no figure counts it.
-    let outcomes: Vec<Outcome> = every.iter().filter(|o| o.requested >= setup.params.warmup).cloned().collect();
-    let events = super::derived::as_run(setup.events, &arrivals);
+    let outcomes: Vec<Outcome> = every.iter().filter(|o| o.requested >= run.params.warmup).cloned().collect();
+    let events = super::derived::as_run(run.events, &arrivals);
     let deadlines = crate::engine::Deadlines::of(&events, &outcomes);
     let by_experiment = crate::engine::byexperiment::of(&events, &outcomes);
-    let mut results = super::super::runner::results(outcomes, (setup.graph, setup.params, &events), rule, devices.calendar().watermarks());
-    (results.cancelled, results.warmup, results.batch_fill) = (cancelled, setup.params.warmup, fills);
-    if setup.params.warmup > 0.0 {
+    let mut results = super::super::runner::results(outcomes, (run.graph, run.params, &events), rule, calendar.watermarks());
+    (results.cancelled, results.warmup, results.batch_fill) = (cancelled, run.params.warmup, fills);
+    if run.params.warmup > 0.0 {
         results.experiments = every;
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(setup, &results));
+    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(run, &results));
     results
 }
 
 /// A generated batch's last result counted, in minutes after the batch was submitted: `sim_span`
 /// is the latest finish of the counted experiments. An experiment file keeps its own submit
 /// times, so a run of one has none.
-fn makespan(setup: &Setup, r: &Results) -> Option<f64> {
-    let generated = !setup.events.iter().any(|e| e.from_file);
-    setup.params.day_batch.filter(|_| generated && r.completed > 0).map(|at| r.sim_span - at)
+fn makespan(run: Ground, r: &Results) -> Option<f64> {
+    let generated = !run.events.iter().any(|e| e.from_file);
+    run.params.day_batch.filter(|_| generated && r.completed > 0).map(|at| r.sim_span - at)
 }
 
 /// What a run counts besides its outcomes: the time-sensitive steps, the plate-visits given up
 /// on, the windows' report (expired, by step) and the breakdowns.
-struct Tally {
+pub(super) struct Tally {
     late: TimeSensitive,
     abandoned: usize,
     windows: (usize, Vec<crate::engine::StepResult>),
@@ -72,12 +81,11 @@ struct Tally {
     carriers: Option<crate::engine::Carriers>,
 }
 
-/// The finished experiments, and what the run counted ([`Tally`]).
-fn drive_all(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> (Vec<Outcome>, Tally) {
+/// Drive `core` to the end of its run: the finished experiments, and what the run counted
+/// ([`Tally`]). A whole run's core, or a snapshot's continuation's (`snapshot`).
+pub(super) fn drive_all(mut core: Core) -> (Vec<Outcome>, Tally) {
     #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
     let started = std::time::Instant::now();
-    let mut core = Core::new(setup, rule, devices, clock);
-    core.start();
     while let Some(t) = core.next_instant() {
         while core.step(t) {}
         #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
@@ -88,13 +96,13 @@ fn drive_all(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clo
     let windows = std::mem::take(&mut core.windows).report();
     let operators = core.crew_report(core.now);
     let (arrivals, cancelled) = (std::mem::take(&mut core.derived.arrived), core.derived.cancelled);
-    let (fills, carriers) = (core.fills.report(setup.graph), core.carry_report());
+    let (fills, carriers) = (core.fills.report(core.graph), core.carry_report());
     let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills, carriers };
     (core.finish(), tally)
 }
 
 impl Core<'_> {
-    fn start(&mut self) {
+    pub(super) fn start(&mut self) {
         let own = |e: &&&crate::demand::DemandEvent| e.dag.as_ref().is_none_or(|d| d.spawned.is_none());
         let mut arrivals: Vec<(f64, usize)> = self.demand.values().filter(own).map(|e| (e.time, e.experiment_id)).collect();
         arrivals.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -105,19 +113,25 @@ impl Core<'_> {
 
     /// Move to the next instant, applying the completion that set it, if one did.
     fn next_instant(&mut self) -> Option<f64> {
+        self.next_instant_by(f64::INFINITY)
+    }
+
+    /// The same, but only to an instant at or before `stop` (where a snapshot is taken,
+    /// `snapshot`): `None` leaves every later completion and event where it is.
+    pub(super) fn next_instant_by(&mut self, stop: f64) -> Option<f64> {
         if !self.work_left() {
             return None;
         }
         let horizon = self.events.peek_time().unwrap_or(f64::INFINITY);
-        if let Some((ticket, settled)) = self.devices.next_completion_by(horizon) {
+        if let Some((ticket, settled)) = self.devices.next_completion_by(horizon.min(stop)) {
             self.settle(ticket, settled);
             return Some(self.now);
         }
-        horizon.is_finite().then(|| self.advance(horizon))
+        (horizon.is_finite() && horizon <= stop).then(|| self.advance(horizon))
     }
 
     /// One pass of the instant `t`. True if anything happened.
-    fn step(&mut self, t: f64) -> bool {
+    pub(super) fn step(&mut self, t: f64) -> bool {
         let mut moved = false;
         while let Some((ticket, settled)) = self.devices.next_completion_by(t) {
             self.settle(ticket, settled);
@@ -183,7 +197,7 @@ impl Core<'_> {
         self.gate.arrive(exp);
     }
 
-    fn arm_timer(&mut self) {
+    pub(super) fn arm_timer(&mut self) {
         let Some(t) = self.session.next_timer().filter(|&t| t > self.now && t != self.armed) else { return };
         if self.work_left() {
             self.armed = t;

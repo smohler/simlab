@@ -22,6 +22,7 @@ use simlab::paths::Busy;
 use simlab::scheduler::{compose, Init, PickCtx, RouteCtx, Scheduler, Session};
 
 /// fcfs that keeps a timetable: work stays with the instrument it was routed to.
+#[derive(Clone)]
 struct Kept;
 
 impl Scheduler for Kept {
@@ -57,6 +58,7 @@ struct First {
     first: usize,
 }
 
+#[derive(Clone)]
 struct FirstRun {
     node: NodeId,
     first: usize,
