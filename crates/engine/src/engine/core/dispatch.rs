@@ -138,6 +138,7 @@ impl Core<'_> {
         let entry = self.servers.list[node].finish().unwrap_or_else(|| panic!("a completion at node {node}, which serves nothing"));
         let batch: Vec<Entry> = std::iter::once(entry).chain(self.servers.list[node].take_riders()).collect();
         self.servers.touch(node);
+        self.carry_freed(node);
         batch.iter().for_each(|&e| self.performed(e, node, (start, idle, end)));
         // Before the plan moves, so nothing is held at (or routed to) an instrument now down.
         self.break_if_pending(node);
