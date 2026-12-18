@@ -14,7 +14,7 @@ use super::lab::{chain, lab, run_on, scenario, Ran, LIQUID, STORE};
 use simlab::engine::core::NodeId;
 use simlab::paths::Busy;
 use simlab::scheduler::{compose, Init, RouteCtx, Scheduler, Served, Session};
-use simlab::engine::core::Entry;
+use simlab::engine::core::{Entry, ExpView, Job, Visit};
 use rand::RngCore;
 use std::sync::{Arc, Mutex};
 
@@ -26,6 +26,8 @@ struct Log {
     starts: Vec<(usize, NodeId, f64)>,
     served: Vec<Served>,
     withdrawn: Vec<(usize, NodeId, f64)>,
+    routed: Vec<(usize, Visit, NodeId, f64)>,
+    joined: Vec<(usize, Visit, NodeId)>,
 }
 
 /// fcfs that writes down what it sees.
@@ -55,6 +57,12 @@ impl Session for Spy {
     }
     fn on_withdraw(&mut self, entry: &Entry, at: NodeId, now: f64) {
         self.0.lock().unwrap().withdrawn.push((entry.exp, at, now));
+    }
+    fn on_route(&mut self, job: &Job, to: NodeId, now: f64) {
+        self.0.lock().unwrap().routed.push((job.exp, job.visit, to, now));
+    }
+    fn on_enqueue(&mut self, entry: &Entry, at: NodeId, _exp: &ExpView) {
+        self.0.lock().unwrap().joined.push((entry.exp, entry.visit, at));
     }
 }
 
@@ -206,4 +214,24 @@ fn a_pinned_entry_refused_to_the_limit_is_withdrawn_once() {
     assert_eq!(r.results.abandoned, 1);
     let left: Vec<(usize, NodeId)> = spy.0.lock().unwrap().withdrawn.iter().map(|w| (w.0, w.1)).collect();
     assert_eq!(left, vec![(0, 0)]);
+}
+
+/// The routing commit (`Session::on_route`, issue #62): the rule hears every routing the engine
+/// executes, at the instant it is made, before the job joins a queue. In the scenario above: each
+/// plate's storage placement at admission (5 retrievals, the Store at 0), each incubation as worked
+/// there (E0 Inc1 at 3, E1 Inc2 at 6, E2 Inc1 at 9, E3 Inc2 at 12, E4 Inc1 at 15), and the two
+/// re-routes the failure at 103 makes (the pick E2, then E4 waiting behind it, to Inc2). Every
+/// incubation joins the queue its latest routing named.
+#[test]
+fn every_routing_is_committed_to_the_rule_a_re_route_included() {
+    let spy = Spy::default();
+    let mut busy = Busy::new(4);
+    run_on(&spy, five(), &mut Failing::new(&mut busy, INC1, 2));
+    let log = spy.0.lock().unwrap();
+    let of = |v: Visit| log.routed.iter().filter(|r| r.1 == v).map(|r| (r.0, r.2, r.3)).collect::<Vec<_>>();
+    assert_eq!(of(Visit::Retrieve), (0..5).map(|e| (e, 0, 0.0)).collect::<Vec<_>>());
+    let incubations = [(0, INC1, 3.0), (1, INC2, 6.0), (2, INC1, 9.0), (3, INC2, 12.0), (4, INC1, 15.0), (2, INC2, 103.0), (4, INC2, 103.0)];
+    assert_eq!(of(Visit::Process), incubations);
+    let joined: Vec<(usize, NodeId)> = log.joined.iter().filter(|j| j.1 == Visit::Process).map(|j| (j.0, j.2)).collect();
+    assert_eq!(joined, [(0, INC1), (1, INC2), (2, INC1), (3, INC2), (4, INC1), (2, INC2), (4, INC2)]);
 }

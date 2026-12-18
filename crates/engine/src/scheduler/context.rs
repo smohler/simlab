@@ -90,3 +90,47 @@ pub struct HoldCtx {
     pub next_time_sensitive: bool,
     pub others_waiting: u32,
 }
+
+/// A move between two places, as a rule sees it (only on a lab with `[[carrier]]`): `plates` of
+/// `exp` (the one plate `plate`, or a multi-plate step's group) leave `from` (for a group picked
+/// up in several places, the farthest of them) for `to`, `loaded` minutes away, where they take
+/// `minutes` (the step, or the storage robot's minutes). `asked` is when the move asked for a
+/// carrier.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MoveView {
+    pub exp: ExpId,
+    pub step: u16,
+    pub visit: Visit,
+    pub plate: Option<u16>,
+    pub plates: u16,
+    pub from: NodeId,
+    pub to: NodeId,
+    pub loaded: f64,
+    pub minutes: f64,
+    pub asked: f64,
+}
+
+/// One carrier unit now (`LabState::carriers`). `pool` indexes the lab's carrier kinds
+/// (`Graph::lab`'s `carriers`, with their benches and hours). `at` is where it stands, or, while
+/// it travels, where its trip ends, at `arrives`. A unit that is not `free` travels or HOLDS
+/// plates at `at`'s door (no room there yet); `load` is the move it carries, `None` when free.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CarrierView {
+    pub pool: usize,
+    pub at: NodeId,
+    pub free: bool,
+    pub holding: bool,
+    pub arrives: Option<f64>,
+    pub load: Option<MoveView>,
+}
+
+/// Free carriers can take more than one waiting move (only on a lab with `[[carrier]]`): which
+/// goes first? `moves` are those a free unit on shift can take now, oldest first; the answer is
+/// an index into it. The free unit nearest the chosen move's pickup takes it (`free_unit`), and
+/// the rule is asked again while two or more remain takeable.
+pub struct CarryCtx<'a> {
+    pub now: f64,
+    pub moves: &'a [MoveView],
+    pub exps: &'a Experiments,
+    pub lab: &'a LabState<'a>,
+}

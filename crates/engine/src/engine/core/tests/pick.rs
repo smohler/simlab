@@ -17,7 +17,7 @@ fn queued(servers: &mut Servers, ids: &mut EntryIds, exps: &[usize], ready: f64)
 fn pick(servers: &Servers, exps: &Experiments, f: impl Fn(&PickCtx) -> usize) -> EntryId {
     let graph = Graph::simple(&Parameters::default());
     let layout = Layout::new(&graph);
-    let lab = LabState { graph: &graph, servers, layout: &layout };
+    let lab = LabState { graph: &graph, servers, layout: &layout, carriers: &[] };
     let ctx = PickCtx { now: 50.0, node: 0, incumbent: None, waiting: &servers.list[0].queue, exps, lab: &lab };
     servers.list[0].queue[f(&ctx)].id
 }
@@ -140,7 +140,7 @@ fn a_sticky_pick_breaks_a_tie_towards_the_incumbent_then_fifo() {
     queued(&mut servers, &mut ids, &[0, 1, 2], 10.0);
     let graph = Graph::simple(&Parameters::default());
     let layout = Layout::new(&graph);
-    let lab = LabState { graph: &graph, servers: &servers, layout: &layout };
+    let lab = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
     let at = |incumbent| {
         let ctx = PickCtx { now: 50.0, node: 0, incumbent, waiting: &servers.list[0].queue, exps: &exps, lab: &lab };
         servers.list[0].queue[compose::keyed_min_sticky(&ctx, |_, _, _| 1.0)].exp

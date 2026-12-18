@@ -34,7 +34,8 @@ impl Core<'_> {
         self.travel(job, origins, node);
     }
 
-    /// The instrument the rule picks for `job` from `origins`.
+    /// The instrument the rule picks for `job` from `origins`; the rule hears its routing
+    /// committed (`Session::on_route`), as the caller sends the job there.
     pub(super) fn route(&mut self, job: Job, origins: &[NodeId]) -> NodeId {
         let nodes = self.offered(job);
         let mut from = origins.to_vec();
@@ -42,13 +43,16 @@ impl Core<'_> {
         from.dedup();
         let leg = |n: NodeId| from.iter().map(|&o| self.layout.transit(o, n)).fold(0.0, f64::max);
         let cands = self.candidates(job.exp, &nodes, leg, |n| self.minutes_for(job, n));
-        self.ask(job, origins[0], &cands)
+        let node = self.ask(job, origins[0], &cands);
+        self.session.on_route(&job, node, self.now);
+        node
     }
 
     /// Ask the rule, among `cands`, for `job` whose plates stand at `origin`.
     pub(super) fn ask(&mut self, job: Job, origin: NodeId, cands: &[Candidate]) -> NodeId {
         let next_class = self.next_class(job);
-        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout };
+        let carriers = self.carrier_views();
+        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout, carriers: &carriers };
         let exp = self.exps.get(job.exp);
         let (step, visit, plates, time_sensitive) = (job.step, job.visit, job.plates, job.time_sensitive);
         let ctx = RouteCtx { now: self.now, exp, step, visit, plates, origin, time_sensitive, next_class, candidates: cands, lab: &lab, exps: &self.exps };

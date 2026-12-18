@@ -22,7 +22,7 @@ pub use priced::{Ewr, Prw};
 pub use priority::{priority, Adaptive, Cfs, Lookahead, Lottery, Mlfq, Momentum, Multilevel, Stride};
 pub use timing::{dms, edf, hrrn, ljf, lrtf, rms, sjf, srtf, Coffman, Llf, Wfq};
 pub use keyed::Routed;
-pub use context::{AdmitCtx, Candidate, HoldCtx, PickCtx, RouteCtx};
+pub use context::{AdmitCtx, Candidate, CarrierView, CarryCtx, HoldCtx, MoveView, PickCtx, RouteCtx};
 pub use session::{Init, Scheduler, Served, Session};
 pub use registry::{from_name, names, try_from_name};
 pub use switching::{Switch, Switching};

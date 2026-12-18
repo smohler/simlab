@@ -60,6 +60,7 @@ impl Core<'_> {
         }
         self.carry.loaded.entry(x).or_default().push(id);
         let unit = &mut self.carry.units[u];
+        unit.load = None;
         let t = &mut self.carry.tally[unit.pool];
         (t.holding_minutes, t.busy_minutes) = (t.holding_minutes + self.now - since, t.busy_minutes + self.now - unit.busy.take().expect("holding"));
         u
