@@ -9,7 +9,9 @@
 //! benches them. `critical` is merged into heft since slice 10.
 //!
 //! Rebuild slice 5b: every name resolves to a [`Scheduler`] for the event core. Since slice 11
-//! every one of the 29 resolves to a NATIVE rule. The tables hold one factory per rule.
+//! every one resolves to a NATIVE rule. The tables hold one factory per rule, written in place
+//! as a closure since the priced rules were added (the 29 named `*_native` functions they
+//! replaced each built the same value; behaviour-preserving).
 
 use super::*;
 
@@ -18,52 +20,53 @@ type Make = fn() -> Box<dyn Scheduler>;
 type SchedulerTable = &'static [(&'static str, Make)];
 
 const BASIC_SCHEDULERS: SchedulerTable = &[
-    ("random", random_native),
-    ("fcfs", fcfs_native),
-    ("lcfs", lcfs_native),
-    ("balanced", balanced_native),
-    ("roundrobin", roundrobin_native),
-    ("shortestqueue", shortestqueue_native),
+    ("random", || Box::new(Random)),
+    ("fcfs", || Box::new(Fcfs)),
+    ("lcfs", || Box::new(Lcfs)),
+    ("balanced", || Box::new(balanced())),
+    ("roundrobin", || Box::new(RoundRobin)),
+    ("shortestqueue", || Box::new(shortestqueue())),
 ];
 
 const PRIORITY_SCHEDULERS: SchedulerTable = &[
-    ("priority", priority_native),
-    ("multilevel", multilevel_native),
-    ("mlfq", mlfq_native),
-    ("lottery", lottery_native),
-    ("stride", stride_native),
-    ("cfs", cfs_native),
-    ("lookahead", lookahead_native),
-    ("adaptive", adaptive_native),
-    ("momentum", momentum_native),
+    ("priority", || Box::new(priority())),
+    ("multilevel", || Box::new(Multilevel)),
+    ("mlfq", || Box::new(Mlfq)),
+    ("lottery", || Box::new(Lottery)),
+    ("stride", || Box::new(Stride)),
+    ("cfs", || Box::new(Cfs)),
+    ("lookahead", || Box::new(Lookahead)),
+    ("adaptive", || Box::new(Adaptive)),
+    ("momentum", || Box::new(Momentum)),
 ];
 
 const TIMING_AWARE_SCHEDULERS: SchedulerTable = &[
-    ("sjf", sjf_native),
-    ("srtf", srtf_native),
-    ("edf", edf_native),
-    ("llf", llf_native),
-    ("rms", rms_native),
-    ("dms", dms_native),
-    ("ljf", ljf_native),
-    ("lrtf", lrtf_native),
-    ("hrrn", hrrn_native),
-    ("wfq", wfq_native),
-    ("coffman", coffman_native),
+    ("sjf", || Box::new(sjf())),
+    ("srtf", || Box::new(srtf())),
+    ("edf", || Box::new(edf())),
+    ("llf", || Box::new(Llf)),
+    ("rms", || Box::new(rms())),
+    ("dms", || Box::new(dms())),
+    ("ljf", || Box::new(ljf())),
+    ("lrtf", || Box::new(lrtf())),
+    ("hrrn", || Box::new(hrrn())),
+    ("wfq", || Box::new(Wfq)),
+    ("coffman", || Box::new(Coffman)),
+    ("prw", || Box::new(Prw)),
 ];
 
 const ADVANCED_SCHEDULERS: SchedulerTable = &[
-    ("mct", mct_native),
-    ("heft", heft_native),
-    ("benchaware", benchaware_native),
+    ("mct", || Box::new(mct())),
+    ("heft", || Box::new(Heft)),
+    ("benchaware", || Box::new(benchaware())),
 ];
 
 /// Load-only names: `(alias, factory, note)`. Resolved after the tables, never listed.
 const ALIASES: &[(&str, Make, &str)] = &[
-    ("greedy", random_native, "`greedy` is now named `random`; running random"),
+    ("greedy", || Box::new(Random), "`greedy` is now named `random`; running random"),
     (
         "critical",
-        heft_native,
+        || Box::new(Heft),
         "`critical` is now merged into `heft` (its longest-remaining-path-first intent is HEFT's upward rank); running heft",
     ),
 ];
@@ -86,122 +89,6 @@ fn match_advanced_scheduler(name: &str) -> Option<Box<dyn Scheduler>> {
 
 fn lookup_scheduler(name: &str, table: SchedulerTable) -> Option<Box<dyn Scheduler>> {
     table.iter().find(|(n, _)| *n == name).map(|&(_, make)| make())
-}
-
-fn random_native() -> Box<dyn Scheduler> {
-    Box::new(Random)
-}
-
-fn fcfs_native() -> Box<dyn Scheduler> {
-    Box::new(Fcfs)
-}
-
-fn edf_native() -> Box<dyn Scheduler> {
-    Box::new(edf())
-}
-
-fn dms_native() -> Box<dyn Scheduler> {
-    Box::new(dms())
-}
-
-fn rms_native() -> Box<dyn Scheduler> {
-    Box::new(rms())
-}
-
-fn llf_native() -> Box<dyn Scheduler> {
-    Box::new(Llf)
-}
-
-fn lcfs_native() -> Box<dyn Scheduler> {
-    Box::new(Lcfs)
-}
-
-fn balanced_native() -> Box<dyn Scheduler> {
-    Box::new(balanced())
-}
-
-fn roundrobin_native() -> Box<dyn Scheduler> {
-    Box::new(RoundRobin)
-}
-
-fn shortestqueue_native() -> Box<dyn Scheduler> {
-    Box::new(shortestqueue())
-}
-
-fn priority_native() -> Box<dyn Scheduler> {
-    Box::new(priority())
-}
-
-fn multilevel_native() -> Box<dyn Scheduler> {
-    Box::new(Multilevel)
-}
-
-fn mlfq_native() -> Box<dyn Scheduler> {
-    Box::new(Mlfq)
-}
-
-fn lottery_native() -> Box<dyn Scheduler> {
-    Box::new(Lottery)
-}
-
-fn stride_native() -> Box<dyn Scheduler> {
-    Box::new(Stride)
-}
-
-fn cfs_native() -> Box<dyn Scheduler> {
-    Box::new(Cfs)
-}
-
-fn lookahead_native() -> Box<dyn Scheduler> {
-    Box::new(Lookahead)
-}
-
-fn adaptive_native() -> Box<dyn Scheduler> {
-    Box::new(Adaptive)
-}
-
-fn momentum_native() -> Box<dyn Scheduler> {
-    Box::new(Momentum)
-}
-
-fn mct_native() -> Box<dyn Scheduler> {
-    Box::new(mct())
-}
-
-fn heft_native() -> Box<dyn Scheduler> {
-    Box::new(Heft)
-}
-
-fn benchaware_native() -> Box<dyn Scheduler> {
-    Box::new(benchaware())
-}
-
-fn sjf_native() -> Box<dyn Scheduler> {
-    Box::new(sjf())
-}
-
-fn srtf_native() -> Box<dyn Scheduler> {
-    Box::new(srtf())
-}
-
-fn ljf_native() -> Box<dyn Scheduler> {
-    Box::new(ljf())
-}
-
-fn lrtf_native() -> Box<dyn Scheduler> {
-    Box::new(lrtf())
-}
-
-fn hrrn_native() -> Box<dyn Scheduler> {
-    Box::new(hrrn())
-}
-
-fn wfq_native() -> Box<dyn Scheduler> {
-    Box::new(Wfq)
-}
-
-fn coffman_native() -> Box<dyn Scheduler> {
-    Box::new(Coffman)
 }
 
 /// Create a scheduler instance from a name string.

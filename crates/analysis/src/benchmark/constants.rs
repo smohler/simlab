@@ -12,7 +12,7 @@ pub const TRANSIT_RATIOS: &[(&str, f64, f64)] = &[
     ("32:1", 16.0, 0.5),
 ];
 
-/// The 29 rules `scheduler::names()` lists (the registry test pins the two as sets). The
+/// The 30 rules `scheduler::names()` lists (the registry test pins the two as sets). The
 /// load-only aliases `greedy` and `critical` are not benched (rebuild slice 1).
 pub const ALL_SCHEDULERS: &[&str] = &[
     "random",
@@ -44,4 +44,5 @@ pub const ALL_SCHEDULERS: &[&str] = &[
     "hrrn",
     "wfq",
     "coffman",
+    "prw",
 ];

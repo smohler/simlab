@@ -4,7 +4,7 @@
 use crate::graph::{Graph, MEASUREMENT_TRAITS, NodeCapacity, NodeDuration, NodeTraits};
 use crate::parameters::Parameters;
 use crate::paths::plan::{Plan, PlanStep, PlatePlan};
-use crate::paths::work::{Progress, mean_hop, path_remaining, upward_ranks, work_remaining, work_total};
+use crate::paths::work::{Progress, ends_remaining, mean_hop, path_remaining, step_remaining, upward_ranks, work_remaining, work_total};
 
 const MULTI_SHORT: NodeTraits = NodeTraits::new(NodeCapacity::MultiSample, NodeDuration::ShortDuration);
 const SINGLE_LONG: NodeTraits = NodeTraits::new(NodeCapacity::SingleSample, NodeDuration::LongDuration);
@@ -53,6 +53,21 @@ fn remaining_work_drops_by_each_completed_stage() {
     p.retrieved[1] = true;
     p.returned = vec![true, true];
     assert_eq!(work_remaining(&plan, &p), 0.0);
+}
+
+/// The split by step: 5 (the batch), 20 (two incubations), 4 (the measurement) and 8 at storage
+/// add up to the 37 left; one incubation done leaves 10 on that step, and the batch none.
+#[test]
+fn remaining_work_splits_by_step_and_storage() {
+    let plan = two_plates();
+    let mut p = Progress::new(&plan);
+    let split = |p: &Progress| [step_remaining(&plan, p, 0), step_remaining(&plan, p, 1), step_remaining(&plan, p, 2), ends_remaining(&plan, p)];
+    assert_eq!(split(&p), [5.0, 20.0, 4.0, 8.0]);
+    p.complete(&plan, 0, 1);
+    p.complete(&plan, 1, 1);
+    p.retrieved[0] = true;
+    assert_eq!(split(&p), [0.0, 10.0, 4.0, 5.0]);
+    assert_eq!(split(&p).iter().sum::<f64>(), work_remaining(&plan, &p));
 }
 
 /// retrieve 3, hop 0.5, batch 5 (8.5), hop 0.5, incubate 10 (19), measure 4 on the same class

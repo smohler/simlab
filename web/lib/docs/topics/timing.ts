@@ -1,4 +1,4 @@
-// timing/ — the 11 rules named after length, remaining-work and deadline policies. Each entry
+// timing/ — the 11 rules named after length, remaining-work and deadline policies, and prw. Each entry
 // says what the rule does. edf, dms, rms and llf (rebuild slice 7a) and sjf, ljf, srtf, lrtf and
 // hrrn, wfq and coffman are the policies they are named after,
 // native on the event core (see sched-preempt for what preemption means here).
@@ -50,4 +50,8 @@ export const TIMING_SCHED_TOPICS: readonly TopicDoc[] = [
     "Coffman-Graham (1972). The steps of every experiment in the system form one graph of tasks. Phase 1 labels them, sinks first: each next label goes to the task whose decreasing list of successor labels is lexicographically smallest, so a long chain ahead means a high label. Phase 2 is list scheduling: a freed instrument serves the HIGHEST label.",
     "Stated adaptation: the theory is for unit tasks on identical processors (optimal for two), so a label sees only the graph's shape, not minutes or instrument speed. Steps with identical remaining graphs share a label, and first-come breaks the tie. A label depends only on what follows a step, so another experiment arriving or leaving never reorders two steps. At default load an experiment is one processing step, so every step ties and the rule is first-come. Routing: earliest start.",
   ], ["steps", "sched-heft"]),
+  ruleTopic("prw", "Admission: least work remaining · Instruments: least priced work remaining", [
+    "Priced remaining work. A POOL is the instruments that may serve a step: its class, narrowed to its type when the lab states types; retrievals and returns are work of the storage pool. A pool's CLEARING TIME is the mean, over its working instruments, of the minutes each needs to finish what it holds: the rest of the step in service, plus the minutes queued there and on their way. Its PRICE is 0.05 plus its clearing time over the busiest pool's (every price 1 when no pool holds anything). An experiment's KEY is its remaining planned work in each pool (steps not yet ready, retrievals and returns included) times that pool's price.",
+    "A freed instrument measures the prices and serves the least key; ties go to whichever joined first. A minute of work in an idle pool delays nobody, so it counts little, and an experiment that only has such work left goes first. With one pool, or every pool equally busy, the prices are equal and it serves as srtf. Storage admits by least work remaining, unpriced: the gate is asked without the lab's state. Routing: earliest start.",
+  ], ["sched-srtf", "sched-preempt"]),
 ];

@@ -1,4 +1,4 @@
-// Rankings of the 29 scheduling rules, held per CONFIGURATION: the same week (lab, work,
+// Rankings of the 30 scheduling rules, held per CONFIGURATION: the same week (lab, work,
 // failures, seed) run once under every rule, as each rule's average experiment time, plus the
 // rules that did not run it and why (an experiment file refuses a rule whose required input it
 // does not declare). The suggestion callouts read one when it exists for what is on screen
@@ -37,7 +37,7 @@ export function configKey(params: Record<string, unknown>, lab: unknown, seed: n
   return JSON.stringify(canonical({ params: kept, lab: lab ?? null, seed }));
 }
 
-/** The key a ranking of all 29 rules is filed under for this configuration. */
+/** The key a ranking of all 30 rules is filed under for this configuration. */
 export function rankingKey(params: Record<string, unknown>, lab: unknown, seed: number): string {
   return configKey(params, lab, seed, ["scheduler_type"]);
 }

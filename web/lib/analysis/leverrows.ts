@@ -86,7 +86,7 @@ export function leverVerdict(rows: readonly LeverRow[]): string {
 }
 
 const PHRASE: Record<string, [string, string, Next]> = {
-  rule: ["The scheduling rule", "Rank all 29 rules", { kind: "rank" }],
+  rule: ["The scheduling rule", "Rank all 30 rules", { kind: "rank" }],
   arrangement: ["How benches are arranged", "Compare arrangements", { kind: "topic", topic: "arr" }],
   failures: ["The failure rate", "Compare failure rates", { kind: "topic", topic: "fail" }],
   bench: ["The number of benches", "Lab settings", { kind: "settings", group: "Lab" }],

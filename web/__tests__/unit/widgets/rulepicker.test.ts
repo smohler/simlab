@@ -10,7 +10,7 @@ beforeEach(() => resetStore());
 
 const values = (sel: HTMLSelectElement): string[] => [...sel.options].map((o) => o.value);
 
-it("offers the 29 rules and no alias while the store holds an offered rule", () => {
+it("offers the 30 rules and no alias while the store holds an offered rule", () => {
   const sel = bindRulePicker();
   expect(values(sel)).toEqual(SCHEDULER_NAMES);
   expect(sel.value).toBe(getValue("scheduler_type"));

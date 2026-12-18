@@ -24,9 +24,9 @@ fn an_unknown_name_has_no_description() {
 
 #[test]
 fn descriptions_cover_every_registry_name_and_no_alias() {
-    // 29 entries = the 29 names `scheduler::names()` lists. `greedy` and `critical` are
+    // 30 entries = the 30 names `scheduler::names()` lists. `greedy` and `critical` are
     // load-only aliases of `random` and `heft`, which have their own lines.
-    assert_eq!(SCHEDULER_DESCS.len(), 29);
+    assert_eq!(SCHEDULER_DESCS.len(), 30);
     for name in crate::scheduler::names() {
         assert!(scheduler_desc(name).is_some(), "{name} missing");
     }

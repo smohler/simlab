@@ -2,12 +2,13 @@ pub(crate) mod advanced;
 mod basic;
 // The rule interface (ENGINE_PLAN 2): `session` holds the stateless `Scheduler` and its per-run
 // `Session`, `compose` the shared routers and picks, `keyed` a rule made of a key. `engine::run`
-// drives the event core with a `Scheduler`; all 29 rules are native (`registry.rs`).
+// drives the event core with a `Scheduler`; all 30 rules are native (`registry.rs`).
 pub mod compose;
 pub mod context;
 pub mod keyed;
 pub mod session;
 pub use crate::inputs;
+mod priced;
 mod priority;
 mod timing;
 mod registry;
@@ -17,6 +18,7 @@ pub mod switching;
 
 pub use advanced::{benchaware, mct, Heft};
 pub use basic::{balanced, shortestqueue, Fcfs, Random, Lcfs, RoundRobin};
+pub use priced::Prw;
 pub use priority::{priority, Adaptive, Cfs, Lookahead, Lottery, Mlfq, Momentum, Multilevel, Stride};
 pub use timing::{dms, edf, hrrn, ljf, lrtf, rms, sjf, srtf, Coffman, Llf, Wfq};
 pub use keyed::Routed;

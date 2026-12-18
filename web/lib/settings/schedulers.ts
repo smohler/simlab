@@ -1,4 +1,4 @@
-// The 29 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
+// The 30 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
 // the plain name each is shown under. `from_name` falls back to fcfs on any name it does not
 // recognise, so a drift here is silent — the count assertion in
 // __tests__/unit/settings/registry.test.ts is what catches it. Moved from
@@ -8,7 +8,7 @@
 export const SCHEDULER_GROUPS = {
   Basic: ["random", "fcfs", "lcfs", "balanced", "roundrobin", "shortestqueue"],
   Priority: ["priority", "multilevel", "mlfq", "lottery", "stride", "cfs", "adaptive", "lookahead", "momentum"],
-  Timing: ["sjf", "srtf", "edf", "llf", "rms", "dms", "ljf", "lrtf", "hrrn", "wfq", "coffman"],
+  Timing: ["sjf", "srtf", "edf", "llf", "rms", "dms", "ljf", "lrtf", "hrrn", "wfq", "coffman", "prw"],
   Advanced: ["mct", "heft", "benchaware"],
 } as const;
 
@@ -23,7 +23,7 @@ const DISPLAY: Record<string, string> = {
   shortestqueue: "Shortest queue", priority: "Priority", multilevel: "Multilevel queue", mlfq: "MLFQ",
   lottery: "Lottery", stride: "Stride", cfs: "CFS", adaptive: "Adaptive", lookahead: "Lookahead",
   momentum: "Momentum", sjf: "SJF", srtf: "SRTF", edf: "EDF", llf: "LLF", rms: "RMS", dms: "DMS",
-  ljf: "LJF", lrtf: "LRTF", hrrn: "HRRN", wfq: "WFQ", coffman: "Coffman-Graham", mct: "MCT",
+  ljf: "LJF", lrtf: "LRTF", hrrn: "HRRN", wfq: "WFQ", coffman: "Coffman-Graham", prw: "Priced remaining work", mct: "MCT",
   heft: "HEFT", benchaware: "Bench-aware",
 };
 
@@ -34,7 +34,7 @@ export function ruleName(name: string): string {
 
 /** Said once wherever a rule is chosen or ranked: every rule is the algorithm its name says,
  * except adaptive, benchaware and momentum, which are simlab's own heuristics and say so. */
-export const RULES_STATUS = "26 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
+export const RULES_STATUS = "27 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
 
 // What each rule does, one line each. The same lines as the command line's
 // (crates/analysis/src/report/descs.rs); __tests__/unit/settings/rulelabels.test.ts pins the two.
@@ -91,6 +91,8 @@ const LABELS: Record<string, string> = {
     "Weighted fair queueing (Demers, Keshav and Shenker 1989; Parekh and Gallager's PGPS): each instrument is a link, each experiment a flow weighted by tickets, each step a packet of its planned minutes. A joining step is stamped S = max(the flow's last finish tag, V), F = S + minutes / tickets; V runs at 1 / (tickets of the flows queued or in service there, the real queue rather than the exact fluid reference). The least tag is served, so service stays within one step of its share, a late flow gets no credit, and equal tickets are first-come. Storage admits by the first step's tag. A running step is never interrupted. Each step goes where it could start soonest. Needs tickets on every experiment.",
   coffman:
     "Coffman-Graham (Coffman and Graham 1972, for unit tasks on identical processors): every step in the system is a task of one DAG, labelled by what follows it: the task whose decreasing list of successor labels is lexicographically smallest is labelled first, so a long chain ahead means a high label. The highest waiting label is served, ties first-come. Stated adaptation: a label sees the DAG's shape only, not minutes or speed, and steps with identical remaining DAGs share one. A retrieval, park or return carries its step's label; storage admits the highest first-step label. A running step is never interrupted. Each step goes where it could start soonest.",
+  prw:
+    "Priced remaining work: a freed instrument serves the waiting step of the experiment with the least remaining work, each planned minute priced by how busy its pool is (the instruments that may serve it): 0.05 plus the pool's clearing time over the busiest pool's, clearing time being the mean minutes its working instruments need to finish what they hold, queued and on its way included. Work in an idle pool counts little. With one pool, or all equally busy, it serves as srtf. Ties first-come. Storage admits by least work left, unpriced. Each step goes where it could start soonest.",
   mct:
     "Minimum completion time (Armstrong, Hensgen and Kidd 1998; Braun et al. 2001), immediate mode: each step goes where it would finish first: the later of the plate's arrival and the end of everything ahead, plus that instrument's own minutes. It waits for a busy fast instrument when that still beats an idle slow one. Instruments serve first-come; storage admits in submission order. On identical instruments with equal trips it picks what fcfs picks.",
   heft:

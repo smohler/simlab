@@ -8,7 +8,7 @@ mod tests {
     use crate::parameters::Parameters;
 
     /// The `--bench` table's header row and a scheduler row, on a run small enough to
-    /// cost nothing across all 29 schedulers.
+    /// cost nothing across all 30 schedulers.
     #[test]
     fn format_table_produces_output() {
         let params = Parameters {
