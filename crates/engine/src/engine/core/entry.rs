@@ -54,7 +54,7 @@ impl std::hash::Hasher for IdHasher {
 pub struct EntryId(pub u64);
 
 /// The run's one join counter.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct EntryIds(u64);
 
 impl EntryIds {

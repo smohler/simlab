@@ -48,7 +48,7 @@ struct Client {
 }
 
 /// One resource's ledger.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Lane {
     /// The lane's virtual time. Its rule moves it.
     pub clock: f64,
@@ -128,7 +128,7 @@ impl Lane {
 }
 
 /// Every lane of a run.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Lanes(Map<NodeId, Lane>);
 
 impl Lanes {
@@ -157,7 +157,7 @@ pub fn leaves(served: &Served) -> bool {
 // class and mlfq's equal levels all take turns this way (slice 6 wrote it inside roundrobin;
 // slice 9 moved it here, behaviour-preserving).
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Turns {
     last_end: HashMap<(NodeId, ExpId), f64>,
 }

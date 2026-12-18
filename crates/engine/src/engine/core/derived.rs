@@ -15,7 +15,7 @@ use std::borrow::Cow;
 
 /// Each parent step's derived experiments, its plates performed so far, the instant each derived
 /// experiment arrived, and how many were cancelled.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Derived {
     waiting: Map<(ExpId, u16), Vec<ExpId>>,
     performed: Map<(ExpId, u16), usize>,

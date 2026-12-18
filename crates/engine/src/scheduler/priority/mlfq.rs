@@ -58,7 +58,7 @@ struct Place {
     used: f64,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Levels {
     jobs: Map<ExpId, Place>,
     turns: Turns,

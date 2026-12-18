@@ -16,7 +16,7 @@ pub(in super::super) struct Prepared {
 }
 
 /// Each instrument's preparation, once it has made one.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(in super::super) struct Preparations(Map<NodeId, Prepared>);
 
 impl Core<'_> {

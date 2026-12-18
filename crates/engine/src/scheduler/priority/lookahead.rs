@@ -35,6 +35,7 @@ impl Scheduler for Lookahead {
     }
 }
 
+#[derive(Clone)]
 struct Next {
     params: Parameters,
 }

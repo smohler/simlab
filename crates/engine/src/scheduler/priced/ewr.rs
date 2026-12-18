@@ -32,6 +32,7 @@ impl Scheduler for Ewr {
     }
 }
 
+#[derive(Clone)]
 struct Weighted(PricedOrder);
 
 impl Session for Weighted {

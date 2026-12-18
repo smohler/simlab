@@ -39,6 +39,7 @@ impl Scheduler for Heft {
     }
 }
 
+#[derive(Clone)]
 struct Ranks {
     layout: Layout,
     ranks: Map<ExpId, Vec<f64>>,

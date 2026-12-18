@@ -69,6 +69,13 @@ pub fn run_with_devices(
     core::run(&setup, scheduler, devices, clock)
 }
 
+/// The run `run` makes, stopped once every instant up to `at` has run, as a [`core::Snapshot`]
+/// (issue #79): continue it with `resume` (the same rule) or `resume_under` (another), any number
+/// of times, each continuation a run of its own.
+pub fn snapshot<'a>(graph: &'a Graph, params: &'a Parameters, events: &'a [DemandEvent], seed: u64, scheduler: &dyn Scheduler, at: f64) -> core::Snapshot<'a> {
+    core::snapshot_at(&Setup::new(graph, params, events, seed), scheduler, at)
+}
+
 /// The run's `Results` over its finished experiments: every metric, and the inputs report of
 /// the rule that RAN, from its own name and `needs` (rebuild slice 5b; it described
 /// `params.scheduler_type` before, which a comparison need not have set to the rule it ran).
