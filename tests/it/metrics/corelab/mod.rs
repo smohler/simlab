@@ -11,9 +11,13 @@
 //! - `repair`: the first repair in a class re-offers work waiting at a still-down instrument; a
 //!   week of failing services under the fair-share rules.
 //! - `hours`: outside the lab's hours no new experiment starts, and one under way runs on.
+//! - `carry`: carriers carry one load at a time, wait for their shift, and report their work
+//!   and the deliveries that came late.
 //! - `types`: a step that names an instrument type is served only by that type.
 //! - `order`: local and the fleet stand-in settle a generated week identically.
+//! - `unchanged`: a lab without carriers or stacks runs a seeded week exactly as before them.
 
+mod carry;
 mod failure;
 mod fcfsrun;
 mod fleet;
@@ -23,3 +27,4 @@ mod lab;
 mod order;
 mod repair;
 mod types;
+mod unchanged;

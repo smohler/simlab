@@ -1,6 +1,7 @@
 mod bounds;
 pub mod byexperiment;
 pub mod bystep;
+mod carryuse;
 // The event core of the rebuilt engine (rebuild slice 5a, ENGINE_PLAN 1): entities, the event
 // model and the loop (`core::run`). `run` drives it since slice 5b, which deleted the old walk
 // (`flight.rs` and `paths::Job`).
@@ -22,4 +23,5 @@ pub use helpers::experiment_seed;
 pub use runner::{run, run_with_clock, run_with_devices, Drift};
 pub use byexperiment::{EntryResult, ResultTimes};
 pub use bystep::StepResult;
+pub use carryuse::{CarrierUse, Carriers};
 pub use types::{BatchFill, Breakdown, ClassUse, OperatorUse, Deadlines, Outcome, Results, TimeSensitive, TypeUse};

@@ -101,7 +101,8 @@ fn events(week: &Week) -> Result<Vec<DemandEvent>, String> {
 }
 
 /// A lab of `counts[k]` instruments of each kind: benches as big as the parameters', each kind dealt
-/// across them, and the transit of the lab on hand.
+/// across them, and the transit of the lab on hand. Its benches are new, so the lab's carriers,
+/// which name benches, are not carried over: a sized lab's moves take their transit.
 pub(super) fn lab_of(kinds: &[Kind], counts: &[usize], week: &Week) -> Manifest {
     let per_bench = week.params.ipb_num.max(1);
     let all: Vec<Instrument> = kinds.iter().zip(counts).flat_map(|(k, &n)| (1..=n).map(|i| k.instrument(i, week.lab))).collect();
@@ -112,5 +113,5 @@ pub(super) fn lab_of(kinds: &[Kind], counts: &[usize], week: &Week) -> Manifest 
     }
     let transit = week.lab.map_or_else(Transit::default, |m| m.transit.clone());
     let operators = week.lab.and_then(|m| m.operators.clone());
-    Manifest { lab: Lab::default(), transit, benches, operators, zones: Vec::new() }
+    Manifest { lab: Lab::default(), transit, benches, operators, zones: Vec::new(), carriers: Vec::new() }
 }

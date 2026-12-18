@@ -56,6 +56,9 @@ pub struct Results {
     pub breakdowns: Vec<Breakdown>,
     /// The operators on shift and their work (`[operators]`, issue #28); `None` without them.
     pub operators: Option<OperatorUse>,
+    /// The carriers and their work (`[[carrier]]`, `carryuse.rs`); `None` without them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub carriers: Option<super::carryuse::Carriers>,
     /// Derived experiments (`spawns`, issue #27) that never arrived because a plate of the step
     /// that releases them was not performed. They have no outcome, so neither `total` nor
     /// `completed` counts them.

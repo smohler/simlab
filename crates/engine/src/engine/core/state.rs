@@ -121,6 +121,8 @@ pub(super) struct Core<'a> {
     pub fills: super::ops::batch::Fills,
     /// Each zone's copies and the experiments placed in them (`cells`).
     pub cells: super::cells::Cells,
+    /// The carriers (`carry`); off without `[[carrier]]`.
+    pub carry: super::carry::Carry,
 }
 
 impl<'a> Core<'a> {
@@ -141,6 +143,7 @@ impl<'a> Core<'a> {
             windows: Default::default(), breakdowns: Default::default(), preparations: Default::default(),
             shift: super::ops::operators::Shift::of(graph.lab.as_ref().and_then(|l| l.operators)),
             derived: super::derived::Derived::of(setup.events), fills: Default::default(), cells: super::cells::Cells::of(graph),
+            carry: super::carry::Carry::of(graph),
         }
     }
 

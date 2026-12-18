@@ -24,6 +24,10 @@ pub struct Manifest {
     /// (`zone.rs`). Absent: every zone is plain.
     #[serde(rename = "zone", default, skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<crate::zone::Zone>,
+    /// `[[carrier]]` in the file: the robots and people that carry plates (`carry.rs`). Absent:
+    /// as many as needed, whenever needed, and a move takes only its transit time.
+    #[serde(rename = "carrier", default, skip_serializing_if = "Vec::is_empty")]
+    pub carriers: Vec<crate::carry::Carrier>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -124,6 +128,10 @@ pub struct Instrument {
     /// `storage_capacity` (issue #37): a 20-plate incubator beside a 200-tube fridge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holds: Option<usize>,
+    /// Plates that may wait beside it, in a hotel at the instrument (`carry.rs`): 0 for an
+    /// instrument with no room beside it. Absent: any number may wait.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stack: Option<usize>,
 }
 
 /// How many plates an instrument works on at once.
@@ -169,7 +177,7 @@ impl Instrument {
     /// An instrument with no name, class or time yet and every operational field at its default:
     /// what a literal fills in with `..Instrument::plain()`.
     pub fn plain() -> Self {
-        Self { name: String::new(), capacity: Capacity::Single, duration: None, instrument_type: None, processing_time: None, hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: None, unload: None, holds: None }
+        Self { name: String::new(), capacity: Capacity::Single, duration: None, instrument_type: None, processing_time: None, hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: None, unload: None, holds: None, stack: None }
     }
 }
 
