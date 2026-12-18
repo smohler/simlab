@@ -68,7 +68,7 @@ fn bench_one_scheduler(group: &mut criterion::BenchmarkGroup<'_, criterion::meas
     let mut rng = StdRng::seed_from_u64(42);
     group.bench_with_input(BenchmarkId::new("route", name), &name, |b, _| {
         b.iter(|| {
-            let ctx = RouteCtx { now: 0.0, exp: &exp, step: 0, visit: Visit::Process, plates: 1, origin: 0, time_sensitive: false, next_class: None, candidates: &cands, lab: &lab };
+            let ctx = RouteCtx { now: 0.0, exp: &exp, step: 0, visit: Visit::Process, plate: None, plates: 1, origin: 0, time_sensitive: false, next_class: None, candidates: &cands, lab: &lab };
             black_box(session.route(black_box(&ctx), &mut rng));
         })
     });

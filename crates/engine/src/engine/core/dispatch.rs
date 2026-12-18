@@ -8,6 +8,8 @@
 //! (beyond `on_withdraw`, which tells a queue-counting rule the entry left its queue unserved).
 //! The operation goes to the port with `transit` 0 (the plate already travelled, before it
 //! queued; `from` names that leg) and `earliest_start` now: nothing is booked ahead of the clock.
+//! A rule that keeps a timetable (`Session::timetable`) may first keep the instrument idle for
+//! the entry its plan serves next (`Session::wait`); a join or a finish there asks again.
 //!
 //! **Hours.** Outside the lab's hours (`Parameters::hours`) nobody starts a new experiment: its first
 //! visit waits, and an `Open` event brings the next dispatch. An experiment already under way runs
@@ -16,7 +18,7 @@
 //! starts all the same, since its plate is already in the instrument. Routing, transit, admission
 //! and repairs go on. The failure draw is at the start, so it waits with it.
 //!
-//! **Service time.** The device is told the planned minutes, except where the time is drawn at the
+//! **Service time** (`ops/draws.rs`). The device is told the planned minutes, except where the time is drawn at the
 //! visit (`served_minutes`): a step whose file states a distribution, which runs its own draw on
 //! any instrument; an instrument whose own time is a distribution; or a stage a file left
 //! unstated, which takes the instrument's own time as the old walk did.
@@ -29,19 +31,9 @@ use super::entry::{Entry, NodeId, Visit};
 use super::servers::ServerState;
 use super::state::Core;
 use super::views::LabState;
-use crate::engine::experiment_seed;
-use crate::scheduler::{PickCtx, Served};
+use crate::scheduler::{PickCtx, Served, Session};
 use crate::transport::{Completion, Operation};
-use rand::SeedableRng;
-use rand::rngs::StdRng;
-
-/// "SERV". Owned by the draws of instruments whose own time is a distribution.
-pub const SERVE_SEED_SALT: u64 = 0x53_45_52_56;
-/// "STEP". Owned by the draws of a file's steps whose `duration` is a distribution: a stream of
-/// its own, so a file of fixed durations draws from `SERVE_SEED_SALT` exactly what it did.
-pub const STEP_SEED_SALT: u64 = 0x53_54_45_50;
-/// 2^64 / phi: scatters the (step, plate) key before it meets the experiment's seed.
-const GOLDEN: u64 = 0x9E37_79B9_7F4A_7C15;
+use rand::RngCore;
 
 impl Core<'_> {
     /// Serve every idle instrument that has someone waiting and may start now. True if any was.
@@ -63,7 +55,7 @@ impl Core<'_> {
             self.reopen(n, hours.next_open(self.now));
             return false;
         }
-        if self.filling(n) || !self.may_load(n) {
+        if self.filling(n) || !self.may_load(n) || self.plan_waits(n) {
             return false;
         }
         let Some(i) = self.pick(n) else {
@@ -83,14 +75,30 @@ impl Core<'_> {
         if may.is_empty() {
             return None;
         }
+        let i = self.asked(node, &may, |session, ctx, rng| session.pick(ctx, rng));
+        assert!(i < may.len(), "the rule picked entry {i} of a queue of {} at node {node}", may.len());
+        Some(may[i])
+    }
+
+    /// A timetable (`Session::timetable`) keeps `node` idle until the entry its plan serves next
+    /// is waiting (`Session::wait`), asked on the entries it may start; a join or a finish there
+    /// asks again (each touches it).
+    fn plan_waits(&mut self, node: NodeId) -> bool {
+        if !self.session.timetable() {
+            return false;
+        }
+        let may = self.handed(node, self.startable(node));
+        !may.is_empty() && self.asked(node, &may, |session, ctx, _| session.wait(ctx))
+    }
+
+    /// `ask` the rule about `node`, whose queue's entries `may` it may start now (`PickCtx`).
+    fn asked<R>(&mut self, node: NodeId, may: &[usize], ask: impl FnOnce(&dyn Session, &PickCtx, &mut dyn RngCore) -> R) -> R {
         let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout };
         let queue = &self.servers.list[node].queue;
         let subset: Vec<_> = may.iter().map(|&i| queue[i]).collect();
         let waiting = if subset.len() == queue.len() { queue.as_slice() } else { subset.as_slice() };
         let ctx = PickCtx { now: self.now, node, incumbent: self.incumbent[node], waiting, exps: &self.exps, lab: &lab };
-        let i = self.session.pick(&ctx, &mut self.rng);
-        assert!(i < waiting.len(), "the rule picked entry {i} of a queue of {} at node {node}", waiting.len());
-        Some(may[i])
+        ask(&*self.session, &ctx, &mut self.rng)
     }
 
     /// Start `entry` at `node` now, unless the instrument fails at the door; with the riders a
@@ -178,46 +186,6 @@ impl Core<'_> {
         }
         self.follow(exp, next);
         self.finish_if_done(exp);
-    }
-
-    /// What `entry` really takes at `node`: its planned minutes, unless the time is DRAWN at the
-    /// visit (`draws_at`): a step whose file states a distribution (its own draw on any instrument,
-    /// from `STEP_SEED_SALT`), a step served by an instrument whose own time is a distribution, or
-    /// a stage a file left unstated (the instrument's own time). Each draw comes from a stream of
-    /// its own per (experiment, step, plate, visit), so it depends on neither the rule nor the
-    /// order of service. The queue and the rule keep the planned figure, the draw's mean.
-    pub(super) fn served_minutes(&self, entry: &Entry, node: NodeId) -> f64 {
-        if !self.draws_at(entry, node) {
-            return entry.minutes;
-        }
-        let key = (u64::from(entry.step) << 20) | (u64::from(entry.plate.unwrap_or(u16::MAX)) << 3) | entry.visit as u64;
-        let stream = |salt: u64| StdRng::seed_from_u64(experiment_seed(self.seed, entry.exp) ^ salt ^ key.wrapping_mul(GOLDEN));
-        let (plan, graph, params) = (&self.exps.get(entry.exp).plan, self.graph, self.params);
-        if let (Visit::Process, Some(m)) = (entry.visit, plan.step_draw(entry.step as usize, &mut stream(STEP_SEED_SALT))) {
-            return m;
-        }
-        let mut rng = stream(SERVE_SEED_SALT);
-        match entry.visit {
-            Visit::Retrieve => crate::paths::STAGING_TIME + graph.sample_duration(node, params, &mut rng),
-            Visit::Return => graph.sample_duration(node, params, &mut rng),
-            _ => plan.served_on(entry.step as usize, node, graph, params, &mut rng),
-        }
-    }
-
-    /// Is `entry`'s time at `node` drawn at the visit rather than planned?
-    fn draws_at(&self, entry: &Entry, node: NodeId) -> bool {
-        let plan = &self.exps.get(entry.exp).plan;
-        let plate = || &plan.plates[entry.plate.unwrap_or(0) as usize];
-        let own = self.graph.nodes[node].processing.as_ref().is_some_and(|d| !d.is_constant());
-        match entry.visit {
-            Visit::Process | Visit::Measure => {
-                let step = &plan.steps[entry.step as usize];
-                own || step.own_time || step.spread.is_some()
-            }
-            Visit::Retrieve => plate().own_retrieve,
-            Visit::Return => plate().own_return,
-            Visit::Park => false,
-        }
     }
 
     /// A time-sensitive step starts now: how long after it became ready, against its `max_wait`.

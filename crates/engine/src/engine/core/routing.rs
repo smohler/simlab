@@ -19,6 +19,10 @@
 //! not for the repair of the instrument it happened to be sent to. Retrieve, Park and
 //! Return are never routed (`Visit::pinned`): they happen at the plate's own storage node and
 //! wait out a repair in its queue.
+//!
+//! **Under a timetable** (`Session::timetable`) every instrument that may serve the step is a
+//! candidate, down or up, and a join at a down one waits there for its repair: the plan, not the
+//! moment, says where work goes.
 
 use super::entry::{EntryId, ExpId, Job, NodeId, Visit};
 use super::events::Kind;
@@ -51,7 +55,7 @@ impl Core<'_> {
         let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout };
         let exp = self.exps.get(job.exp);
         let (step, visit, plates, time_sensitive) = (job.step, job.visit, job.plates, job.time_sensitive);
-        let ctx = RouteCtx { now: self.now, exp, step, visit, plates, origin, time_sensitive, next_class, candidates: cands, lab: &lab };
+        let ctx = RouteCtx { now: self.now, exp, step, visit, plate: job.plate, plates, origin, time_sensitive, next_class, candidates: cands, lab: &lab };
         let node = self.session.route(&ctx, &mut self.rng);
         assert!(cands.iter().any(|c| c.node == node), "experiment {}: the rule routed to node {node}, which is not a candidate", job.exp);
         node
@@ -76,14 +80,14 @@ impl Core<'_> {
         self.layout.class(self.class_of(job)).iter().any(|&n| self.serves(n, job) && !self.servers.list[n].is_down())
     }
 
-    /// The up instruments that may serve `job`, or every one that may when none is up. A step
-    /// nobody may serve is refused before a run (`protocol::scenario`).
+    /// The up instruments that may serve `job`, or every one that may when none is up or the
+    /// rule keeps a timetable. A step nobody may serve is refused before a run (`protocol::scenario`).
     fn offered(&self, job: Job) -> Vec<NodeId> {
         let step = &self.exps.get(job.exp).plan.steps[job.step as usize];
         let wanted = step.instrument_type.as_deref();
         let may = self.layout.class(step.class).iter().copied().filter(|&n| (wanted.is_none() || self.graph.nodes[n].serves(wanted)) && self.in_zone(job.exp, n));
         let up: Vec<NodeId> = may.clone().filter(|&n| !self.servers.list[n].is_down()).collect();
-        let offered = if up.is_empty() { may.collect() } else { up };
+        let offered = if up.is_empty() || self.session.timetable() { may.collect() } else { up };
         assert!(!offered.is_empty(), "experiment {}: the lab has no instrument for step {}", job.exp, job.step);
         offered
     }
@@ -120,7 +124,7 @@ impl Core<'_> {
         if self.expired_on_arrival(job, node) {
             return None;
         }
-        if self.servers.list[node].is_down() && !job.visit.pinned() && self.any_up(job) {
+        if self.servers.list[node].is_down() && !job.visit.pinned() && !self.session.timetable() && self.any_up(job) {
             self.route_and_travel(Job { from: node, ..job }, &[node]);
             return None;
         }

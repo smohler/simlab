@@ -46,6 +46,9 @@ pub struct RouteCtx<'a> {
     pub exp: &'a ExpView,
     pub step: u16,
     pub visit: Visit,
+    /// The plate a single-plate job carries; `None` for a multi-plate step's group. With
+    /// `(exp.id, step, visit)` it names the job, so a plan keyed by plate can route it.
+    pub plate: Option<u16>,
     pub plates: u16,
     pub origin: NodeId,
     pub time_sensitive: bool,

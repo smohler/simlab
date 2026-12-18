@@ -61,7 +61,7 @@ impl Session for Spy {
 pub(super) const INC1: NodeId = 2;
 pub(super) const INC2: NodeId = 3;
 
-fn five() -> (simlab::graph::Graph, simlab::parameters::Parameters, Vec<simlab::demand::DemandEvent>) {
+pub(super) fn five() -> (simlab::graph::Graph, simlab::parameters::Parameters, Vec<simlab::demand::DemandEvent>) {
     let lab = lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
     let mut s = scenario(&lab, (0..5).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
     s.1.downtime = 50.0;
