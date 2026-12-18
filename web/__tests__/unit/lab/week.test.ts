@@ -113,7 +113,7 @@ describe("the suggestion", () => {
     const ranking = { random: 2723.0, balanced: 2571.7, lcfs: 23991.4 };
     const s = suggestion({ ...base, ranking })!;
     expect(s.text).toBe("Balanced averages 2,571.7 min, not 2,723.0.");
-    expect(s.detail).toBe(`Of the 33 scheduling rules, Balanced is fastest here: 2,571.7 minutes against 2,723.0 with Random. ${RULES_STATUS}`);
+    expect(s.detail).toBe(`Of the 34 scheduling rules, Balanced is fastest here: 2,571.7 minutes against 2,723.0 with Random. ${RULES_STATUS}`);
     expect(s.label).toBe("Use Balanced");
     expect(s.act).toEqual({ kind: "use-rule", rule: "balanced" });
   });
@@ -139,7 +139,7 @@ describe("the suggestion", () => {
     const ranking = { random: 2723.0, balanced: 2571.7 };
     const s = suggestion({ ...base, ranking, refused: ["edf", "lottery"] })!;
     expect(s.detail).toBe(
-      `Of the 31 rules that ran (EDF, Lottery did not run), Balanced is fastest here: 2,571.7 minutes against 2,723.0 with Random. ${RULES_STATUS}`,
+      `Of the 32 rules that ran (EDF, Lottery did not run), Balanced is fastest here: 2,571.7 minutes against 2,723.0 with Random. ${RULES_STATUS}`,
     );
     expect(s.label).toBe("Use Balanced");
   });
