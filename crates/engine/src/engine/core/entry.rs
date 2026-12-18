@@ -66,29 +66,9 @@ impl EntryIds {
     }
 }
 
-/// Why a plate is at an instrument. Trash has no queue (disposal is instantaneous, S-139), so it
-/// is not a visit here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Visit {
-    /// Out of storage, at the plate's own storage node (the one holding its slot).
-    Retrieve,
-    /// A planned processing step.
-    Process,
-    /// The planned measurement step.
-    Measure,
-    /// A pass back through the plate's storage node between two steps on one instrument (Q3).
-    Park,
-    /// Back into storage at the plate's own storage node.
-    Return,
-}
-
-impl Visit {
-    /// Retrieve, Park and Return happen at the plate's OWN storage node, where its slot is: they
-    /// are never routed, and a failure there is waited out in place.
-    pub fn pinned(self) -> bool {
-        matches!(self, Visit::Retrieve | Visit::Park | Visit::Return)
-    }
-}
+/// Why a plate is at an instrument: defined with the timetable vocabulary (`planning::Visit`,
+/// moved there unchanged so a timetable can name it; behaviour-preserving).
+pub use crate::planning::Visit;
 
 /// A routed job before it joins a queue. `step` is the plan step it serves (for a Retrieve,
 /// Park or Return, the step it is heading to or came from). `plate` names the one plate it

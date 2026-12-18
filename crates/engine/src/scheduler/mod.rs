@@ -9,6 +9,7 @@ pub mod context;
 pub mod keyed;
 pub mod session;
 pub use crate::inputs;
+pub mod planned;
 mod priced;
 mod priority;
 mod timing;
@@ -28,6 +29,7 @@ pub use context::{AdmitCtx, Candidate, CarrierView, CarryCtx, HoldCtx, MoveView,
 pub use session::{Init, Scheduler, Served, Session};
 pub use registry::{from_name, names, try_from_name};
 pub use switching::{Switch, Switching};
+pub use planned::{plan_day, Recorder};
 
 // The six scheduler counters and their `record_*` bump helpers were removed here
 // (task 6): nothing in the tree ever called a `record_*`, so `print_scheduler_profile`

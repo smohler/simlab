@@ -57,7 +57,7 @@ impl Scheduler for Car {
 }
 
 /// Where each plate last joined a queue, and where it is stored: learnt from the commits.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 struct Places {
     at: Map<(ExpId, u16), NodeId>,
     home: Map<(ExpId, u16), NodeId>,
