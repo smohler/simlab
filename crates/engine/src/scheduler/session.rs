@@ -14,6 +14,9 @@
 //!   submission. A committed pick that does not fit blocks the gate (`engine::core::gate`).
 //! - `hold`: keep a plate in place for its next step on the same instrument (Q3). Default:
 //!   only when that step is time-sensitive.
+//! - `timetable`, `wait`, `replans`: opt-in hooks for a rule that follows a plan fixed before
+//!   the run (instruments keep their work through a failure; an instrument may wait for the
+//!   entry its plan serves next). All off by default.
 //! - `carry`: on a lab with carriers, which of the waiting moves free units take first (an index
 //!   into `ctx.moves`). Default: the oldest, the order the engine kept before a rule could choose.
 //!
@@ -88,6 +91,29 @@ pub trait Session {
 
     fn hold(&self, ctx: &HoldCtx) -> bool {
         ctx.next_time_sensitive
+    }
+
+    /// Does this rule keep instruments to a TIMETABLE fixed before the run? Then routing may name
+    /// an instrument that is down (the work waits there for its repair), a failure leaves the
+    /// failed entry and the queue at their instrument instead of routing them again (unless the
+    /// rule `replans`), a repair does not re-offer work, and a free instrument may stay idle for
+    /// the entry its plan serves next (`wait`). Off by default: a rule that decides as it goes.
+    fn timetable(&self) -> bool {
+        false
+    }
+
+    /// A timetable's instrument is free with `ctx.waiting` it may start: stay idle until an entry
+    /// not yet here arrives? A join or a finish there asks again. Asked only when `timetable`.
+    fn wait(&self, _ctx: &PickCtx) -> bool {
+        false
+    }
+
+    /// A timetable REVISED at each failure: the failed entry and the queue at the failed
+    /// instrument are routed again, as for a rule that decides as it goes, each after
+    /// `on_withdraw` has told the rule it left, so the rule can revise its plan first. Read only
+    /// when `timetable`.
+    fn replans(&self) -> bool {
+        false
     }
 
     /// Which waiting move free carriers take first (`CarryCtx`, only on a lab with `[[carrier]]`
