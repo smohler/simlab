@@ -12,4 +12,5 @@ mod queues;
 mod registry;
 mod roundrobin;
 mod storagegate;
+mod timetable;
 mod wiring;

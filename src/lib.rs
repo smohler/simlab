@@ -7,7 +7,7 @@ pub mod profiling;
 // API: re-exported here so `crate::benchmark`, `simlab::graph`, `simlab::scheduler`,
 // and the rest resolve unchanged for every existing caller.
 pub use simlab_analysis::{benchmark, report, sizing, spread};
-pub use simlab_engine::{engine, scheduler, transport};
+pub use simlab_engine::{engine, planning, scheduler, transport};
 pub use simlab_model::{distributions, graph, parameters};
 pub use simlab_workload::{
     arrivals, demand, inputs, labweek, paths, periodic, priorities, protocol, streams,

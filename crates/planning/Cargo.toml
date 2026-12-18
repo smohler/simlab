@@ -1,0 +1,16 @@
+[package]
+name = "simlab-planning"
+description = "Planning a day before it runs: the timetable a run follows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish.workspace = true
+
+# Pure Rust and wasm-safe, with no simlab dependency: the engine depends on it, never the reverse.
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -32,6 +32,9 @@ members = [
   "crates/model",
   # Arrivals, demand, plans and the experiment-file protocol.
   "crates/workload",
+  # A day planned before it runs: the timetable a run follows. Below the engine (which
+  # depends on it), serde and serde_json only, wasm-safe.
+  "crates/planning",
   # The event core, the scheduling rules and the device transports.
   "crates/engine",
   # The scheduler comparison harness and the report.
@@ -42,7 +45,7 @@ members = [
   "crates/desktop",
 ]
 
-# Package fields every member inherits (`<field>.workspace = true`), so the 14 cannot drift.
+# Package fields every member inherits (`<field>.workspace = true`), so the 15 cannot drift.
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
@@ -77,6 +80,7 @@ lab-manifest = { path = "crates/lab-manifest" }
 simlab-journal = { path = "crates/journal" }
 simlab-model = { path = "crates/model" }
 simlab-workload = { path = "crates/workload" }
+simlab-planning = { path = "crates/planning" }
 simlab-engine = { path = "crates/engine" }
 simlab-analysis = { path = "crates/analysis" }
 chrono = "0.4"

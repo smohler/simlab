@@ -4806,6 +4806,7 @@ dependencies = [
  "serde",
  "serde_json",
  "shared",
+ "simlab-planning",
  "simlab-workload",
 ]
 
@@ -4827,6 +4828,14 @@ dependencies = [
  "serde",
  "serde_json",
  "simlab-journal",
+]
+
+[[package]]
+name = "simlab-planning"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
