@@ -15,7 +15,7 @@ use simlab::{
 };
 use std::sync::Arc;
 
-/// Structurally distinct schedulers, not all 32: `random` (native, rng draw), `fcfs` (native,
+/// Structurally distinct schedulers, not all 33: `random` (native, rng draw), `fcfs` (native,
 /// earliest start), `heft`, `lottery` and `benchaware` (old rules behind the adapter).
 const ROUTE_SCHEDULERS: [&str; 5] = ["random", "fcfs", "heft", "lottery", "benchaware"];
 

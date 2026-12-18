@@ -1,4 +1,4 @@
-// The scheduling-rule picker: all 32 rules, grouped Basic/Priority/Timing/Advanced as the Rust
+// The scheduling-rule picker: all 33 rules, grouped Basic/Priority/Timing/Advanced as the Rust
 // registry groups them, shown by their plain names, bound to the params store's
 // `scheduler_type`. The Lab view's Rules section and All settings each hold one; both follow
 // the store, so picking in one moves the other. Each option's title, and the note beside the
@@ -28,7 +28,7 @@ function sync(sel: HTMLSelectElement): void {
   sel.title = why ?? "";
 }
 
-/** Fill `sel` (or a new select) with the 32 rules and bind it to the store. */
+/** Fill `sel` (or a new select) with the 33 rules and bind it to the store. */
 export function bindRulePicker(sel: HTMLSelectElement = document.createElement("select")): HTMLSelectElement {
   sel.replaceChildren(...Object.entries(SCHEDULER_GROUPS).map(([label, names]) => group(label, names)));
   sel.addEventListener("change", () => setValue(KEY, sel.value, sel));
