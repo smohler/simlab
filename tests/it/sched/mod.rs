@@ -7,6 +7,8 @@
 //! rules the audit found are not their algorithms (DEFERRED [5b]: deleted rather than restated,
 //! since no ordering among them means anything until they are genuine).
 
+#[cfg(feature = "cpsat")]
+mod cpsat;
 mod placement;
 mod planned;
 mod problem;
