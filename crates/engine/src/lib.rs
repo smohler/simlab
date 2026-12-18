@@ -14,6 +14,9 @@ pub use simlab_workload::{
     periodic, priorities, protocol, streams,
 };
 
+/// The timetable vocabulary (`simlab-planning`), re-exported so the engine says `crate::planning`.
+pub use simlab_planning as planning;
+
 pub mod engine;
 pub mod scheduler;
 pub mod transport;
