@@ -62,7 +62,7 @@ fn bench_one_scheduler(group: &mut criterion::BenchmarkGroup<'_, criterion::meas
     let exp = ExpView::new(&events[0], Arc::clone(&plan), None, &layout);
     let class = plan.steps[0].class;
     let cands: Vec<_> = layout.class(class).iter().map(|&n| servers.list[n].candidate((n, graph.nodes[n].bench), 1.0, 10.0, 0.0)).collect();
-    let lab = LabState { graph: &graph, servers: &servers, layout: &layout };
+    let lab = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
     let sched = scheduler::from_name(name);
     let session = sched.session(&Init { seed: 42, graph: &graph, params: &params, events: &events, now: 0.0 });
     let mut rng = StdRng::seed_from_u64(42);
