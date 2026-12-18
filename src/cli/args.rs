@@ -55,7 +55,7 @@ pub struct Cli {
     #[arg(long, value_name = "FILE")]
     pub experiments: Option<PathBuf>,
 
-    /// Queueing algorithm, overriding the params file (32 available; an unknown
+    /// Queueing algorithm, overriding the params file (33 available; an unknown
     /// name is an error listing them all). `planned:<rule>` (e.g. planned:srtf)
     /// plans the day with the rule, then follows that timetable through failures
     #[arg(long, value_name = "NAME")]
