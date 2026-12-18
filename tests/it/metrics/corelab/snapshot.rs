@@ -138,6 +138,21 @@ fn a_snapshot_continues_under_another_rule() {
     }
 }
 
+/// A recorded run's copy writes into a timetable of its own: continuing a snapshot leaves the
+/// run's recording as it was at the instant.
+#[test]
+fn a_continuation_of_a_recorded_run_leaves_the_runs_recording_as_it_was() {
+    let week = facility("fcfs");
+    let (g, p, events) = &week;
+    let fcfs = from_name("fcfs");
+    let recorder = simlab::scheduler::Recorder::new(fcfs.as_ref());
+    let snapshot = engine::snapshot(g, p, events, SEED, &recorder, 100.0);
+    let so_far = recorder.timetable();
+    assert!(!so_far.is_empty(), "the run recorded starts before the instant");
+    snapshot.resume(&recorder, Continue { params: p, failures: true });
+    assert_eq!(recorder.timetable(), so_far);
+}
+
 #[test]
 #[should_panic(expected = "resumes under the rule it was taken under")]
 fn a_snapshot_resumed_under_another_rule_by_mistake_is_refused() {

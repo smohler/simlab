@@ -101,7 +101,7 @@ impl Snapshot<'_> {
 
     /// The continuation: a copy of the core on a transport of its own, run to the end.
     fn go(&self, rule: &dyn Scheduler, how: Continue, opens: Option<&dyn Scheduler>) -> Results {
-        let calm = (!how.failures).then(|| replay::calm(self.core.graph, how.params));
+        let calm = (!how.failures).then(|| crate::scheduler::planned::failure_free(self.core.graph, how.params));
         let (graph, params) = calm.as_ref().map_or((self.core.graph, how.params), |(g, p)| (g, p));
         let ground = Ground { graph, params, events: self.core.week };
         let (mut port, mut clock) = (self.port.clone(), Virtual::default());

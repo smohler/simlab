@@ -5,8 +5,6 @@ use super::super::entry::{Entry, ExpId, NodeId};
 use super::super::events::Kind;
 use super::super::servers::ServerState;
 use super::super::state::Core;
-use crate::graph::Graph;
-use crate::parameters::Parameters;
 
 impl Core<'_> {
     /// The run's session was replaced by one opened at `now` (`Snapshot::resume_under`). The old
@@ -48,21 +46,12 @@ impl Core<'_> {
 
     /// No service fails and no instrument breaks down from the instant on: the breakdowns
     /// waiting in the heap or for a service to end are dropped. What is down stays down until its
-    /// repair. The rest is the graph and parameters [`calm`] makes.
+    /// repair. The rest is the graph and parameters `scheduler::planned::failure_free` makes
+    /// (every instrument's chance of failing a step 0, none with a time between breakdowns).
     pub(super) fn calm(&mut self) {
         self.events.retain(|k| !matches!(k, Kind::Breakdown(_)));
         self.breakdowns.calm();
     }
-}
-
-/// `graph` and `params` with failures off: every instrument's chance of failing a step is 0, and
-/// none states a time between breakdowns.
-pub(super) fn calm(graph: &Graph, params: &Parameters) -> (Graph, Parameters) {
-    let mut graph = graph.clone();
-    for node in &mut graph.nodes {
-        (node.ops.fail_rate, node.ops.mtbf) = (Some(0.0), None);
-    }
-    (graph, Parameters { fail_rate: 0.0, ..params.clone() })
 }
 
 /// By instant, then by id.
