@@ -1,6 +1,7 @@
 pub mod defaults;
 pub mod facility;
 pub mod types;
+mod daybatch;
 mod builder;
 mod caps;
 mod deprecated;

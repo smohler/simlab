@@ -74,6 +74,19 @@ pub fn work_remaining(plan: &Plan, progress: &Progress) -> f64 {
     (work_total(plan) - served_steps - served_ends).max(0.0)
 }
 
+/// Server demand of step `i` not yet served: its planned minutes per service still to come. The
+/// steps' figures and [`ends_remaining`] add up to [`work_remaining`], split by where the work is.
+pub fn step_remaining(plan: &Plan, progress: &Progress, i: usize) -> f64 {
+    let s = &plan.steps[i];
+    s.minutes * services(s.class, s.plates.len()) as f64 - done_minutes(s.class, s.minutes, progress.done[i], s.plates.len())
+}
+
+/// Storage demand not yet served: the retrievals and returns still to come.
+pub fn ends_remaining(plan: &Plan, progress: &Progress) -> f64 {
+    let ends = plan.plates.iter().zip(progress.retrieved.iter().zip(&progress.returned));
+    ends.map(|(p, (&r, &t))| if r { 0.0 } else { p.retrieve_min } + if t { 0.0 } else { returning(p) }).sum()
+}
+
 fn done_minutes(class: NodeTraits, minutes: f64, done: u16, plates: usize) -> f64 {
     let multi = class.capacity == NodeCapacity::MultiSample;
     if multi { if done as usize >= plates { minutes } else { 0.0 } } else { minutes * done as f64 }

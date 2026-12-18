@@ -2,6 +2,7 @@
 //! streams, and the facility layouts the parameter doors can reach.
 
 mod arrivalgrid;
+mod daybatch;
 mod classmix;
 mod complexityrange;
 mod distdegenerate;

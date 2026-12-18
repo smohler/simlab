@@ -23,7 +23,7 @@ function src(path: string): string {
 /** Every name in registry.rs's four dispatch tables — the 30 reachable names. */
 function schedulerNames(): string[] {
   const table = src("engine/src/scheduler/registry.rs").split("/// Valid names")[0];
-  return [...table.matchAll(/^\s*\("([a-z]+)", [a-z]+_native\),$/gm)].map((m) => m[1]);
+  return [...table.matchAll(/^\s*\("([a-z]+)", \|\| Box::new\(.*\)\),$/gm)].map((m) => m[1]);
 }
 
 /** Every DistributionType variant declared in distributions.rs. */
@@ -72,9 +72,9 @@ describe("sim coverage", () => {
   // else in the schedulers chapter must be a name the registry can resolve.
   const CONCEPTS = ["sched-model", "sched-metadata", "sched-classes", "sched-preempt", "sched-capacity", "sched-collapse"];
 
-  it("documents all 29 schedulers", () => {
+  it("documents all 30 schedulers", () => {
     const names = schedulerNames();
-    expect(names).toHaveLength(29);
+    expect(names).toHaveLength(30);
     const missing = names.filter((n) => !topicById(`sched-${n}`));
     expect(missing, `undocumented schedulers: ${missing.join(", ")}`).toEqual([]);
   });

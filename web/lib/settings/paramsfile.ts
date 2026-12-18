@@ -35,6 +35,7 @@ const isError = (v: Value | ParamsError): v is ParamsError => v !== null && type
 const shown = (v: unknown): string => JSON.stringify(v) ?? String(v);
 
 function checkNumber(s: Setting, v: unknown): Value | ParamsError {
+  if (v === null && s.optional) return null;
   if (!isNum(v)) return fail(s, `is ${shown(v)}, not a number`);
   if (!s.int) return v;
   if (!Number.isInteger(v) || v < 0) return fail(s, `is ${v}, not a whole number of 0 or more`);
@@ -80,7 +81,7 @@ function checkMix(s: Setting, v: unknown): Value | ParamsError {
 
 function checkScheduler(s: Setting, v: unknown): Value | ParamsError {
   const known = typeof v === "string" && SCHEDULER_NAMES.includes(v);
-  return known ? v : fail(s, `is ${shown(v)}, not one of the 29 rule names`);
+  return known ? v : fail(s, `is ${shown(v)}, not one of the 30 rule names`);
 }
 
 // An old rule name's new one, or the value as given.

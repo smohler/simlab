@@ -109,10 +109,13 @@ fn generate_aperiodic(params: &Parameters, seed: u64) -> Vec<DemandEvent> {
     );
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
     let times = crate::arrivals::sample_times(params.total_experiments, params.duration(), &curve(params), &mut rng);
+    // A day batch (issue #75) still draws the curve and then sets its times aside, so the rng is
+    // where it would be and every experiment is the one the spread week would hold.
+    let batch = params.day_batch;
     times
         .into_iter()
         .enumerate()
-        .map(|(id, t)| event_at(t, id, params, &mut rng))
+        .map(|(id, t)| event_at(batch.unwrap_or(t), id, params, &mut rng))
         .collect()
 }
 

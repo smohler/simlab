@@ -37,7 +37,8 @@ impl Parameters {
     /// default facility answered 200 and built a lab missing a whole instrument type.
     pub fn validate(&self) -> Result<(), String> {
         self.validate_for_file()?;
-        self.check_sizes()
+        self.check_sizes()?;
+        self.check_day_batch()
     }
 
     /// [`Parameters::validate`] for a run whose work is an experiment FILE on the random layout:

@@ -19,8 +19,9 @@ pub struct Figure {
 type Read = fn(&Results) -> Option<f64>;
 
 /// The run-wide figures, in the order they print.
-const FIGURES: [(&str, Read); 9] = [
+const FIGURES: [(&str, Read); 10] = [
     ("Avg to result (min)", |r| Some(r.avg_result_time)),
+    ("Makespan (min)", |r| r.makespan),
     ("Avg time (min)", |r| Some(r.avg_time)),
     ("Avg backlog (min)", |r| Some(r.avg_backlog_time)),
     ("Exec efficiency (%)", |r| Some(r.execution_efficiency)),

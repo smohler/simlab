@@ -18,7 +18,7 @@ A simulated week runs in well under a second, so you can ask the same question o
 - **How long do results take?** Time from submission to result, waiting, and how busy each instrument is over the week.
 - **What lab do I need?** Labs of every size running the same week, growing the kind of instrument the work was short of.
 - **How much can my lab do?** Your lab with fewer and more experiments a week.
-- **Which scheduling rule is fastest?** 29 rules on the same lab and the same work.
+- **Which scheduling rule is fastest?** 30 rules on the same lab and the same work.
 - **What if instruments fail?** The same week with more failures, and how the work reroutes.
 - **Mixed or specialized benches?** The question simlab was built for: does spreading instrument types across benches make a lab more resilient to failures?
 
@@ -141,6 +141,7 @@ simlab --seeds 10                                   # ten seeds: each figure's m
 simlab -t                                           # write simlab_params.json to this folder
 simlab -p params.json --scheduler edf               # your parameters, one rule
 simlab --compare schedulers fcfs,sjf,edf            # rules side by side
+simlab --day-batch                                  # every experiment submitted at once, when the lab opens; prints the makespan
 simlab --experiments week.json --schedule out.json  # the timetable, step by step
 simlab --size-lab --experiments week.json --pick 8  # the 8-instrument lab, as a file for --lab
 simlab --kind Imager --size-lab --lab my.toml --experiments week.json   # imagers per bench
@@ -150,13 +151,13 @@ simlab --sweep fail_rate=0.01:0.10:0.03             # any parameter, min:max:ste
 
 ### Scheduling rules
 
-The default is `fcfs`. 26 rules are the algorithm their name says; `adaptive`, `benchaware` and `momentum` are simlab's own heuristics and say so.
+The default is `fcfs`. 27 rules are the algorithm their name says; `adaptive`, `benchaware` and `momentum` are simlab's own heuristics and say so.
 
 | Group | Rules |
 |---|---|
 | Basic | `random` `fcfs` `lcfs` `roundrobin` `balanced` `shortestqueue` |
 | Priority and shares | `priority` `multilevel` `mlfq` `lottery` `stride` `cfs` `lookahead` `adaptive` `momentum` |
-| Time and deadlines | `edf` `dms` `rms` `llf` `sjf` `ljf` `srtf` `lrtf` `hrrn` `wfq` `coffman` |
+| Time and deadlines | `edf` `dms` `rms` `llf` `sjf` `ljf` `srtf` `lrtf` `hrrn` `wfq` `coffman` `prw` |
 | Placement | `heft` `mct` `benchaware` |
 
 A rule that ranks on something the work doesn't say (a deadline for `edf`, tickets for `lottery`) switches it on for generated work and says so under "Inputs supplied"; an experiments file without it is refused by name. At the default load the queues are short and most rules score alike. The page's Help view describes each rule.

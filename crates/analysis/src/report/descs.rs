@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 29 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 30 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 29 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 30 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -131,6 +131,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "coffman",
         "Coffman-Graham (Coffman and Graham 1972, for unit tasks on identical processors): every step in the system is a task of one DAG, labelled by what follows it: the task whose decreasing list of successor labels is lexicographically smallest is labelled first, so a long chain ahead means a high label. The highest waiting label is served, ties first-come. Stated adaptation: a label sees the DAG's shape only, not minutes or speed, and steps with identical remaining DAGs share one. A retrieval, park or return carries its step's label; storage admits the highest first-step label. A running step is never interrupted. Each step goes where it could start soonest.",
+    ),
+    (
+        "prw",
+        "Priced remaining work: a freed instrument serves the waiting step of the experiment with the least remaining work, each planned minute priced by how busy its pool is (the instruments that may serve it): 0.05 plus the pool's clearing time over the busiest pool's, clearing time being the mean minutes its working instruments need to finish what they hold, queued and on its way included. Work in an idle pool counts little. With one pool, or all equally busy, it serves as srtf. Ties first-come. Storage admits by least work left, unpriced. Each step goes where it could start soonest.",
     ),
 ];
 

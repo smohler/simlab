@@ -110,12 +110,12 @@ describe("the settings registry", () => {
   });
 });
 
-// docs/ARCHITECTURE.md: 29 schedulers in four registry groups, basic/priority/timing/advanced =
-// 6/9/11/3 (rebuild slice 1: critical became a load-only alias). `from_name` silently falls
+// docs/ARCHITECTURE.md: 30 schedulers in four registry groups, basic/priority/timing/advanced =
+// 6/9/12/3 (rebuild slice 1: critical became a load-only alias). `from_name` silently falls
 // back to fcfs, so a name missing or misspelled here runs fcfs without any error.
-it("offers the 29 registry schedulers, unique, in the 6/9/11/3 groups, each with a name", () => {
-  expect(new Set(SCHEDULER_NAMES).size).toBe(29);
-  expect(Object.values(SCHEDULER_GROUPS).map((g) => g.length)).toEqual([6, 9, 11, 3]);
+it("offers the 30 registry schedulers, unique, in the 6/9/12/3 groups, each with a name", () => {
+  expect(new Set(SCHEDULER_NAMES).size).toBe(30);
+  expect(Object.values(SCHEDULER_GROUPS).map((g) => g.length)).toEqual([6, 9, 12, 3]);
   const registry = rust("crates/engine/src/scheduler/registry.rs");
   for (const n of SCHEDULER_NAMES) {
     expect(registry, n).toContain(`"${n}"`);

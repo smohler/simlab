@@ -16,6 +16,7 @@
   "open_hour": 7.5,
   "close_hour": 19.0,
   "warmup": 60.0,
+  "day_batch": 600.0,
   "samples_min": 2,
   "samples_max": 12,
   "steps_min": 3,

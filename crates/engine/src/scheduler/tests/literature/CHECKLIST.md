@@ -1,6 +1,6 @@
 # Scheduler Validation Checklist
 
-**Status: all 29 rules run natively on the event core, 26 as the algorithm their name says and 3
+**Status: all 30 rules run natively on the event core, 27 as the algorithm their name says and 3
 (adaptive, benchaware, momentum) as stated simlab heuristics.** `critical` is a load-only alias of
 heft (entry 29), `greedy` of random (entry 3). The 2026-11-28 scheduler audit
 (`target/audit/REPORT.md`) had found that each check this file used to carry was false: the tests
@@ -186,4 +186,13 @@ counts its time against efficiency like transit).
 
 ---
 
-## Progress: 29 rules native on the event core (26 named algorithms, 3 stated simlab heuristics); critical is merged into heft
+## Priced (lab rules)
+
+- [x] [x] **31. prw** (`priced/prw.rs`, native `Prw`): implemented to its definition.
+  - Definition: serve the least key `K_j = sum_k price_k x R_jk`, `R_jk` the experiment's remaining planned minutes in pool k (a class, narrowed to a type where the lab states types), `price_k = 0.05 + W_k / max W`, `W_k` the mean over the pool's up instruments of the rest in service plus the minutes queued and on their way; ties first joined.
+  - Implementation: prices measured at every pick (`priced/pools.rs`); the remaining split by step and storage from the plan's progress (`paths::work::step_remaining`/`ends_remaining`); routing neutral (earliest start). Stated: storage admits by least remaining work, unpriced (the gate has no lab state).
+  - L1: `priced/tests.rs` (pools on typed and untyped labs, prices, the key by hand). L2: `tests/it/textbook/priced/prw.rs`: srtf's timetable exactly with one pool on a seeded week; the idle-pool experiment first on a hand-worked two-type case.
+
+---
+
+## Progress: 30 rules native on the event core (27 named algorithms, 3 stated simlab heuristics); critical is merged into heft

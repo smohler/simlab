@@ -90,10 +90,10 @@ export const SCHEDULER_DOCS: ParamDoc[] = [
     group: "Scheduler",
     fields: ["scheduler_type"],
     default: "fcfs",
-    range: "29 rules",
+    range: "30 rules",
     tip: "Routes each step to an instrument, and picks whom each instrument serves and who enters storage next.",
     body:
-      "26 rules are the algorithms their names say; adaptive, benchaware and momentum are simlab's own heuristics, and each entry says exactly what it does. At default load the admission queue is rarely deeper than one, so rules mostly differ in instrument choice. A settings file naming an unknown rule runs fcfs. The old names greedy and critical load as random and heft, with a note.",
+      "27 rules are the algorithms their names say; adaptive, benchaware and momentum are simlab's own heuristics, and each entry says exactly what it does. At default load the admission queue is rarely deeper than one, so rules mostly differ in instrument choice. A settings file naming an unknown rule runs fcfs. The old names greedy and critical load as random and heft, with a note.",
     see: ["priority", "deadline-slack", "storage-capacity"],
   },
 ];

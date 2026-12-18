@@ -46,8 +46,16 @@ pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.carriers) = (by_experiment, carriers);
+    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers, makespan(setup, &results));
     results
+}
+
+/// A generated batch's last result counted, in minutes after the batch was submitted: `sim_span`
+/// is the latest finish of the counted experiments. An experiment file keeps its own submit
+/// times, so a run of one has none.
+fn makespan(setup: &Setup, r: &Results) -> Option<f64> {
+    let generated = !setup.events.iter().any(|e| e.from_file);
+    setup.params.day_batch.filter(|_| generated && r.completed > 0).map(|at| r.sim_span - at)
 }
 
 /// What a run counts besides its outcomes: the time-sensitive steps, the plate-visits given up

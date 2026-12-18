@@ -74,6 +74,7 @@ fn minimal_params_base() -> Parameters {
         open_hour: DEFAULT_OPEN_HOUR,
         close_hour: DEFAULT_CLOSE_HOUR,
         warmup: DEFAULT_WARMUP,
+        day_batch: crate::parameters::defaults::default_day_batch(),
         samples: DEFAULT_SAMPLES,
         steps: DEFAULT_STEPS,
         samples_min: DEFAULT_SAMPLES_MIN,
