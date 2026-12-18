@@ -17,15 +17,21 @@
 //! - `timetable`, `wait`, `replans`: opt-in hooks for a rule that follows a plan fixed before
 //!   the run (instruments keep their work through a failure; an instrument may wait for the
 //!   entry its plan serves next). All off by default.
+//! - `carry`: on a lab with carriers, which of the waiting moves free units take first (an index
+//!   into `ctx.moves`). Default: the oldest, the order the engine kept before a rule could choose.
+//!
+//! `on_route` is the commit of a routing: the rule hears where each job it routed was sent, so a
+//! rule that spreads or gathers an experiment's plates knows where its siblings went before they
+//! join a queue, without keeping state inside `route(&self)`.
 //!
 //! Reached as `scheduler::Scheduler`; `engine::run` drives the event core with it. (The older
 //! trait, `LegacyRule`, and its adapter were deleted in slice 12 once every rule was native.)
 
 use super::compose;
-use super::context::{AdmitCtx, HoldCtx, PickCtx, RouteCtx};
+use super::context::{AdmitCtx, CarryCtx, HoldCtx, PickCtx, RouteCtx};
 use super::inputs::{Input, Need};
 use crate::demand::DemandEvent;
-use crate::engine::core::{Entry, ExpId, ExpView, NodeId};
+use crate::engine::core::{Entry, ExpId, ExpView, Job, NodeId};
 use crate::graph::Graph;
 use crate::parameters::Parameters;
 use rand::RngCore;
@@ -110,6 +116,12 @@ pub trait Session {
         false
     }
 
+    /// Which waiting move free carriers take first (`CarryCtx`, only on a lab with `[[carrier]]`
+    /// and only when two or more are takeable): an index into `ctx.moves`. The oldest by default.
+    fn carry(&self, _ctx: &CarryCtx) -> usize {
+        0
+    }
+
     /// May the gate admit with `in_system` admitted and unfinished? The policy-switch barrier.
     fn may_admit(&self, _in_system: usize) -> bool {
         true
@@ -119,6 +131,13 @@ pub trait Session {
     fn on_join(&mut self, _exp: &ExpView, _now: f64) {}
 
     fn on_admit(&mut self, _exp: ExpId, _now: f64) {}
+
+    /// `job` was routed to `to` at `now` and is on its way: after every executed `route`, a
+    /// re-route after a failure included, and after each plate's storage placement at admission
+    /// (`job.visit` is `Retrieve` there). It joins `to`'s queue later (`on_enqueue`), after its
+    /// transit and, with carriers, its wait for one. A workcell copy's choice asks `route` for a
+    /// probe it does not send, so it commits nothing here.
+    fn on_route(&mut self, _job: &Job, _to: NodeId, _now: f64) {}
 
     fn on_enqueue(&mut self, _entry: &Entry, _at: NodeId, _exp: &ExpView) {}
 

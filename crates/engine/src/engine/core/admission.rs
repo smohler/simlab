@@ -75,6 +75,7 @@ impl<'a> Core<'a> {
         let job = self.storage_job(exp, plate, Visit::Retrieve, free[0]);
         let cands = self.candidates(job.exp, &free, |_| 0.0, |n| self.minutes_for(job, n));
         let node = self.ask(job, free[0], &cands);
+        self.session.on_route(&Job { from: node, ..job }, node, self.now);
         self.slots.take(node);
         self.place_plate(exp, plate, node);
     }

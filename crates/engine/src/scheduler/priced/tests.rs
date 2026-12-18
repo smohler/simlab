@@ -63,12 +63,12 @@ fn the_busiest_pool_costs_one_more_than_the_floor() {
     let graph = facility();
     let (layout, mut servers) = (Layout::new(&graph), Servers::new(graph.nodes.len()));
     let (pools, m) = (Pools::new(&graph), class(&graph, MULTI));
-    let idle = LabState { graph: &graph, servers: &servers, layout: &layout };
+    let idle = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
     assert!((0..pools.len()).all(|p| pools.prices(&idle, 0.0).of(p) == 1.0), "no work anywhere: every price is 1");
     let job = Job { exp: 0, step: 0, visit: Visit::Process, plate: None, plates: 1, time_sensitive: false, attempts: 0, from: 0 };
     servers.list[m[0]].join(job.enter(EntryIds::default().issue(), 0.0, 30.0));
     servers.list[m[1]].down(12.0);
-    let lab = LabState { graph: &graph, servers: &servers, layout: &layout };
+    let lab = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
     let multi = pools.of(MULTI, None).expect("handlers");
     let up = (m.len() - 1) as f64;
     assert_eq!(pools.clearing(&lab, 0.0)[multi], 30.0 / up, "the down handler is not available, so not counted");
@@ -91,7 +91,7 @@ fn the_key_prices_each_pools_remaining_work() {
     let (layout, mut servers) = (Layout::new(&graph), Servers::new(graph.nodes.len()));
     let job = Job { exp: 0, step: 0, visit: Visit::Process, plate: None, plates: 1, time_sensitive: false, attempts: 0, from: 0 };
     servers.list[class(&graph, MULTI)[0]].join(job.enter(EntryIds::default().issue(), 0.0, 30.0));
-    let lab = LabState { graph: &graph, servers: &servers, layout: &layout };
+    let lab = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
     let pools = Pools::new(&graph);
     let prices = pools.prices(&lab, 0.0);
     let ends = PlatePlan { retrieve_min: 3.0, return_min: 1.0, measured: false, trash_after: None, own_retrieve: false, own_return: false };
