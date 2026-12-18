@@ -2,6 +2,7 @@
 //! HTTP routes, and the recorded whole-run scalars that pin engine output; and the developer
 //! surface `checkgate`: the quality gate's verdict and the pinned toolchain.
 
+mod carriers;
 mod daybatch;
 mod checkgate;
 mod classrefusal;
