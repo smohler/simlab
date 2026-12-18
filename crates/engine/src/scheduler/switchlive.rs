@@ -3,11 +3,11 @@
 //! commits (the drain barrier). Split from `switching.rs`, which keeps the policy, the request
 //! path and the watcher; see its header for why the answer is drain.
 
-use super::super::context::{AdmitCtx, HoldCtx, PickCtx, RouteCtx};
+use super::super::context::{AdmitCtx, CarryCtx, HoldCtx, PickCtx, RouteCtx};
 use super::super::session::{Init, Served, Session};
 use super::Shared;
 use crate::demand::DemandEvent;
-use crate::engine::core::{Entry, ExpId, ExpView, NodeId};
+use crate::engine::core::{Entry, ExpId, ExpView, Job, NodeId};
 use crate::graph::Graph;
 use crate::parameters::Parameters;
 use rand::RngCore;
@@ -88,6 +88,10 @@ impl Session for Live {
         self.current.borrow().replans()
     }
 
+    fn carry(&self, ctx: &CarryCtx) -> usize {
+        self.current.borrow().carry(ctx)
+    }
+
     /// The barrier, and where a drained swap commits.
     fn may_admit(&self, in_system: usize) -> bool {
         if self.waiting() {
@@ -110,6 +114,11 @@ impl Session for Live {
         self.backlog.retain(|(e, _)| e.id != exp);
         self.in_system += 1;
         self.current.get_mut().on_admit(exp, now);
+    }
+
+    fn on_route(&mut self, job: &Job, to: NodeId, now: f64) {
+        self.ratchet(now);
+        self.current.get_mut().on_route(job, to, now);
     }
 
     fn on_enqueue(&mut self, entry: &Entry, at: NodeId, exp: &ExpView) {

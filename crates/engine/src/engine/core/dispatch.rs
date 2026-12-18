@@ -93,7 +93,8 @@ impl Core<'_> {
 
     /// `ask` the rule about `node`, whose queue's entries `may` it may start now (`PickCtx`).
     fn asked<R>(&mut self, node: NodeId, may: &[usize], ask: impl FnOnce(&dyn Session, &PickCtx, &mut dyn RngCore) -> R) -> R {
-        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout };
+        let carriers = self.carrier_views();
+        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout, carriers: &carriers };
         let queue = &self.servers.list[node].queue;
         let subset: Vec<_> = may.iter().map(|&i| queue[i]).collect();
         let waiting = if subset.len() == queue.len() { queue.as_slice() } else { subset.as_slice() };

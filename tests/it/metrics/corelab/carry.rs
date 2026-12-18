@@ -113,3 +113,46 @@ fn under_every_rule_a_week_with_carriers_finishes() {
         assert!(kinds.iter().all(|c| c.moves > 0 && c.busy_pct > 0.0 && c.busy_pct <= 100.0), "{name}: {kinds:?}");
     }
 }
+
+/// fcfs, but free carriers take the NEWEST takeable move first (`Session::carry`).
+struct Newest;
+
+impl simlab::scheduler::Scheduler for Newest {
+    fn name(&self) -> &'static str {
+        "newest"
+    }
+    fn session(&self, _init: &simlab::scheduler::Init) -> Box<dyn simlab::scheduler::Session> {
+        Box::new(Newest)
+    }
+}
+
+impl simlab::scheduler::Session for Newest {
+    fn carry(&self, ctx: &simlab::scheduler::CarryCtx) -> usize {
+        assert!(ctx.moves.windows(2).all(|w| w[0].asked <= w[1].asked), "moves are offered oldest first");
+        let free = ctx.lab.carriers.iter().filter(|u| u.free && !u.holding && u.load.is_none() && u.arrives.is_none());
+        assert_eq!(free.count(), 1, "the lone unit is free when the rule is asked: {:?}", ctx.lab.carriers);
+        ctx.moves.len() - 1
+    }
+}
+
+/// The experiments at Inc, in start order, with their starts.
+fn at_inc(r: &Ran) -> Vec<(usize, f64)> {
+    r.at("Inc").iter().map(|v| (v.experiment_id, v.start)).collect()
+}
+
+/// The carrier order is the rule's (`Session::carry`). One person, at the Store, whose shift opens
+/// at 00:10: E0 asks to go to Inc at 3 and E1 at 6, and both wait. At 10 the person can take
+/// either, so the rule is asked. By default (the oldest, fcfs's) E0 goes: Inc at 13, served
+/// 13-18; the person, free at Inc at 13, fetches E1 (empty 13-16, loaded 16-19), which waits at
+/// Inc behind E0, finished inside until the person takes it out at 19: E1 starts at 19. A rule
+/// that takes the newest first sends E1 at 10 instead, and the two swap places: E1 at 13, E0 at 19.
+#[test]
+fn the_rule_orders_the_moves_waiting_for_a_carrier() {
+    let person = "[[carrier]]\nname = \"Tech\"\nkind = \"person\"\ncount = 1\nhours = \"00:10-23:00\"";
+    let oldest = run_local(&Fcfs, scenario(&lab(person), week(2)));
+    assert_sane(&oldest);
+    assert_eq!(at_inc(&oldest), [(0, 13.0), (1, 19.0)]);
+    let newest = run_local(&Newest, scenario(&lab(person), week(2)));
+    assert_sane(&newest);
+    assert_eq!(at_inc(&newest), [(1, 13.0), (0, 19.0)]);
+}

@@ -21,7 +21,7 @@ impl Core<'_> {
     /// The plates go into the stack when it has room for them, into the instrument when it can
     /// start them now, and otherwise wait at the door with their unit.
     pub(in super::super) fn deliver(&mut self, job: Job, node: NodeId, (minutes, asked): (f64, f64), unit: usize) {
-        self.carry.units[unit].at = node;
+        (self.carry.units[unit].at, self.carry.units[unit].arrives) = (node, None);
         self.note_late(node, asked);
         let Some(id) = self.arrive_at(job, node, minutes) else { return self.release_unit(unit) };
         let (waiting, stack) = (self.waiting(node), self.stack(node));

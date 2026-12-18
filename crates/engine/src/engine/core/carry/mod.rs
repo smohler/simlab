@@ -8,7 +8,9 @@
 //! the engine keeps until a rule may choose. The unit travels empty to the pickup, then loaded to
 //! the destination (`Kind::Deliver`), each leg at the lab's transit time; one trip carries one
 //! load, a plate or the plates of one multi-plate step (a group picked up in several places is
-//! fetched from the farthest, as its transit always was). A unit off shift finishes its trip and
+//! fetched from the farthest, as its transit always was). When two or more waiting moves are
+//! takeable, the rule chooses which goes first (`Session::carry`, `order.rs`; the oldest by
+//! default, the order above). A unit off shift finishes its trip and
 //! takes nothing new until its shift opens (`Kind::Carriers`). A move no kind can make, between
 //! benches no one carrier serves, is a lab the manifest check refuses; met at run time it stops
 //! the run, naming the move, rather than leave the plate waiting for ever (`request_move`).
@@ -17,10 +19,12 @@
 //! `door.rs`: what happens at the destination (holding at a full door), and the late
 //! deliveries; `held.rs`: a finished plate waits inside its instrument for its carrier
 //! (blocking), and a plate waiting for a sibling goes home (stowing); `swap.rs`: a unit holding
-//! at a blocked door swaps with the finished plate, and the stack invariant.
+//! at a blocked door swaps with the finished plate, and the stack invariant; `order.rs`: the
+//! rule's carrier order, and the units as a rule sees them.
 
 mod door;
 mod held;
+mod order;
 mod swap;
 
 use super::entry::{EntryId, ExpId, Job, Map, NodeId};
@@ -29,14 +33,18 @@ use super::progress::{Arrived, Ready};
 use super::state::Core;
 use crate::engine::{CarrierUse, Carriers};
 use crate::graph::{CarrierPool, Graph};
+use crate::scheduler::MoveView;
+use order::view;
 
-/// One unit: its kind (an index into the lab's carriers), where it stands, and since when it is
-/// busy (`None`: free).
+/// One unit: its kind (an index into the lab's carriers), where it stands, since when it is busy
+/// (`None`: free), and while busy the move it carries and, until delivered, when its trip ends.
 #[derive(Debug, Clone)]
 struct Unit {
     pool: usize,
     at: NodeId,
     busy: Option<f64>,
+    load: Option<MoveView>,
+    arrives: Option<f64>,
 }
 
 /// A move waiting for a carrier: the job (its `from` is the pickup), where it goes and takes how
@@ -87,7 +95,7 @@ impl Carry {
     pub fn of(graph: &Graph) -> Self {
         let pools: Vec<CarrierPool> = graph.lab.as_ref().map(|l| l.carriers.clone()).unwrap_or_default();
         let start = |p: &CarrierPool| graph.nodes.iter().find(|n| p.serves(n.bench)).map_or(0, |n| n.id);
-        let units = pools.iter().enumerate().flat_map(|(pool, p)| (0..p.count).map(move |_| Unit { pool, at: start(p), busy: None })).collect();
+        let units = pools.iter().enumerate().flat_map(|(pool, p)| (0..p.count).map(move |_| Unit { pool, at: start(p), busy: None, load: None, arrives: None })).collect();
         let tally = pools.iter().map(|p| CarrierUse { name: p.name.clone(), kind: p.kind.name().to_string(), count: p.count, ..CarrierUse::default() }).collect();
         let stacked = graph.nodes.iter().filter(|n| n.ops.stack.is_some()).map(|n| n.id).collect();
         Self { on: !pools.is_empty(), pools, units, tally, stacked, waking: f64::NEG_INFINITY, ..Self::default() }
@@ -124,10 +132,12 @@ impl Core<'_> {
         mv.pickups.iter().map(|p| p.0).chain([mv.node]).map(|n| self.graph.nodes[n].bench).collect()
     }
 
-    /// Free units on shift take the moves waiting, oldest first, each the nearest unit that can;
-    /// then a move no free unit can take may be made by a unit holding at a door, swapping.
+    /// Free units on shift take the moves waiting, in the rule's order (`order.rs`), each the
+    /// nearest unit that can; then a move no free unit can take may be made by a unit holding at a
+    /// door, swapping.
     fn assign_carriers(&mut self) {
-        while let Some((i, u)) = (0..self.carry.pending.len()).find_map(|i| Some((i, self.free_unit(&self.carry.pending[i])?))) {
+        while let Some(i) = self.next_move() {
+            let u = self.free_unit(&self.carry.pending[i]).expect("a free unit can take the move");
             let mv = self.carry.pending.remove(i);
             self.start_trip(u, mv);
         }
@@ -151,7 +161,8 @@ impl Core<'_> {
     /// Unit `u` takes `mv`: empty to the pickup, loaded to the destination.
     fn start_trip(&mut self, u: usize, mv: Move) {
         let empty = self.layout.transit(self.carry.units[u].at, mv.job.from);
-        self.carry.units[u].busy = Some(self.now);
+        let unit = &mut self.carry.units[u];
+        (unit.busy, unit.load, unit.arrives) = (Some(self.now), Some(view(&mv)), Some(self.now + empty + mv.loaded));
         let t = &mut self.carry.tally[self.carry.units[u].pool];
         (t.moves, t.waited_minutes) = (t.moves + 1, t.waited_minutes + self.now - mv.asked);
         let inside = |&(at, plate): &(NodeId, u16)| self.carry.inside.get(&at).is_some_and(|v| v.contains(&(mv.job.exp, plate)));
@@ -163,8 +174,10 @@ impl Core<'_> {
 
     /// Unit `u` is free where it stands; the moves waiting may take it.
     fn release_unit(&mut self, u: usize) {
-        let since = self.carry.units[u].busy.take().expect("a busy unit");
-        self.carry.tally[self.carry.units[u].pool].busy_minutes += self.now - since;
+        let unit = &mut self.carry.units[u];
+        let since = unit.busy.take().expect("a busy unit");
+        (unit.load, unit.arrives) = (None, None);
+        self.carry.tally[unit.pool].busy_minutes += self.now - since;
         self.assign_carriers();
     }
 
