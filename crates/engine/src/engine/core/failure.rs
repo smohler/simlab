@@ -22,6 +22,11 @@
 //! rule's state never saw the refused pick; a cloud refusal arrives after `on_start` and is
 //! reported to the rule as `on_complete` with `performed: false` and 0 minutes.
 //!
+//! **Under a timetable** (`Session::timetable`, a plan fixed before the run) the work keeps its
+//! instrument: the failed entry rejoins its queue there (`attempts + 1`, at its own `EntryId`
+//! place, as a pinned one does), the queue stays, and a repair re-offers nothing. A timetable that
+//! `replans` has its work routed again as above, each entry after `on_withdraw`.
+//!
 //! **The bound.** An entry that meets its `MAX_ATTEMPTS`-th failure is given up on: the warning
 //! the old walk printed is printed, no visit is recorded, and its plan moves on as if done, so the
 //! run still ends. It is said out loud because the alternative is work silently not done.
@@ -58,8 +63,22 @@ impl Core<'_> {
         self.events.push(until, Kind::Up(node));
         self.record.failure(entry.exp, Failure { node, time: t, end: until, latency: None });
         self.retry(entry, node);
+        self.move_waiting(node);
+    }
+
+    /// The work waiting at `node`, which just went down, is routed again; under a timetable that
+    /// is not revised (`Session::timetable`, not `replans`) it stays to wait for the repair.
+    pub(super) fn move_waiting(&mut self, node: NodeId) {
+        if self.keeps_work() {
+            return;
+        }
         let waiting = self.servers.list[node].drain_movable();
         waiting.into_iter().for_each(|e| self.reoffer(e, node));
+    }
+
+    /// Does a failure leave its work at its instrument (a timetable that is not revised)?
+    fn keeps_work(&self) -> bool {
+        self.session.timetable() && !self.session.replans()
     }
 
     /// `entry`, waiting at `from`, is moved by a failure there (or offered again by a repair):
@@ -83,6 +102,9 @@ impl Core<'_> {
         self.servers.list[node].up();
         self.servers.touch(node);
         self.carry_freed(node);
+        if self.session.timetable() {
+            return; // a timetable's work waits for its own instrument
+        }
         let class = self.graph.nodes[node].traits;
         let down: Vec<NodeId> = self.layout.class(class).iter().copied().filter(|&n| self.servers.list[n].is_down()).collect();
         for n in down {
@@ -107,7 +129,7 @@ impl Core<'_> {
             return self.abandon(entry, node);
         }
         self.record.rerouted(entry.exp);
-        if entry.pinned() {
+        if entry.pinned() || self.keeps_work() {
             let back = Entry { attempts: entry.attempts + 1, ..entry };
             self.servers.list[node].join(back);
             return self.servers.touch(node);
