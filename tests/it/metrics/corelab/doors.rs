@@ -2,17 +2,12 @@
 //! `held.rs`), worked by hand on `carry.rs`'s lab: a Store on bench A (a retrieval is 3 min, a
 //! return 1), `Inc` of 5 min on bench B, transit 1 min within a bench and 3 between.
 
-use super::carry::{lab, starts, week, ONE_ARM};
+use super::carry::{lab, stacked, starts, week, ONE_ARM};
 use super::lab::{assert_sane, run_local, scenario, Ran};
 use simlab::engine::Carriers;
 use simlab::scheduler::Fcfs;
 
 const TWO_ARMS: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 2";
-
-/// The lab with `stack` on Inc.
-fn stacked(carriers: &str, stack: usize) -> String {
-    lab(carriers).replace("processing_time = 5.0 }", &format!("processing_time = 5.0, stack = {stack} }}"))
-}
 
 fn carriers(r: &Ran) -> &Carriers {
     r.results.carriers.as_ref().expect("a lab with carriers reports them")
