@@ -62,6 +62,8 @@ const ADVANCED_SCHEDULERS: SchedulerTable = &[
     ("mct", || Box::new(mct())),
     ("heft", || Box::new(Heft)),
     ("benchaware", || Box::new(benchaware())),
+    ("ewr", || Box::new(Ewr)),
+    ("ldr", || Box::new(Ldr)),
 ];
 
 /// Load-only names: `(alias, factory, note)`. Resolved after the tables, never listed.

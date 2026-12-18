@@ -1,6 +1,6 @@
 # Benchmarks
 
-Each benchmark runs all 30 scheduling rules on the same work and compares them. Run from the repository root:
+Each benchmark runs all 32 scheduling rules on the same work and compares them. Run from the repository root:
 
 | Command | Varies | Lab | Work |
 |---|---|---|---|

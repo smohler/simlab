@@ -1,6 +1,6 @@
 # Scheduler Validation Checklist
 
-**Status: all 30 rules run natively on the event core, 27 as the algorithm their name says and 3
+**Status: all 32 rules run natively on the event core, 29 as the algorithm their name says and 3
 (adaptive, benchaware, momentum) as stated simlab heuristics.** `critical` is a load-only alias of
 heft (entry 29), `greedy` of random (entry 3). The 2026-11-28 scheduler audit
 (`target/audit/REPORT.md`) had found that each check this file used to carry was false: the tests
@@ -193,6 +193,16 @@ counts its time against efficiency like transit).
   - Implementation: prices measured at every pick (`priced/pools.rs`); the remaining split by step and storage from the plan's progress (`paths::work::step_remaining`/`ends_remaining`); routing neutral (earliest start). Stated: storage admits by least remaining work, unpriced (the gate has no lab state).
   - L1: `priced/tests.rs` (pools on typed and untyped labs, prices, the key by hand). L2: `tests/it/textbook/priced/prw.rs`: srtf's timetable exactly with one pool on a seeded week; the idle-pool experiment first on a hand-worked two-type case.
 
+- [x] [x] **32. ewr** (`priced/ewr.rs`, native `Ewr`): implemented to its definition.
+  - Definition: each entry weighs `1 / K_x` (prw's key); a ready step goes to the candidate of least `S_i + p + p x sum over J_i of K_e / K_x`, `S_i` its start under prw (travelling work and keys at most `K_e` ahead; larger keys that start before it arrives passed over; not before it arrives), `J_i` the larger-key entries it would precede; ties to the earliest start (`start_est`), then lowest id. Queues in prw's order.
+  - Implementation: `priced/ewr.rs` `insertion` on the candidate's queue keyed at the routing instant (`RouteCtx::exps`). Stated: storage admits by least remaining work, unpriced, as prw.
+  - L1: `priced/ewrtests.rs`: the insertion identity (cost / `K_e` = the rise in `sum w_x C_x`) against a plain simulation of the queue, over arrivals and keys. L2: `tests/it/textbook/priced/ewr.rs`: equal keys and minutes route as earliest start (prw's timetable exactly); a light step overtakes heavier work where earliest start would not, hand-worked.
+
+- [x] [x] **33. ldr** (`priced/ldr.rs`, native `Ldr`): implemented to its definition.
+  - Definition: route to the least `max(s'_e + p_e, G_e - l_e) + sum over the queue of d_x reach_x persist_x`; reach `sigma/d [psi((d - mu)/sigma) - psi(-mu/sigma)]`, `psi(z) = z Phi(z) + phi(z)`, `mu_x = G_x - (s_x + p_x + l_x)`, `sigma^2 = p_x u_x (gamma^2 + p_x lambda_x)`; persistence `exp(-lambda_x (s'_x - t))`, `lambda_x` the joins of the pool among its last 256 with key now below `K_x`, per minute per candidate; closed time not discounted; the rest in service from the realised over planned ratios above its elapsed share (planned remainder below eight). Queues in prw's order.
+  - Implementation: `lasting.rs` (the starts with and without, the cost), `reach.rs` (normal functions, reach, rates, tails), `history.rs` (entries out, joins, ratios, service starts, from the commit hooks), `lookup.rs` (one routing's cached keys, tails, queues). Stated: storage admits as prw; a pinned entry's reach is 1; `gamma^2` is the mean of `(ratio - 1)^2` over the last 256 at the instrument's pool, 0 below eight.
+  - L1: `priced/ldrtests.rs`: the cost with full shares is the rise in the sum of completion times; equal minutes give the work there; the reach against a numerical integral; the overtaking rate and its window on a synthetic history; starts in hours; tails. L2: `tests/it/textbook/priced/ldr.rs`: equal keys and minutes route as earliest start (prw's timetable exactly).
+
 ---
 
-## Progress: 30 rules native on the event core (27 named algorithms, 3 stated simlab heuristics); critical is merged into heft
+## Progress: 32 rules native on the event core (29 named algorithms, 3 stated simlab heuristics); critical is merged into heft

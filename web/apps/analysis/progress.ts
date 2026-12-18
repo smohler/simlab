@@ -1,4 +1,4 @@
-// The line a batch of runs shows while it works: a bar and "Ranking the rules: 12 of 30".
+// The line a batch of runs shows while it works: a bar and "Ranking the rules: 12 of 32".
 // Hidden when nothing is running, and announced politely to a screen reader as it moves.
 import { el } from "../render/editor/dom.js";
 import type { Progress } from "./client.js";

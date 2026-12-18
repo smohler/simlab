@@ -121,7 +121,7 @@ export function levers(b: Base): Lever[] {
 
 /** The fastest of the rules that ran as a lever; `fastest` is the ranking's winner and
  * `refused` the rules left out of the ranking (a file lacking their inputs), which the change
- * names so a winner of a subset is never passed off as the fastest of all 30. */
+ * names so a winner of a subset is never passed off as the fastest of all 32. */
 export function ruleLever(b: Base, fastest: string, refused: readonly string[] = []): Lever {
   const now = b.params.scheduler_type as string;
   const of = refused.length ? `; fastest of the ${SCHEDULER_NAMES.length - refused.length} rules that ran; ${refused.map(ruleName).join(", ")} did not` : "";

@@ -1,4 +1,4 @@
-// The analysis worker, bundled on its own as web/analysis.js: batches of runs — all 30 rules, a
+// The analysis worker, bundled on its own as web/analysis.js: batches of runs — all 32 rules, a
 // lever table, a sweep, a side-by-side pair — off the page's thread, in the same WASM package
 // the page runs a single week in. Each run is WASM `summarize` (wasm/src/summary.rs): the
 // headline figures only, never the recorded visits a single run animates.

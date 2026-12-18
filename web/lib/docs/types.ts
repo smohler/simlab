@@ -52,7 +52,7 @@ export type ChapterId =
   | "schedulers";
 
 // Everything the book documents that is NOT a single control: how to use each part of the
-// app, the model, the 7 distribution families, the 30 rules. Same anchor rule as ParamDoc, so
+// app, the model, the 7 distribution families, the 32 rules. Same anchor rule as ParamDoc, so
 // `see` may cross freely between the two kinds. Nothing here names a source file: the book is
 // read by people using the app, not by people editing it.
 export interface TopicDoc {

@@ -1,7 +1,7 @@
 // THE docs registry. Two kinds of entry live here and share ONE anchor
 // namespace: parameters (params/, also consumed by the panel tooltips) and
 // topics (guide/, how to use each part of the app; topics/, the model, the
-// distribution families and the 30 rules).
+// distribution families and the 32 rules).
 //
 // Both surfaces render from this module and nothing else: the in-app drawer
 // (apps/docs) shows the parameter subset, the served book (apps/book) shows
@@ -52,7 +52,7 @@ const ALL_CHAPTERS: readonly Chapter[] = [
   { id: "overview", title: "Concepts", blurb: "What is simulated and how it is measured." },
   { id: "parameters", title: "Settings reference", blurb: "Every setting, with its default and range." },
   { id: "distributions", title: "Random distributions", blurb: "How a time or count is drawn, and the seven families." },
-  { id: "schedulers", title: "Scheduling rules", blurb: "The 30 rules, and what each decides and ranks on." },
+  { id: "schedulers", title: "Scheduling rules", blurb: "The 32 rules, and what each decides and ranks on." },
 ];
 
 export const CHAPTERS: readonly Chapter[] = ALL_CHAPTERS.map((c) =>
