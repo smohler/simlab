@@ -1,5 +1,5 @@
 // The configuration on screen as every comparison reads it — params, declared lab, experiment
-// file, seed — and the ranking of the 33 rules on it (with the rules that did not run it), run in the analysis worker and handed to
+// file, seed — and the ranking of the 34 rules on it (with the rules that did not run it), run in the analysis worker and handed to
 // lib/week/ranking.ts, where the Lab view's suggestion callouts pick it up.
 //
 // After each local run that lands on screen, a light week (one the page itself runs in WASM,
@@ -58,7 +58,7 @@ export function publishFrom(b: Base, outcomes: readonly (Outcome | undefined)[])
   return r;
 }
 
-/** Rank the 33 rules on `b`; `null` when a newer ranking superseded this one. */
+/** Rank the 34 rules on `b`; `null` when a newer ranking superseded this one. */
 export async function rank(b: Base, progress?: (p: Progress) => void): Promise<Ranked | null> {
   const outcomes = await runLatest("rank", rankingJobs(b), progress);
   return outcomes ? publishFrom(b, outcomes) : null;

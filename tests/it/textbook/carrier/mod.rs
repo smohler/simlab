@@ -1,9 +1,11 @@
 //! The carrier rules, each through the full engine on a declared lab with `[[carrier]]`: ucf
-//! orders the moves waiting for a carrier (`scheduler/carrier/`).
+//! orders the moves waiting for a carrier, car routes and places storage with the carriers in view
+//! (`scheduler/carrier/`).
 //!
 //! Experiment files say `"measure": []`, so an experiment is its retrieval, its declared steps
 //! and its return. A retrieval is `STAGING_TIME` 2 + the Store's own 1 minute.
 
+mod car;
 mod ucf;
 
 use crate::harness::{run_with, Run};

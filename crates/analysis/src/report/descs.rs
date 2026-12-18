@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 33 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 34 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 33 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 34 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -139,6 +139,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "wfq",
         "Weighted fair queueing (Demers, Keshav and Shenker 1989; Parekh and Gallager's PGPS): each instrument is a link, each experiment a flow weighted by tickets, each step a packet of its planned minutes. A joining step is stamped S = max(the flow's last finish tag, V), F = S + minutes / tickets; V runs at 1 / (tickets of the flows queued or in service there, the real queue rather than the exact fluid reference). The least tag is served, so service stays within one step of its share, a late flow gets no credit, and equal tickets are first-come. Storage admits by the first step's tag. A running step is never interrupted. Each step goes where it could start soonest. Needs tickets on every experiment.",
+    ),
+    (
+        "car",
+        "Carrier-aware routing, for labs that state carriers: each step goes where it would finish first once a carrier can bring it: when the first carrier able to serve both ends can reach the plate (free now, at the end of its trip, when the service at the door where it holds ends, or when its shift opens) plus the loaded leg, or the instrument's planned free time if later, and no earlier than a carrier can take out a finished plate inside; then its minutes, plus 30 if only a person can make the move, plus half the wait after the step for a carrier able to take the plate on to its storage. An experiment's plates are stored on the bench with least planned work per instrument, plus 60 for each of its steps whose type the bench lacks. Carriers take moves in ucf's order; instruments serve the least work left (srtf); storage admits by least work left. The 30, 1/2 and 60 are tuned values. Without carriers it routes by earliest finish and places storage the same way.",
     ),
     (
         "coffman",

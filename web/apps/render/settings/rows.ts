@@ -39,7 +39,7 @@ function nameCell(s: Setting): [HTMLElement, HTMLSpanElement] {
 
 /** Descriptions that only repeat what their row's name or value already shows: kept for the
  * search and the row's hover, not printed under every name. */
-const QUIET = new Set(["Random layout", "Class shares", "Minutes or distribution", "Spread across range", "Arrivals", "Per experiment", "Processing rounds", "Fixed", "Added to the week", "Same seed, same week", "Share", "One of 33"]);
+const QUIET = new Set(["Random layout", "Class shares", "Minutes or distribution", "Spread across range", "Arrivals", "Per experiment", "Processing rounds", "Fixed", "Added to the week", "Same seed, same week", "Share", "One of 34"]);
 
 /** What stands under a row's name at rest. */
 function describe(s: Setting): string {
