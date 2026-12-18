@@ -62,3 +62,17 @@ fn a_recorded_timetable_is_the_runs_own_order() {
         }
     }
 }
+
+/// The recorder only listens: every rule's recorded run is its plain run, outcome for outcome
+/// (a hook it failed to pass on would change some rule's decisions).
+#[test]
+fn recording_a_rule_changes_nothing_it_does() {
+    let outcomes = |r: &simlab::engine::Results| serde_json::to_string(&r.experiments).expect("outcomes serialize");
+    for rule in scheduler::names() {
+        let (g, p, ev) = day(rule, 13);
+        let plain = scheduler::from_name(rule);
+        let recorder = Recorder::new(&*plain);
+        let (a, b) = (engine::run(&g, &p, &ev, 13, &*plain), engine::run(&g, &p, &ev, 13, &recorder));
+        assert_eq!(outcomes(&a), outcomes(&b), "{rule}: recording changed its run");
+    }
+}

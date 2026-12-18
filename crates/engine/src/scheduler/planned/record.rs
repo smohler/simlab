@@ -4,10 +4,10 @@
 //! admission (`on_admit`). "Plan the day with rule X" is a run of X with no failures
 //! ([`plan_day`]). Every decision is the wrapped rule's own; the recorder only listens.
 
-use super::super::context::{AdmitCtx, HoldCtx, PickCtx, RouteCtx};
+use super::super::context::{AdmitCtx, CarryCtx, HoldCtx, PickCtx, RouteCtx};
 use super::super::session::{Init, Scheduler, Served, Session};
 use super::super::inputs::{Input, Need};
-use crate::engine::core::{Entry, ExpId, ExpView, NodeId};
+use crate::engine::core::{Entry, ExpId, ExpView, Job, NodeId};
 use crate::planning::{Key, Timetable};
 use rand::RngCore;
 use std::sync::{Arc, Mutex};
@@ -90,6 +90,10 @@ impl Session for Recording {
         self.inner.replans()
     }
 
+    fn carry(&self, ctx: &CarryCtx) -> usize {
+        self.inner.carry(ctx)
+    }
+
     fn may_admit(&self, in_system: usize) -> bool {
         self.inner.may_admit(in_system)
     }
@@ -101,6 +105,10 @@ impl Session for Recording {
     fn on_admit(&mut self, exp: ExpId, now: f64) {
         self.write(|t| t.admit(exp));
         self.inner.on_admit(exp, now);
+    }
+
+    fn on_route(&mut self, job: &Job, to: NodeId, now: f64) {
+        self.inner.on_route(job, to, now);
     }
 
     fn on_enqueue(&mut self, entry: &Entry, at: NodeId, exp: &ExpView) {
