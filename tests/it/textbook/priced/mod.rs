@@ -1,12 +1,14 @@
 //! The priced rules, each through the full engine: prw orders a queue by the experiment's
 //! remaining work, each minute priced by how congested its pool is (`scheduler/priced/`); ewr
-//! also routes each step where inserting it costs least.
+//! also routes each step where inserting it costs least, and ldr by the delay that reaches an
+//! experiment's result and lasts.
 //!
 //! Every lab here has zero transit and constant instrument times; experiment files say
 //! `"measure": []`, so an experiment is its retrievals, its declared steps and its returns.
 //! A retrieval is `STAGING_TIME` 2 + the hotel's own time.
 
 mod ewr;
+mod ldr;
 mod prw;
 
 use crate::harness::{Run, run_with};

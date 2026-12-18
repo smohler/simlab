@@ -1,6 +1,6 @@
 // What every scheduling rule shares: the decisions a rule makes, the labels it ranks on, the
 // families, why nothing is preempted, the storage gate, and what a run can and cannot show.
-// Read before any rule's entry. Every one of the 31 rules is the algorithm its name says, bar
+// Read before any rule's entry. Every one of the 32 rules is the algorithm its name says, bar
 // three that are simlab's own stated heuristics (adaptive, benchaware and momentum).
 import type { TopicDoc } from "../types.js";
 
