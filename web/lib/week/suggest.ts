@@ -3,7 +3,7 @@
 // "a compact single line with its action button. Not a paragraph"), so it says a short line and
 // keeps its reasoning in `detail`, opened from an info control beside it. Two kinds:
 //
-// - The scheduling rule. When all 30 rules have been ranked on this configuration
+// - The scheduling rule. When all 31 rules have been ranked on this configuration
 //   (ranking.ts) and the fastest beats the current rule by more than 1%, offer to use it. When
 //   an experiment file refused some rules, the detail says its fastest is of the rules that
 //   ran, naming the others. While a deployed fleet holds the rule (S-180) there is nothing to
@@ -16,7 +16,7 @@
 // The rule comes first when both qualify: it is faster on the SAME work, where simple assays
 // change the work itself. No ranking yet, or the current rule already the fastest, is not a
 // suggestion: light weeks are ranked on their own (apps/analysis/ranking.ts mountAutoRank), and
-// the spec column keeps its "Rank all 30" link for the rest.
+// the spec column keeps its "Rank all 31" link for the rest.
 //
 // Pure: the page (apps/render/shell/week.ts) supplies the figures and carries out the action.
 import { RULES_STATUS, SCHEDULER_NAMES, ruleName } from "../settings/schedulers.js";
@@ -88,10 +88,10 @@ function rule(i: SuggestInput): Suggestion | null {
   return { text, detail, label: `Use ${ruleName(best)}`, act: { kind: "use-rule", rule: best } };
 }
 
-/** Which rules a ranking covers: all 30, or only those that ran, the rest named (a file
+/** Which rules a ranking covers: all 31, or only those that ran, the rest named (a file
  * refuses a rule whose input it lacks). */
 function pool(refused: readonly string[]): string {
-  if (!refused.length) return "the 30 scheduling rules";
+  if (!refused.length) return "the 31 scheduling rules";
   const ran = SCHEDULER_NAMES.length - refused.length;
   return `the ${ran} rules that ran (${refused.map(ruleName).join(", ")} did not run)`;
 }

@@ -5,7 +5,7 @@
 
 use criterion::{BenchmarkId, Criterion, black_box, criterion_group, criterion_main};
 use rand::{SeedableRng, rngs::StdRng};
-use simlab::engine::core::{ExpView, LabState, Layout, Servers, Visit};
+use simlab::engine::core::{ExpView, Experiments, LabState, Layout, Servers, Visit};
 use simlab::{
     demand, engine,
     graph::Graph,
@@ -15,7 +15,7 @@ use simlab::{
 };
 use std::sync::Arc;
 
-/// Structurally distinct schedulers, not all 30: `random` (native, rng draw), `fcfs` (native,
+/// Structurally distinct schedulers, not all 31: `random` (native, rng draw), `fcfs` (native,
 /// earliest start), `heft`, `lottery` and `benchaware` (old rules behind the adapter).
 const ROUTE_SCHEDULERS: [&str; 5] = ["random", "fcfs", "heft", "lottery", "benchaware"];
 
@@ -59,7 +59,8 @@ fn bench_one_scheduler(group: &mut criterion::BenchmarkGroup<'_, criterion::meas
     let events = demand::generate(&params, 42);
     let (layout, servers) = (Layout::new(&graph), Servers::new(graph.nodes.len()));
     let plan = Arc::new(Plan::from_dag(events[0].dag.as_deref().expect("a plan"), &graph, &params));
-    let exp = ExpView::new(&events[0], Arc::clone(&plan), None, &layout);
+    let exps = Experiments::new(vec![ExpView::new(&events[0], Arc::clone(&plan), None, &layout)]);
+    let exp = exps.get(events[0].experiment_id).clone();
     let class = plan.steps[0].class;
     let cands: Vec<_> = layout.class(class).iter().map(|&n| servers.list[n].candidate((n, graph.nodes[n].bench), 1.0, 10.0, 0.0)).collect();
     let lab = LabState { graph: &graph, servers: &servers, layout: &layout, carriers: &[] };
@@ -68,7 +69,7 @@ fn bench_one_scheduler(group: &mut criterion::BenchmarkGroup<'_, criterion::meas
     let mut rng = StdRng::seed_from_u64(42);
     group.bench_with_input(BenchmarkId::new("route", name), &name, |b, _| {
         b.iter(|| {
-            let ctx = RouteCtx { now: 0.0, exp: &exp, step: 0, visit: Visit::Process, plates: 1, origin: 0, time_sensitive: false, next_class: None, candidates: &cands, lab: &lab };
+            let ctx = RouteCtx { now: 0.0, exp: &exp, step: 0, visit: Visit::Process, plates: 1, origin: 0, time_sensitive: false, next_class: None, candidates: &cands, lab: &lab, exps: &exps };
             black_box(session.route(black_box(&ctx), &mut rng));
         })
     });
