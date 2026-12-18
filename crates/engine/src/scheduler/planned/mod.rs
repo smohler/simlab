@@ -5,10 +5,14 @@
 //! - `follow`: a timetable followed with right-shift repair.
 //! - [`Planned`] (`planned:<rule>`, e.g. `planned:srtf`): plan the day with the rule, then follow
 //!   that timetable; [`Following`]: follow a timetable made beforehand (a saved one).
+//! - [`problem`]: the day as a `planning::Problem` ([`day_problem`]), what any timetable of it
+//!   must satisfy (`Problem::check`).
 
 mod follow;
+pub mod problem;
 pub mod record;
 
+pub use problem::day_problem;
 pub use record::{key_of, Recorder};
 
 use super::{Init, Scheduler, Session};
