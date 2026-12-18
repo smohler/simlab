@@ -1,27 +1,28 @@
 //! Carriers (`[[carrier]]`, `engine/core/carry`), worked by hand on two benches: a Store on bench
 //! A (a retrieval is 3 min, a return 1), one incubator `Inc` of 5 min on bench B, a chute,
 //! transit 1 min within a bench and 3 between, and one-plate experiments that are never measured.
+//! `doors.rs` works holding, blocking and stowing on the same lab.
 
 use super::lab::{assert_sane, run_local, scenario, Ran};
 use simlab::scheduler::Fcfs;
 
 /// The lab, with the given carrier tables.
-fn lab(carriers: &str) -> String {
+pub fn lab(carriers: &str) -> String {
     let head = "[lab]\nname = \"carry\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 3.0\n";
     let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 1.0 },\n  { name = \"Bin\", capacity = \"trash\" },\n]\n";
     let b = "[[bench]]\nname = \"B\"\ninstruments = [{ name = \"Inc\", capacity = \"single\", duration = \"long\", processing_time = 5.0 }]\n";
     format!("{head}{carriers}\n{a}{b}")
 }
 
-const ONE_ARM: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 1";
+pub const ONE_ARM: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 1";
 
 /// `n` one-plate experiments at 0, each incubating 5 min, none measured.
-fn week(n: usize) -> Vec<serde_json::Value> {
+pub fn week(n: usize) -> Vec<serde_json::Value> {
     let step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": 5.0 });
     vec![serde_json::json!({ "samples": 1, "submit_time": 0.0, "steps": [step], "measure": [] }); n]
 }
 
-fn starts(r: &Ran, name: &str) -> Vec<f64> {
+pub fn starts(r: &Ran, name: &str) -> Vec<f64> {
     r.at(name).iter().map(|v| v.start).collect()
 }
 
@@ -41,8 +42,9 @@ fn without_carriers_a_move_is_its_transit() {
 /// waits for the arm until 12 and reaches the Store at 15 (returned 15-16); E1's, asked at 17,
 /// finds the arm at the Store: 3 empty and 3 loaded, home at 23, returned 23-24.
 /// Four moves, busy 3 + 6 + 3 + 6 = 18 of the run's 24 minutes: 75 %; moves waited 1 minute in
-/// all (E0's return). Two deliveries found Inc idle and empty: E0 at 6 (asked at 3, Inc idle
-/// since the start: 3 min) and E1 at 12 (Inc free since 11, asked at 6: 1 min).
+/// all (E0's return). A finished plate waits inside Inc for the arm: E0 11-12 and E1 17-20,
+/// blocked 4 minutes in all. One delivery found Inc idle and empty: E0 at 6 (asked at 3, Inc idle
+/// since the start: 3 min); E1's at 12 found E0 still inside.
 #[test]
 fn one_unit_carries_one_plate_at_a_time() {
     let r = run_local(&Fcfs, scenario(&lab(ONE_ARM), week(2)));
@@ -53,7 +55,7 @@ fn one_unit_carries_one_plate_at_a_time() {
     let arm = &c.kinds[0];
     assert_eq!((arm.name.as_str(), arm.kind.as_str(), arm.count), ("Arm", "robot", 1));
     assert_eq!((arm.moves, arm.busy_minutes, arm.working_minutes, arm.busy_pct, arm.waited_minutes), (4, 18.0, 24.0, 75.0, 1.0));
-    assert_eq!((c.late_deliveries, c.late_minutes), (2, 4.0));
+    assert_eq!((c.late_deliveries, c.late_minutes, c.blocked_minutes), (1, 3.0, 4.0));
 }
 
 /// One person whose shift opens at 00:10. E0 is retrieved 0-3 by the Store's own robot, but its

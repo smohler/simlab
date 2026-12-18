@@ -14,13 +14,16 @@
 //! the run, naming the move, rather than leave the plate waiting for ever (`request_move`).
 //! Disposal is not a move: a plate goes into the chute where it stands, as before.
 //!
-//! `deliver.rs`: what happens at the destination, and the late deliveries.
+//! `door.rs`: what happens at the destination (holding at a full door), and the late
+//! deliveries; `held.rs`: a finished plate waits inside its instrument for its carrier
+//! (blocking), and a plate waiting for a sibling goes home (stowing).
 
-mod deliver;
+mod door;
+mod held;
 
-use super::entry::{Job, NodeId};
+use super::entry::{EntryId, ExpId, Job, Map, NodeId};
 use super::events::Kind;
-use super::progress::Arrived;
+use super::progress::{Arrived, Ready};
 use super::state::Core;
 use crate::engine::{CarrierUse, Carriers};
 use crate::graph::{CarrierPool, Graph};
@@ -35,14 +38,14 @@ struct Unit {
 }
 
 /// A move waiting for a carrier: the job (its `from` is the pickup), where it goes and takes how
-/// long there, the loaded leg, every node it picks a plate up at, and when it was asked for.
+/// long there, the loaded leg, every plate it picks up and where, and when it was asked for.
 #[derive(Debug, Clone)]
 struct Move {
     job: Job,
     node: NodeId,
     minutes: f64,
     loaded: f64,
-    pickups: Vec<NodeId>,
+    pickups: Vec<(NodeId, u16)>,
     asked: f64,
 }
 
@@ -57,8 +60,22 @@ pub(super) struct Carry {
     waking: f64,
     tally: Vec<CarrierUse>,
     /// When each instrument last became free to start a plate, for late deliveries.
-    idle_since: super::entry::Map<NodeId, f64>,
+    idle_since: Map<NodeId, f64>,
     late: (usize, f64),
+    /// Entries in an instrument's queue held at its door by a unit (no room): entry, unit, since.
+    door: Map<NodeId, Vec<(EntryId, usize, f64)>>,
+    /// Entries handed INTO an idle instrument with no stack place: it starts them next.
+    loaded: Map<NodeId, Vec<EntryId>>,
+    /// Finished plates inside each instrument, waiting for a carrier (`held.rs`), and since when
+    /// the instrument has held any.
+    inside: Map<NodeId, Vec<(ExpId, u16)>>,
+    held_since: Map<NodeId, f64>,
+    blocked_minutes: f64,
+    /// Plates leaving an instrument (by a move, the chute or a step in place) in this completion.
+    leaving: Vec<(NodeId, ExpId, u16)>,
+    /// Plates on their way home to wait for a sibling, and released steps waiting for them.
+    stowing: Map<(ExpId, u16), ()>,
+    deferred: Vec<(ExpId, Ready)>,
 }
 
 impl Carry {
@@ -75,7 +92,8 @@ impl Carry {
 impl Core<'_> {
     /// `job` leaves for `node`, `loaded` minutes away, taking `minutes` there: it waits for a
     /// carrier, and counts as inbound at `node` meanwhile.
-    pub(super) fn request_move(&mut self, job: Job, node: NodeId, (minutes, loaded): (f64, f64), pickups: Vec<NodeId>) {
+    pub(super) fn request_move(&mut self, job: Job, node: NodeId, (minutes, loaded): (f64, f64), pickups: Vec<(NodeId, u16)>) {
+        pickups.iter().for_each(|&(at, p)| self.carry.leaving.push((at, job.exp, p)));
         let mv = Move { job, node, minutes, loaded, pickups, asked: self.now };
         if !self.carry.pools.iter().any(|p| self.benches(&mv).iter().all(|&b| p.serves(b))) {
             let name = |n: NodeId| self.graph.nodes[n].name.clone().unwrap_or_else(|| format!("node {n}"));
@@ -91,13 +109,14 @@ impl Core<'_> {
         match kind {
             Kind::Deliver { job, node, minutes, unit, asked } => self.deliver(job, node, (minutes, asked), unit),
             Kind::Carriers => self.assign_carriers(),
+            Kind::Pickup { node, exp, plate } => self.unhold(node, exp, plate),
             _ => unreachable!("not a carrier's event: {kind:?}"),
         }
     }
 
     /// The built benches `mv` touches: its pickups' and its destination's.
     fn benches(&self, mv: &Move) -> Vec<usize> {
-        mv.pickups.iter().chain([&mv.node]).map(|&n| self.graph.nodes[n].bench).collect()
+        mv.pickups.iter().map(|p| p.0).chain([mv.node]).map(|n| self.graph.nodes[n].bench).collect()
     }
 
     /// Free units on shift take the moves waiting, oldest first, each the nearest unit that can.
@@ -128,6 +147,9 @@ impl Core<'_> {
         self.carry.units[u].busy = Some(self.now);
         let t = &mut self.carry.tally[self.carry.units[u].pool];
         (t.moves, t.waited_minutes) = (t.moves + 1, t.waited_minutes + self.now - mv.asked);
+        let inside = |&(at, plate): &(NodeId, u16)| self.carry.inside.get(&at).is_some_and(|v| v.contains(&(mv.job.exp, plate)));
+        let taken: Vec<Kind> = mv.pickups.iter().filter(|p| inside(p)).map(|&(node, plate)| Kind::Pickup { node, exp: mv.job.exp, plate }).collect();
+        taken.into_iter().for_each(|k| self.events.push(self.now + empty, k));
         let (job, node, minutes, asked) = (mv.job, mv.node, mv.minutes, mv.asked);
         self.events.push(self.now + empty + mv.loaded, Kind::Deliver { job, node, minutes, unit: u, asked });
     }
@@ -159,7 +181,12 @@ impl Core<'_> {
         let far = plates.iter().max_by(|a, b| leg(a).total_cmp(&leg(b))).expect("a job travels from somewhere");
         let (job, loaded) = (Job { from: far.origin, ..job }, leg(far));
         let minutes = self.minutes_for(job, node);
-        self.request_move(job, node, (minutes, loaded), plates.iter().map(|a| a.origin).collect());
+        self.request_move(job, node, (minutes, loaded), plates.iter().map(|a| (a.origin, a.plate)).collect());
+    }
+
+    /// The plates a job carries: its own, or its step's for a multi-plate group.
+    pub(in super::super) fn plates_of_job(&self, job: Job) -> Vec<u16> {
+        job.plate.map_or_else(|| self.exps.get(job.exp).plan.steps[job.step as usize].plates.clone(), |p| vec![p])
     }
 
     /// What the carriers did over the run, `None` without them. Each kind's busy share is of the
@@ -175,6 +202,6 @@ impl Core<'_> {
             c.busy_pct = if c.working_minutes > 0.0 { 100.0 * c.busy_minutes / c.working_minutes } else { 0.0 };
         }
         let (late_deliveries, late_minutes) = self.carry.late;
-        Some(Carriers { kinds, late_deliveries, late_minutes })
+        Some(Carriers { kinds, late_deliveries, late_minutes, blocked_minutes: self.carry.blocked_minutes })
     }
 }

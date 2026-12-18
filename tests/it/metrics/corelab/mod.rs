@@ -18,6 +18,7 @@
 //! - `unchanged`: a lab without carriers or stacks runs a seeded week exactly as before them.
 
 mod carry;
+mod doors;
 mod failure;
 mod fcfsrun;
 mod fleet;
