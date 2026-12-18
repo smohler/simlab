@@ -16,10 +16,12 @@
 //!
 //! `door.rs`: what happens at the destination (holding at a full door), and the late
 //! deliveries; `held.rs`: a finished plate waits inside its instrument for its carrier
-//! (blocking), and a plate waiting for a sibling goes home (stowing).
+//! (blocking), and a plate waiting for a sibling goes home (stowing); `swap.rs`: a unit holding
+//! at a blocked door swaps with the finished plate, and the stack invariant.
 
 mod door;
 mod held;
+mod swap;
 
 use super::entry::{EntryId, ExpId, Job, Map, NodeId};
 use super::events::Kind;
@@ -76,6 +78,8 @@ pub(super) struct Carry {
     /// Plates on their way home to wait for a sibling, and released steps waiting for them.
     stowing: Map<(ExpId, u16), ()>,
     deferred: Vec<(ExpId, Ready)>,
+    /// The instruments that state a `stack`, whose invariant `swap.rs` asserts.
+    stacked: Vec<NodeId>,
 }
 
 impl Carry {
@@ -85,7 +89,8 @@ impl Carry {
         let start = |p: &CarrierPool| graph.nodes.iter().find(|n| p.serves(n.bench)).map_or(0, |n| n.id);
         let units = pools.iter().enumerate().flat_map(|(pool, p)| (0..p.count).map(move |_| Unit { pool, at: start(p), busy: None })).collect();
         let tally = pools.iter().map(|p| CarrierUse { name: p.name.clone(), kind: p.kind.name().to_string(), count: p.count, ..CarrierUse::default() }).collect();
-        Self { on: !pools.is_empty(), pools, units, tally, waking: f64::NEG_INFINITY, ..Self::default() }
+        let stacked = graph.nodes.iter().filter(|n| n.ops.stack.is_some()).map(|n| n.id).collect();
+        Self { on: !pools.is_empty(), pools, units, tally, stacked, waking: f64::NEG_INFINITY, ..Self::default() }
     }
 }
 
@@ -119,12 +124,14 @@ impl Core<'_> {
         mv.pickups.iter().map(|p| p.0).chain([mv.node]).map(|n| self.graph.nodes[n].bench).collect()
     }
 
-    /// Free units on shift take the moves waiting, oldest first, each the nearest unit that can.
+    /// Free units on shift take the moves waiting, oldest first, each the nearest unit that can;
+    /// then a move no free unit can take may be made by a unit holding at a door, swapping.
     fn assign_carriers(&mut self) {
         while let Some((i, u)) = (0..self.carry.pending.len()).find_map(|i| Some((i, self.free_unit(&self.carry.pending[i])?))) {
             let mv = self.carry.pending.remove(i);
             self.start_trip(u, mv);
         }
+        self.swap_at_doors();
         self.wake_carriers();
     }
 
