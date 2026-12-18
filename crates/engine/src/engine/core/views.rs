@@ -218,12 +218,14 @@ fn class_index(t: NodeTraits) -> usize {
     2 * c + usize::from(t.duration == NodeDuration::LongDuration)
 }
 
-/// The lab as a rule sees it: the graph, every server (read-only) and the fixed layout.
+/// The lab as a rule sees it: the graph, every server (read-only), the fixed layout, and every
+/// carrier unit now (empty on a lab without `[[carrier]]`).
 #[derive(Debug, Clone, Copy)]
 pub struct LabState<'a> {
     pub graph: &'a Graph,
     pub servers: &'a Servers,
     pub layout: &'a Layout,
+    pub carriers: &'a [crate::scheduler::CarrierView],
 }
 
 impl LabState<'_> {
