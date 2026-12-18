@@ -8,6 +8,9 @@
 //! naming what it runs, but neither is in [`names()`], so nothing offers, ranks or
 //! benches them. `critical` is merged into heft since slice 10.
 //!
+//! `planned:<rule>` (any name above, e.g. `planned:srtf`) plans the day with that rule and
+//! follows the timetable (`planned/`); it is a form, not a name, so `names()` does not list it.
+//!
 //! Rebuild slice 5b: every name resolves to a [`Scheduler`] for the event core. Since slice 11
 //! every one resolves to a NATIVE rule. The tables hold one factory per rule, written in place
 //! as a closure since the priced rules were added (the 29 named `*_native` functions they
@@ -116,12 +119,24 @@ pub fn names() -> Vec<&'static str> {
 /// fcfs, so asking for `edf` by a typo would run fcfs with no diagnostic at all. An
 /// alias resolves with its note.
 pub fn try_from_name(name: &str) -> Result<Box<dyn Scheduler>, String> {
+    if let Some(rule) = name.strip_prefix(crate::inputs::PLANNED) {
+        return planned(rule);
+    }
     match_basic_scheduler(name)
         .or_else(|| match_priority_scheduler(name))
         .or_else(|| match_timing_aware_scheduler(name))
         .or_else(|| match_advanced_scheduler(name))
         .or_else(|| match_alias(name))
-        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}", names().join(", ")))
+        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}, or planned:<rule> for any of them", names().join(", ")))
+}
+
+/// `planned:<rule>`: plan the day with `rule`, then follow it (`planned::Planned`).
+fn planned(rule: &str) -> Result<Box<dyn Scheduler>, String> {
+    if rule.starts_with(crate::inputs::PLANNED) {
+        return Err(format!("unknown scheduler 'planned:{rule}': a day is planned with a rule, e.g. planned:srtf"));
+    }
+    let planner = try_from_name(rule).map_err(|e| e.replacen(&format!("'{rule}'"), &format!("'planned:{rule}'"), 1))?;
+    Ok(Box::new(planned::Planned::new(planner)))
 }
 
 /// An alias's factory, after saying (once per alias per process, so a sweep over a

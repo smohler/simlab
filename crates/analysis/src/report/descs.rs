@@ -9,11 +9,17 @@
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
+    if name.strip_prefix(crate::inputs::PLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
+        return Some(PLANNED_DESC);
+    }
     SCHEDULER_DESCS
         .iter()
         .find(|(n, _)| *n == name)
         .map(|(_, d)| *d)
 }
+
+/// `planned:<rule>`, any rule above (`scheduler::planned`).
+const PLANNED_DESC: &str = "A day planned beforehand, then followed with right-shift repair (Abumaizar and Svestka 1997): the named rule's run of the day with no failures is recorded as a timetable (each instrument's order of work, where each step goes, the order of admission). The run then sends each step where the plan did, admits in the plan's order, and keeps each instrument to its order, idle until the step it serves next is there. A failure keeps the work at its instrument until the repair, and everything later shifts right in the same order. Storage serves the waiting plate that comes first in its plan and never waits; a pass through storage the plan did not have goes when nothing planned waits.";
 
 const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (

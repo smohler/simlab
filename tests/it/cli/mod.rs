@@ -11,6 +11,7 @@ mod lab;
 mod load;
 mod outputs;
 mod pick;
+mod planned;
 mod portequiv;
 mod protocol;
 #[cfg(feature = "server")]
