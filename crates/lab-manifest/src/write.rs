@@ -1,5 +1,5 @@
 //! A manifest back out as TOML, in the shape a person writes one: `[lab]`, `[transit]`,
-//! `[operators]`, each `[[zone]]`, then one `[[bench]]` per bench (its `zone` under its name) with each instrument
+//! `[operators]`, each `[[zone]]`, each `[[carrier]]`, then one `[[bench]]` per bench (its `zone` under its name) with each instrument
 //! on its own line as an inline table, `name` first. `toml::to_string` is valid but unreadable for this — it expands every instrument
 //! into its own `[[bench.instruments]]` block and sorts every key — and an exported lab is a
 //! file someone will open and edit.
@@ -10,6 +10,7 @@
 
 use std::fmt::Write;
 
+use crate::carry::Carrier;
 use crate::model::{Bench, Instrument, Manifest};
 use crate::zone::Zone;
 
@@ -21,6 +22,7 @@ pub fn to_toml(m: &Manifest) -> String {
     transit(&mut out, m);
     operators(&mut out, m);
     m.zones.iter().for_each(|z| zone(&mut out, z));
+    m.carriers.iter().for_each(|c| carrier(&mut out, c));
     for bench in &m.benches {
         write_bench(&mut out, bench);
     }
@@ -53,6 +55,15 @@ fn zone(out: &mut String, z: &Zone) {
     out.push('\n');
 }
 
+/// A `[[carrier]]` table, its fields in the order a person reads them.
+fn carrier(out: &mut String, c: &Carrier) {
+    let toml::Value::Table(t) = toml::Value::try_from(c).expect("a carrier is plain values") else { unreachable!("a struct is a table") };
+    out.push_str("[[carrier]]\n");
+    let listed = ["name", "kind", "count", "benches", "hours"].into_iter().filter_map(|k| t.get(k).map(|v| (k, v)));
+    listed.for_each(|(k, v)| { let _ = writeln!(out, "{k} = {}", value(v)); });
+    out.push('\n');
+}
+
 fn write_bench(out: &mut String, b: &Bench) {
     let _ = writeln!(out, "[[bench]]\nname = {}", text(&b.name));
     if let Some(z) = &b.zone {
@@ -66,12 +77,12 @@ fn write_bench(out: &mut String, b: &Bench) {
 }
 
 /// The instrument's fields in the order a person reads them: who it is, its class and time, then
-/// how it operates (hours, failures, setup, batch, attended minutes, storage). Its own serde
+/// how it operates (hours, failures, setup, batch, attended minutes, storage, room beside it). Its own serde
 /// skips every default, so only what the lab states is written; a field missing from `ORDER`
 /// is still written, after these, rather than dropped.
-const ORDER: [&str; 16] = [
+const ORDER: [&str; 17] = [
     "name", "capacity", "duration", "type", "processing_time", "hours", "finish_in_hours", "fail_rate",
-    "mtbf", "repair", "setup", "batch", "batch_wait", "load", "unload", "holds",
+    "mtbf", "repair", "setup", "batch", "batch_wait", "load", "unload", "holds", "stack",
 ];
 
 fn instrument(i: &Instrument) -> String {
