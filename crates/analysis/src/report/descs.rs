@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 31 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 32 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 31 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 32 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -87,6 +87,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "ewr",
         "Experiment-weighted routing: every waiting step weighs 1 / its experiment's key, the priced remaining work prw orders by, and every instrument serves in prw's order. A ready step goes where inserting it costs least: its start there in that order (after the work on its way there and the steps of key at most its own, never before it arrives), plus its minutes, plus its minutes x the sum of its key over the key of each step it would overtake. That is the rise in the weighted sum of finish times, if nothing else arrives. Ties to the earliest start, then the lowest instrument. Storage admits by least work left, unpriced. With equal keys and minutes and no trips it routes as earliest start.",
+    ),
+    (
+        "ldr",
+        "Lasting-delay routing: every instrument serves in prw's order. A ready step goes where its experiment's result can come soonest plus the delay it causes there: its finish (or, if later, when its experiment's other steps out will let it end), plus, for each step it would push back, the delay times the share expected to reach that experiment's result (none while another of its steps sets a later end; the margin is taken as normally spread) times the chance it lasts (a smaller-key arrival may take the slot elsewhere first, at the rate seen over the pool's last 256 joins). Closed hours are not discounted. What is in service ends as the realised over planned minutes seen so far say. Ties to the earliest start. Storage admits by least work left, unpriced. With equal keys and minutes it routes as earliest start.",
     ),
     (
         "momentum",
