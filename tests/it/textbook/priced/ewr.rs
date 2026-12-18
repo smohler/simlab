@@ -10,7 +10,7 @@
 use super::{chain, run, timetable};
 
 /// A hotel and two identical Multi/Short handlers, zero transit.
-const TWIN: &str = r#"
+pub const TWIN: &str = r#"
 [lab]
 name = "twin handlers"
 [transit]

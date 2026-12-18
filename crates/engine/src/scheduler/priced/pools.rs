@@ -81,7 +81,6 @@ impl Pools {
     }
 
     /// How many pools there are.
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.members.len()
     }
@@ -90,6 +89,21 @@ impl Pools {
     #[cfg(test)]
     pub fn members(&self, pool: usize) -> &[NodeId] {
         &self.members[pool]
+    }
+
+    /// The experiment's remaining planned work in each pool, by pool.
+    pub fn remaining(&self, v: &ExpView) -> Vec<f64> {
+        let (plan, done) = (&v.plan, &v.progress);
+        let mut left = vec![0.0; self.len()];
+        for (i, s) in plan.steps.iter().enumerate() {
+            if let Some(p) = self.of(s.class, s.instrument_type.as_deref()) {
+                left[p] += work::step_remaining(plan, done, i);
+            }
+        }
+        if let Some(p) = self.of(STORAGE_TRAITS, None) {
+            left[p] += work::ends_remaining(plan, done);
+        }
+        left
     }
 
     /// Every pool's clearing time `W_k` at `now`.
@@ -134,6 +148,11 @@ impl Prices<'_> {
     /// a step nobody may serve is refused before a run).
     pub fn step(&self, class: NodeTraits, kind: Option<&str>) -> f64 {
         self.pools.of(class, kind).map_or(1.0, |p| self.price[p])
+    }
+
+    /// Remaining work by pool (`Pools::remaining`) at these prices.
+    pub fn priced(&self, remaining: &[f64]) -> f64 {
+        remaining.iter().zip(&self.price).map(|(r, p)| r * p).sum()
     }
 
     /// The experiment's key: its remaining planned work in each pool at these prices.
