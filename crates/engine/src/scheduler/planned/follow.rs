@@ -131,10 +131,10 @@ impl Book {
         if entry.attempts.saturating_add(1) >= MAX_ATTEMPTS {
             return self.pass(key);
         }
-        if started && self.behind.remove(&key) {
-            if let Some(&(n, i)) = self.place.get(&key) {
-                self.next[n] = self.next[n].min(i);
-            }
+        if started && self.behind.remove(&key)
+            && let Some(&(n, i)) = self.place.get(&key)
+        {
+            self.next[n] = self.next[n].min(i);
         }
     }
 
