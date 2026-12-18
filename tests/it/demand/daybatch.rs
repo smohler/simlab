@@ -7,7 +7,6 @@ use simlab::demand::{self, DemandEvent};
 use simlab::engine::{self, Results};
 use simlab::graph::Graph;
 use simlab::parameters::Parameters;
-use std::path::Path;
 
 fn week(day_batch: Option<f64>) -> Parameters {
     Parameters { total_experiments: 120, day_batch, ..Parameters::default() }
@@ -50,15 +49,21 @@ fn run(graph: &Graph, p: &Parameters) -> Results {
     engine::run(graph, p, &demand::generate(p, 11), 11, rule.as_ref())
 }
 
-/// Each lab with its parameters: the statistical facility, `--simple`, and the declared labs.
+/// Two robot arms carrying every plate of a declared lab.
+const ARMS: &str = "\n[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 2\n";
+
+/// Each lab with its parameters: the statistical facility, `--simple`, and the declared labs,
+/// one of them again with carriers.
 fn labs() -> Vec<(String, Graph, Parameters)> {
     let base = Parameters { scheduler_type: "sjf".into(), ..week(Some(480.0)) };
     let mut out = vec![("facility".into(), Graph::build(&base), base.clone()), ("simple".into(), Graph::simple(&base), base.clone())];
-    for path in ["labs/small.toml", "labs/large.toml"] {
-        let m = simlab::graph::lab::load(Path::new(path)).expect(path);
+    let read = |path: &str| std::fs::read_to_string(path).expect(path);
+    let declared = [("small", read("labs/small.toml")), ("large", read("labs/large.toml")), ("small, carried", read("labs/small.toml") + ARMS)];
+    for (name, text) in declared {
+        let m = lab_manifest::parse(&text).expect(name);
         let mut p = base.clone();
         simlab::graph::lab::apply(&mut p, &m);
-        out.push((path.into(), Graph::from_lab(&m, &p).expect(path), p));
+        out.push((name.into(), Graph::from_lab(&m, &p).expect(name), p));
     }
     out
 }
@@ -68,6 +73,8 @@ fn a_batch_runs_on_every_lab_deterministically_and_reports_its_makespan() {
     for (name, graph, p) in labs() {
         let r = run(&graph, &p);
         assert_eq!(r.completed, 120, "{name}");
+        let moves = r.carriers.as_ref().map_or(0, |c| c.kinds.iter().map(|k| k.moves).sum());
+        assert_eq!(moves > 0, name.ends_with("carried"), "{name}: carriers carried the plates, where stated");
         assert!(r.experiments.iter().all(|o| o.requested == 480.0), "{name}: nothing submitted after the batch");
         let last = r.experiments.iter().map(|o| o.finish).fold(0.0, f64::max);
         assert_eq!(r.makespan, Some(last - 480.0), "{name}: submission to the last result");

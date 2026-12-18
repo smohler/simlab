@@ -82,6 +82,7 @@ impl Core<'_> {
     pub(super) fn repaired(&mut self, node: NodeId) {
         self.servers.list[node].up();
         self.servers.touch(node);
+        self.carry_freed(node);
         let class = self.graph.nodes[node].traits;
         let down: Vec<NodeId> = self.layout.class(class).iter().copied().filter(|&n| self.servers.list[n].is_down()).collect();
         for n in down {

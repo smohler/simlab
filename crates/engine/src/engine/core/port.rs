@@ -32,7 +32,7 @@ use crate::transport::{Clock, Devices, Settled, Ticket};
 /// Run `rule` over `setup` on the event core, against `devices` on `clock`. The same `Results`
 /// as `engine::run_with_devices` reports, from the same metric code.
 pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> Results {
-    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills }) = drive_all(setup, rule, devices, clock);
+    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills, carriers }) = drive_all(setup, rule, devices, clock);
     // The warm-up (issue #33): what was submitted before it ran and is in the timetable
     // (`experiments`), but no figure counts it.
     let outcomes: Vec<Outcome> = every.iter().filter(|o| o.requested >= setup.params.warmup).cloned().collect();
@@ -46,7 +46,7 @@ pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.makespan) = (by_experiment, makespan(setup, &results));
+    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers, makespan(setup, &results));
     results
 }
 
@@ -69,6 +69,7 @@ struct Tally {
     arrivals: super::entry::Map<usize, f64>,
     cancelled: usize,
     fills: Vec<crate::engine::BatchFill>,
+    carriers: Option<crate::engine::Carriers>,
 }
 
 /// The finished experiments, and what the run counted ([`Tally`]).
@@ -87,8 +88,8 @@ fn drive_all(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clo
     let windows = std::mem::take(&mut core.windows).report();
     let operators = core.crew_report(core.now);
     let (arrivals, cancelled) = (std::mem::take(&mut core.derived.arrived), core.derived.cancelled);
-    let fills = core.fills.report(setup.graph);
-    let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills };
+    let (fills, carriers) = (core.fills.report(setup.graph), core.carry_report());
+    let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills, carriers };
     (core.finish(), tally)
 }
 
@@ -157,14 +158,18 @@ impl Core<'_> {
             Kind::Crew(false) => self.crew_wake(),
             Kind::Arrive(exp) => self.arrive(exp),
             Kind::Join { job, node, minutes } => self.arrive_at(job, node, minutes),
+            Kind::Deliver { .. } | Kind::Carriers => self.carry_event(kind),
             Kind::Release(exp) => self.release_due(exp),
             Kind::Expire(key) => self.expire(key),
-            Kind::Timer => {
-                self.session.on_timer(self.now);
-                self.arm_timer();
-            }
+            Kind::Timer => self.timer(),
             Kind::Open(node) => self.servers.touch(node),
         }
+    }
+
+    /// The session's timer fired: it hears of it, and the next is armed.
+    fn timer(&mut self) {
+        self.session.on_timer(self.now);
+        self.arm_timer();
     }
 
     /// `exp` was submitted: it joins the backlog, unless the wall budget is spent.

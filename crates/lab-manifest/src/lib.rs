@@ -34,6 +34,7 @@
 //! This crate parses and validates the DESCRIPTION. Whether a described lab can run a
 //! given workload is the simulator's question, not this crate's.
 
+mod carry;
 mod error;
 mod model;
 mod ops;
@@ -42,6 +43,7 @@ mod validate;
 mod write;
 mod zone;
 
+pub use carry::{Carrier, CarrierKind};
 pub use error::Error;
 pub use model::{Bench, Capacity, Duration, Instrument, Lab, Manifest, Transit};
 pub use ops::{parse_hours, Operators, Setup};

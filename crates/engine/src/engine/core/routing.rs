@@ -100,7 +100,11 @@ impl Core<'_> {
     /// counts as INBOUND at `node` (`Server::expect`), so a router deciding meanwhile sees the work
     /// already sent there: a burst of plates released at one instant does not all pick the same
     /// idle instrument because none of them has arrived yet.
+    /// With carriers (`carry`), a job that changes place waits for one instead.
     pub(super) fn send(&mut self, t: f64, job: Job, node: NodeId, minutes: f64) {
+        if self.carry.on && job.from != node {
+            return self.request_move(job, node, (minutes, t - self.now), vec![job.from]);
+        }
         self.servers.list[node].expect(minutes, job.plates);
         self.events.push(t, Kind::Join { job, node, minutes });
     }

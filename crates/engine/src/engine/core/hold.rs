@@ -67,6 +67,8 @@ impl Core<'_> {
         let node = self.route(Job { from: origins[0], ..job }, &origins);
         match here {
             Some(x) if x == node && !self.servers.list[x].queue.is_empty() => self.park(job, x, plates),
+            // With carriers, one unit fetches the group from wherever its plates stand (`carry`).
+            _ if self.carry.on && origins.iter().any(|&o| o != node) => self.carry_off(job, plates, node),
             _ => self.travel(job, &origins, node),
         }
     }

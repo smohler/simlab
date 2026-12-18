@@ -4,7 +4,7 @@
 //! Device completions are not in this heap: they come from the `Devices` port
 //! (`next_completion_by`) and are applied before every internal event of the same instant.
 //! Within one instant the internal events then apply in [`Order`] (`Up`, `Breakdown`, `Unloaded`, `Arrive`,
-//! `Join`, `Release`, `Expire`, `Crew`, `Timer`, `Open`) and, inside each group, in the order they were pushed (`seq`). Times compare with
+//! `Join`, `Deliver`, `Release`, `Expire`, `Crew`, `Carriers`, `Timer`, `Open`) and, inside each group, in the order they were pushed (`seq`). Times compare with
 //! `total_cmp`, and `-0.0` is stored as `0.0`, so one instant is one key.
 //!
 //! The clock only moves forward: an event pushed behind the clock is a bug in the caller
@@ -24,9 +24,11 @@ pub enum Order {
     Unloaded,
     Arrive,
     Join,
+    Deliver,
     Release,
     Expire,
     Crew,
+    Carriers,
     Timer,
     Open,
 }
@@ -46,6 +48,11 @@ pub enum Kind {
     Arrive(ExpId),
     /// A routed job reaches `node`'s queue, after its transit, taking `minutes` there.
     Join { job: Job, node: NodeId, minutes: f64 },
+    /// Carrier unit `unit` brings `job` to `node`, taking `minutes` there; the move was asked
+    /// for at `asked` (`carry`).
+    Deliver { job: Job, node: NodeId, minutes: f64, unit: usize, asked: f64 },
+    /// A carrier's shift opens with moves waiting (`carry`).
+    Carriers,
     /// A step of this experiment reaches its declared release (`window/release.rs`).
     Release(ExpId),
     /// A released step's job reaches its expiry (`window/expiry.rs`).
@@ -66,6 +73,8 @@ impl Kind {
             Kind::Crew(_) => Order::Crew,
             Kind::Arrive(_) => Order::Arrive,
             Kind::Join { .. } => Order::Join,
+            Kind::Deliver { .. } => Order::Deliver,
+            Kind::Carriers => Order::Carriers,
             Kind::Release(_) => Order::Release,
             Kind::Expire(_) => Order::Expire,
             Kind::Timer => Order::Timer,
