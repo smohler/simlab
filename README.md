@@ -142,6 +142,7 @@ simlab -t                                           # write simlab_params.json t
 simlab -p params.json --scheduler edf               # your parameters, one rule
 simlab --compare schedulers fcfs,sjf,edf            # rules side by side
 simlab --day-batch                                  # every experiment submitted at once, when the lab opens; prints the makespan
+simlab --day-batch --scheduler planned:srtf         # the day planned with srtf, then that plan followed through failures
 simlab --experiments week.json --schedule out.json  # the timetable, step by step
 simlab --size-lab --experiments week.json --pick 8  # the 8-instrument lab, as a file for --lab
 simlab --kind Imager --size-lab --lab my.toml --experiments week.json   # imagers per bench
@@ -160,6 +161,8 @@ The default is `fcfs`. 31 rules are the algorithm their name says; `adaptive`, `
 | Time and deadlines | `edf` `dms` `rms` `llf` `sjf` `ljf` `srtf` `lrtf` `hrrn` `wfq` `coffman` `prw` |
 | Placement | `heft` `mct` `benchaware` `ewr` `ldr` |
 | Carriers | `ucf` `car` |
+
+Any rule can also plan the day in advance: `planned:<rule>` (e.g. `planned:srtf`) runs the rule on the day with no failures, records the timetable it made (each instrument's order of work, where each step goes, the order of admission), then runs the day following that timetable. A failure keeps the work at its instrument until the repair, and everything after it shifts right in the same order (right-shift repair).
 
 A rule that ranks on something the work doesn't say (a deadline for `edf`, tickets for `lottery`) switches it on for generated work and says so under "Inputs supplied"; an experiments file without it is refused by name. At the default load the queues are short and most rules score alike. The page's Help view describes each rule.
 

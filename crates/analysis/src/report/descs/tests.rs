@@ -32,3 +32,9 @@ fn descriptions_cover_every_registry_name_and_no_alias() {
     }
     assert!(scheduler_desc("critical").is_none() && scheduler_desc("greedy").is_none());
 }
+
+#[test]
+fn a_planned_rule_is_described_as_followed_and_an_unknown_one_is_not() {
+    assert!(scheduler_desc("planned:srtf").is_some_and(|d| d.contains("right-shift")));
+    assert_eq!(scheduler_desc("planned:nosuchscheduler"), None);
+}

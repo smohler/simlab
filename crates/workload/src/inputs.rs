@@ -92,6 +92,16 @@ fn own_due(e: &DemandEvent) -> bool {
     e.dag.as_ref().is_some_and(|d| d.steps.iter().any(|s| s.window.due.is_some() || s.window.expires.is_some()))
 }
 
+/// The prefix of a rule that follows the timetable another rule plans for the day
+/// (`planned:srtf`, `scheduler::planned`).
+pub const PLANNED: &str = "planned:";
+
+/// The rule that decides for `rule`: the planning rule of `planned:<rule>`, else `rule` itself.
+/// A planned rule reads what its planner reads, since the planner ranks on it.
+pub fn planner_of(rule: &str) -> &str {
+    rule.strip_prefix(PLANNED).unwrap_or(rule)
+}
+
 /// What `rule` reads, by the name `scheduler::from_name` takes. Empty for the rules that rank
 /// on the graph and the calendar alone, and for heft and coffman, which read the experiment's own
 /// plan (its minutes and its DAG). multilevel reads the `class` a file declares, or failing that the
@@ -102,7 +112,7 @@ fn own_due(e: &DemandEvent) -> bool {
 pub fn reads(rule: &str) -> &'static [(Input, Need)] {
     use Input::*;
     use Need::*;
-    match rule {
+    match planner_of(rule) {
         "edf" | "dms" => &[(Deadline, Every)],
         "llf" => &[(Deadline, Any)],
         "priority" => &[(Priority, Every)],
@@ -119,7 +129,7 @@ pub fn reads(rule: &str) -> &'static [(Input, Need)] {
 /// switched on for it, because recurring work ADDS arrivals and would change N. `Err` is the
 /// message, fit to print; every other rule is accepted.
 pub fn check_week(rule: &str, params: &Parameters) -> Result<(), String> {
-    if rule != "rms" || (params.periodic_experiments > 0 && params.periodic_period > 0.0) {
+    if planner_of(rule) != "rms" || (params.periodic_experiments > 0 && params.periodic_period > 0.0) {
         return Ok(());
     }
     Err("no periodic tasks: rms has nothing to order; it ranks recurring tasks by period, so set \
