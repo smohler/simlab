@@ -1,6 +1,6 @@
 # Scheduler Validation Checklist
 
-**Status: all 32 rules run natively on the event core, 29 as the algorithm their name says and 3
+**Status: all 33 rules run natively on the event core, 30 as the algorithm their name says and 3
 (adaptive, benchaware, momentum) as stated simlab heuristics.** `critical` is a load-only alias of
 heft (entry 29), `greedy` of random (entry 3). The 2026-11-28 scheduler audit
 (`target/audit/REPORT.md`) had found that each check this file used to carry was false: the tests
@@ -203,6 +203,14 @@ counts its time against efficiency like transit).
   - Implementation: `lasting.rs` (the starts with and without, the cost), `reach.rs` (normal functions, reach, rates, tails), `history.rs` (entries out, joins, ratios, service starts, from the commit hooks), `lookup.rs` (one routing's cached keys, tails, queues). Stated: storage admits as prw; a pinned entry's reach is 1; `gamma^2` is the mean of `(ratio - 1)^2` over the last 256 at the instrument's pool, 0 below eight.
   - L1: `priced/ldrtests.rs`: the cost with full shares is the rise in the sum of completion times; equal minutes give the work there; the reach against a numerical integral; the overtaking rate and its window on a synthetic history; starts in hours; tails. L2: `tests/it/textbook/priced/ldr.rs`: equal keys and minutes route as earliest start (prw's timetable exactly).
 
+
+## Carriers (lab rules)
+
+- [x] [x] **34. ucf** (`carrier/ucf.rs`, native `Ucf`): implemented to its definition.
+  - Definition: when free units can take two or more waiting moves, take them in increasing `(delta, c, R_j)`, ties oldest: `delta` 0 if the move empties an instrument (a finished plate inside) at whose door a unit holds, else 1; `c = v + tau + max(0, A - t - v - tau)`, `v` the empty leg of the nearest free unit on shift whose kind serves both ends, `tau` the loaded leg, `A = t` for storage or a free stack place, else `t + r_d + 5 [blocked] + sum of p_x over the entries queued at d with R_x <= R_j + the minutes of moves on a unit's way to d asked for before this one`; `R` remaining planned work. Instrument order, admission and routing are srtf's.
+  - Implementation: `carrier/ucf.rs` over `CarryCtx` and `LabState::carriers` (`carrier/units.rs`). Stated: the pickup estimate 5 is tuned; a group picked up in several places is costed from its farthest pickup; without carriers the engine never asks, and the rule is srtf.
+  - L2: `tests/it/textbook/carrier/ucf.rs`: the move that empties a blocked instrument with a unit at its door goes first and releases the unit (hand-worked against srtf's oldest-first); a blocked destination costs the pickup estimate more (the cost read on the engine's own context, hand-worked); without carriers ucf's week is srtf's exactly.
+
 ---
 
-## Progress: 32 rules native on the event core (29 named algorithms, 3 stated simlab heuristics); critical is merged into heft
+## Progress: 33 rules native on the event core (30 named algorithms, 3 stated simlab heuristics); critical is merged into heft

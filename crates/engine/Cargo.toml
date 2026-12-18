@@ -1,6 +1,6 @@
 [package]
 name = "simlab-engine"
-description = "Engine: the event core, the 32 scheduling rules and the device transports"
+description = "Engine: the event core, the 33 scheduling rules and the device transports"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
