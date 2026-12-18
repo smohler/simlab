@@ -122,6 +122,11 @@ impl Track {
         (self.at[plate as usize], self.free_since[plate as usize]) = (node, t);
     }
 
+    /// Plate `plate` is at `node` now (it went home to wait for a sibling, `carry/held.rs`).
+    pub fn moved(&mut self, plate: u16, node: NodeId) {
+        self.at[plate as usize] = node;
+    }
+
     /// What is due at `t` with nothing new done: a step whose release has come.
     pub fn tick(&mut self, t: f64) -> Vec<Next> {
         self.due(t)

@@ -17,6 +17,9 @@
 //!    the plate already holds one.
 //! 3. **Continue.** If the rule picks X and nobody waits there, the job joins X at once, with no
 //!    transit and no storage pass nobody would benefit from.
+//!
+//! **With carriers** (`carry`) the plates are inside X until carried off, and X has no room to keep
+//! them while it serves another: picked again, they start at once if X is idle, and otherwise park.
 
 use super::entry::{ExpId, Job, NodeId, Visit};
 use super::progress::{Arrived, Next, Ready};
@@ -37,8 +40,12 @@ impl Core<'_> {
         }
     }
 
-    /// A released step: its sync waits, then its job or jobs.
-    fn release(&mut self, exp: ExpId, ready: Ready) {
+    /// A released step: its sync waits, then its job or jobs. With carriers, a step one of whose
+    /// plates is on its way home to wait for it waits for that plate (`carry/held.rs`).
+    pub(super) fn release(&mut self, exp: ExpId, ready: Ready) {
+        if self.defer_if_stowing(exp, &ready) {
+            return;
+        }
         ready.sync_waits().into_iter().for_each(|(p, w)| self.record.sync(exp, p, w));
         ready.planned_waits().into_iter().for_each(|(p, w)| self.record.planned(exp, p, w));
         let plan = self.exps.plan(exp);
@@ -67,6 +74,9 @@ impl Core<'_> {
         let node = self.route(Job { from: origins[0], ..job }, &origins);
         match here {
             Some(x) if x == node && !self.servers.list[x].queue.is_empty() => self.park(job, x, plates),
+            // With carriers there is no room to keep the plates inside X while it serves another.
+            Some(x) if x == node && self.carry.on && !self.servers.list[x].is_idle() => self.park(job, x, plates),
+            Some(x) if x == node && self.carry.on => self.continue_at(Job { from: x, ..job }, x),
             // With carriers, one unit fetches the group from wherever its plates stand (`carry`).
             _ if self.carry.on && origins.iter().any(|&o| o != node) => self.carry_off(job, plates, node),
             _ => self.travel(job, &origins, node),
@@ -90,6 +100,8 @@ impl Core<'_> {
 
     /// The step starts at X now: it joins and is served at once, ahead of anyone waiting.
     fn continue_at(&mut self, job: Job, x: NodeId) {
+        let plates = self.plates_of_job(job);
+        self.left_in_place(x, job.exp, &plates);
         let minutes = self.minutes_for(job, x);
         let id = self.enter(job, x, minutes);
         let index = self.servers.list[x].queue.iter().position(|e| e.id == id).expect("the entry just joined");
@@ -97,19 +109,30 @@ impl Core<'_> {
         self.serve(x, entry);
     }
 
-    /// Every plate of `job` passes through its own storage node before joining X again.
+    /// `job`, whose plates stand at X, passes through storage before joining X: X can neither
+    /// start it now nor keep it waiting (`Core::send`, with carriers).
+    pub(super) fn park_job(&mut self, job: Job, x: NodeId) {
+        let plates: Vec<Arrived> = self.plates_of_job(job).into_iter().map(|plate| Arrived { plate, origin: x, free_since: self.now }).collect();
+        self.park(job, x, &plates);
+    }
+
+    /// Every plate of `job` passes from where it stands through its own storage node before
+    /// joining X again.
     fn park(&mut self, job: Job, x: NodeId, plates: &[Arrived]) {
         self.parked.insert((job.exp, job.step, job.plate), Parked { job, node: x, left: plates.len(), latest: self.now });
         for a in plates {
             let home = self.home(job.exp, a.plate);
-            let park = Job { visit: Visit::Park, plate: Some(a.plate), plates: 1, time_sensitive: false, attempts: 0, from: x, ..job };
+            let park = Job { visit: Visit::Park, plate: Some(a.plate), plates: 1, time_sensitive: false, attempts: 0, from: a.origin, ..job };
             let minutes = self.minutes_for(park, home);
-            self.send(self.now + self.layout.transit(x, home), park, home, minutes);
+            self.send(self.now + self.layout.transit(a.origin, home), park, home, minutes);
         }
     }
 
     /// A park finished at `home` at `t`: when the job's last one is done, it travels back to X.
     pub(super) fn unparked(&mut self, park: Job, home: NodeId, t: f64) {
+        if self.carry.on && self.carry_stowed(park.exp, park.plate.expect("a park carries one plate"), home) {
+            return;
+        }
         if self.stow_done(park, home, t) {
             return;
         }

@@ -100,6 +100,7 @@ impl<'a> Core<'a> {
     /// Plate `plate`, finished at `origin`, is disposed of at the nearest chute. Whoever carries
     /// out the completion's dues closes the experiment after them (`advance_plan`).
     pub(super) fn dispose(&mut self, exp: ExpId, plate: u16, origin: NodeId) {
+        self.left_in_place(origin, exp, &[plate]);
         let leg = |c: &NodeId| self.layout.transit(origin, *c);
         let chute = *self.layout.class(TRASH_TRAITS).iter().min_by(|a, b| leg(a).total_cmp(&leg(b))).expect("a lab with no trash is refused before it runs");
         let op = Operation { node: chute, from: chute, transit: 0.0, duration: 1.0, earliest_start: self.now, experiment: exp, measuring: false };
