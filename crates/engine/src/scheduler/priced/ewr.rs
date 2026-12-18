@@ -1,6 +1,7 @@
 //! ewr, experiment-weighted routing: a ready step goes where inserting it costs least, each
 //! waiting entry weighted by the reciprocal of its experiment's key (prw's priced remaining work).
 
+use super::pools::Keys;
 use super::prw::PricedOrder;
 use crate::engine::core::NodeId;
 use crate::scheduler::{AdmitCtx, Candidate, Init, PickCtx, RouteCtx, Scheduler, Session};
@@ -35,11 +36,11 @@ struct Weighted(PricedOrder);
 
 impl Session for Weighted {
     fn route(&self, ctx: &RouteCtx, _rng: &mut dyn RngCore) -> NodeId {
-        let prices = self.0.pools.prices(ctx.lab, ctx.now);
-        let mine = prices.key(ctx.exp);
+        let keys = Keys::new(self.0.pools.prices(ctx.lab, ctx.now), ctx.exps);
+        let mine = keys.prices().key(ctx.exp);
         let cost = |c: &Candidate| {
             let server = &ctx.lab.servers.list[c.node];
-            let mut queue: Vec<(f64, f64)> = server.queue.iter().map(|e| (prices.key(ctx.exps.get(e.exp)), e.minutes)).collect();
+            let mut queue: Vec<(f64, f64)> = server.queue.iter().map(|e| (keys.of(e.exp), e.minutes)).collect();
             queue.sort_by(|a, b| a.0.total_cmp(&b.0));
             let free = ctx.now + c.residual + server.inbound_minutes;
             insertion(&queue, free, ctx.now + c.transit, (mine, c.minutes)).cost
