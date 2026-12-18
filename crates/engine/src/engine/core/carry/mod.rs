@@ -222,6 +222,6 @@ impl Core<'_> {
             c.busy_pct = if c.working_minutes > 0.0 { 100.0 * c.busy_minutes / c.working_minutes } else { 0.0 };
         }
         let (late_deliveries, late_minutes) = self.carry.late;
-        Some(Carriers { kinds, late_deliveries, late_minutes, blocked_minutes: self.carry.blocked_minutes })
+        Some(Carriers { kinds, late_deliveries, late_minutes, blocked_minutes: self.carry.blocked_minutes, ..Carriers::default() })
     }
 }

@@ -49,7 +49,8 @@ fn without_carriers_a_move_is_its_transit() {
 /// Four moves, busy 3 + 6 + 3 + 6 = 18 of the run's 24 minutes: 75 %; moves waited 1 minute in
 /// all (E0's return). A finished plate waits inside Inc for the arm: E0 11-12 and E1 17-20,
 /// blocked 4 minutes in all. One delivery found Inc idle and empty: E0 at 6 (asked at 3, Inc idle
-/// since the start: 3 min); E1's at 12 found E0 still inside.
+/// since the start: 3 min); E1's at 12 found E0 still inside. Per experiment: 0.5 late deliveries,
+/// 1.5 minutes late, 2 minutes blocked; the arm, the busiest kind, 75 %.
 #[test]
 fn one_unit_carries_one_plate_at_a_time() {
     let r = run_local(&Fcfs, scenario(&lab(ONE_ARM), week(2)));
@@ -61,6 +62,8 @@ fn one_unit_carries_one_plate_at_a_time() {
     assert_eq!((arm.name.as_str(), arm.kind.as_str(), arm.count), ("Arm", "robot", 1));
     assert_eq!((arm.moves, arm.busy_minutes, arm.working_minutes, arm.busy_pct, arm.waited_minutes), (4, 18.0, 24.0, 75.0, 1.0));
     assert_eq!((c.late_deliveries, c.late_minutes, c.blocked_minutes), (1, 3.0, 4.0));
+    let p = c.per_experiment;
+    assert_eq!((p.late_deliveries, p.late_minutes, p.holding_minutes, p.blocked_minutes, p.busiest_pct), (0.5, 1.5, 0.0, 2.0, 75.0), "each over the 2 experiments");
 }
 
 /// One person whose shift opens at 00:10. E0 is retrieved 0-3 by the Store's own robot, but its
