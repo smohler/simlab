@@ -79,7 +79,7 @@ impl Core<'_> {
     /// The rule's pick at `node` among the entries it may start (`Core::startable`): an index
     /// into its queue, or `None` when it may start none.
     pub(super) fn pick(&mut self, node: NodeId) -> Option<usize> {
-        let may = self.startable(node);
+        let may = self.handed(node, self.startable(node));
         if may.is_empty() {
             return None;
         }
@@ -138,11 +138,12 @@ impl Core<'_> {
         let entry = self.servers.list[node].finish().unwrap_or_else(|| panic!("a completion at node {node}, which serves nothing"));
         let batch: Vec<Entry> = std::iter::once(entry).chain(self.servers.list[node].take_riders()).collect();
         self.servers.touch(node);
-        self.carry_freed(node);
         batch.iter().for_each(|&e| self.performed(e, node, (start, idle, end)));
         // Before the plan moves, so nothing is held at (or routed to) an instrument now down.
         self.break_if_pending(node);
-        batch.into_iter().for_each(|e| self.advance_plan(e, node, end));
+        self.hold_finished(node, &batch);
+        batch.iter().for_each(|&e| self.advance_plan(e, node, end));
+        self.stow_waiting(node, &batch);
     }
 
     /// `entry` was served at `node` from `start` (the device waited `idle` of it) to `end`.
@@ -230,7 +231,7 @@ impl Core<'_> {
     }
 
     /// The plates `entry` carries: its one plate, or its step's group.
-    fn plates_of(&self, entry: &Entry) -> Vec<u16> {
+    pub(super) fn plates_of(&self, entry: &Entry) -> Vec<u16> {
         entry.plate.map_or_else(|| self.exps.get(entry.exp).plan.steps[entry.step as usize].plates.clone(), |p| vec![p])
     }
 }
