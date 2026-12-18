@@ -83,7 +83,8 @@ impl Core<'_> {
         if may.is_empty() {
             return None;
         }
-        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout };
+        let carriers = self.carrier_views();
+        let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout, carriers: &carriers };
         let queue = &self.servers.list[node].queue;
         let subset: Vec<_> = may.iter().map(|&i| queue[i]).collect();
         let waiting = if subset.len() == queue.len() { queue.as_slice() } else { subset.as_slice() };
