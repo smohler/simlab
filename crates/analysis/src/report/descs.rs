@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 30 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 31 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 30 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 31 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -83,6 +83,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "benchaware",
         "simlab heuristic, no published algorithm. Each step goes to the least (earliest finish) + 1 x (minutes outstanding per instrument on its bench: in service, under repair, queued or travelling at instruments that can serve the step). More instruments or storage traffic do not load a bench; among about equal finishes the less loaded bench wins, at any time of the week. Instruments serve first-come; storage admits in submission order.",
+    ),
+    (
+        "ewr",
+        "Experiment-weighted routing: every waiting step weighs 1 / its experiment's key, the priced remaining work prw orders by, and every instrument serves in prw's order. A ready step goes where inserting it costs least: its start there in that order (after the work on its way there and the steps of key at most its own, never before it arrives), plus its minutes, plus its minutes x the sum of its key over the key of each step it would overtake. That is the rise in the weighted sum of finish times, if nothing else arrives. Ties to the earliest start, then the lowest instrument. Storage admits by least work left, unpriced. With equal keys and minutes and no trips it routes as earliest start.",
     ),
     (
         "momentum",

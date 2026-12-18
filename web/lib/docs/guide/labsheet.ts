@@ -11,11 +11,11 @@ export const LAB_SHEET_TOPICS: readonly TopicDoc[] = [
     chapter: CHAPTER,
     summary: "How a sheet opens and closes, and what stays on screen.",
     body: [
-      "A sheet is a panel that opens beside the stage on the Lab view: Lab and Work from the left column, Rules from Rank all 30, and Deploy and Logs from the bar above the stage. Opening a sheet from another view switches to the Lab view. The button for the open sheet stays highlighted.",
+      "A sheet is a panel that opens beside the stage on the Lab view: Lab and Work from the left column, Rules from Rank all 31, and Deploy and Logs from the bar above the stage. Opening a sheet from another view switches to the Lab view. The button for the open sheet stays highlighted.",
       "A sheet's header holds its title, a mode switch where it has modes, its actions, and Done, which closes it (Import a lab has Cancel instead). While a sheet is open the stage becomes a live preview with Run, Deploy and Logs above it and a one-line result under it; the results strip and the sample experiment return when it closes. A sheet keeps its contents when closed, so a fleet's status or log lines are still there when you reopen it.",
     ],
     visitor: {
-      0: "A sheet is a panel that opens beside the stage on the Lab view: Lab and Work from the left column, and Rules from Rank all 30. Opening a sheet from another view switches to the Lab view. The button for the open sheet stays highlighted.",
+      0: "A sheet is a panel that opens beside the stage on the Lab view: Lab and Work from the left column, and Rules from Rank all 31. Opening a sheet from another view switches to the Lab view. The button for the open sheet stays highlighted.",
       1: "A sheet's header holds its title, a mode switch where it has modes, its actions, and Done, which closes it (Import a lab has Cancel instead). While a sheet is open the stage becomes a live preview with a one-line result under it; the results strip and the sample experiment return when it closes. A sheet keeps its contents when closed.",
     },
     see: ["guide-lab-layout", "guide-lab-sheet", "guide-work-sheet"],
