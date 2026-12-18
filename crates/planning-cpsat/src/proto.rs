@@ -151,8 +151,12 @@ pub struct CpSolverResponse {
     pub objective_value: f64,
     #[prost(double, tag = "4")]
     pub best_objective_bound: f64,
+    /// Why, for a model the solver refuses.
+    #[prost(string, tag = "20")]
+    pub solution_info: String,
 }
 
-/// `CpSolverStatus`: a solution was found (and proven optimal, for `OPTIMAL`).
+/// `CpSolverStatus`: the model is malformed; a solution was found (and proven optimal, for `OPTIMAL`).
+pub const MODEL_INVALID: i32 = 1;
 pub const FEASIBLE: i32 = 2;
 pub const OPTIMAL: i32 = 4;

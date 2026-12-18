@@ -90,6 +90,8 @@ impl simlab_planning::Planner for CpSat {
         let day::Day { model, vars, start_objective } = day::build(&g, &s, self.objective);
         let search = solve::Search { work: budget.seconds, seed: self.seed, workers: self.workers, presolve: !is_replan(problem) };
         let r = solve::solve(&model.finish(), &search);
+        // A malformed model is a bug here, never a reason to fall back quietly.
+        assert_ne!(r.status, proto::MODEL_INVALID, "CP-SAT refused the model: {}", r.solution_info);
         let found = matches!(r.status, proto::FEASIBLE | proto::OPTIMAL) && r.objective_value <= start_objective as f64;
         let best = if found { answer::decode(&vars, &r.solution, &s) } else { s };
         answer::timetable(&g, &best, SOURCE)

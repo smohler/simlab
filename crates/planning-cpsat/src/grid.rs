@@ -58,7 +58,9 @@ impl<'a> Grid<'a> {
             Some((n, _)) => vec![n],
             None => self.cands[h].iter().map(|c| c.0).collect(),
         };
-        own.into_iter().filter(|c| homes.contains(&c.0)).collect()
+        let cut: Vec<(usize, i64)> = own.iter().copied().filter(|c| homes.contains(&c.0)).collect();
+        // A state that already parts them (a return bound elsewhere) keeps its own: nothing to cut to.
+        if cut.is_empty() { own } else { cut }
     }
 
     /// The one instrument operation `i` can be on, if there is only one.
