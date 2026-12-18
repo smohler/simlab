@@ -23,5 +23,5 @@ pub use helpers::experiment_seed;
 pub use runner::{run, run_with_clock, run_with_devices, Drift};
 pub use byexperiment::{EntryResult, ResultTimes};
 pub use bystep::StepResult;
-pub use carryuse::{CarrierUse, Carriers};
+pub use carryuse::{CarrierUse, Carriers, PerExperiment};
 pub use types::{BatchFill, Breakdown, ClassUse, OperatorUse, Deadlines, Outcome, Results, TimeSensitive, TypeUse};
