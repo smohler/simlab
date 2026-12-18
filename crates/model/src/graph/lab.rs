@@ -42,6 +42,10 @@ pub struct LabInfo {
     /// The lab's `[[zone]]` tables: each zone's copies and batch limit (`copies.rs`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<Zone>,
+    /// The lab's `[[carrier]]` kinds (`carriers.rs`). Empty: as many carriers as needed,
+    /// whenever needed, and a move takes only its transit.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub carriers: Vec<super::CarrierPool>,
 }
 
 /// Read and validate a manifest, with the file named in any refusal — once: an unreadable
@@ -104,6 +108,7 @@ fn info(m: &Manifest, built: &[copies::Built]) -> LabInfo {
         defaulted: defaulted.collect(),
         operators: m.operators.as_ref().map(super::Crew::of),
         zones: m.zones.clone(),
+        carriers: m.carriers.iter().map(|c| super::CarrierPool::of(c, built)).collect(),
     }
 }
 

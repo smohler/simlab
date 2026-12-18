@@ -154,3 +154,42 @@ fn a_zone_with_copies_is_built_once_per_copy_in_place() {
     assert_eq!(json(&one), json(&plain));
 }
 
+const ARM_AND_TECH: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount = 1\nbenches = [\"Prep\"]\n[[carrier]]\nname = \"Tech\"\nkind = \"person\"\ncount = 2\nhours = \"08:00-18:00\"\n";
+
+/// `LAB` (or `text`) with an arm on the Prep bench, two people for the whole lab on a day
+/// shift, and no room beside the reader.
+fn carried(text: &str) -> Graph {
+    let text = format!("{ARM_AND_TECH}{}", text.replace("processing_time = 5 }", "processing_time = 5, stack = 0 }"));
+    Graph::from_lab(&manifest(&text), &Parameters::default()).expect("walkable")
+}
+
+/// Carriers and stacks change nothing else about the graph, and a lab that states neither
+/// builds the graph it did before they existed: no carrier, no stack, neither in its JSON.
+#[test]
+fn a_lab_without_carriers_or_stacks_builds_the_same_graph() {
+    let plain = Graph::from_lab(&manifest(LAB), &Parameters::default()).expect("walkable");
+    assert!(plain.lab.as_ref().unwrap().carriers.is_empty());
+    assert!(plain.nodes.iter().all(|n| n.ops.stack.is_none()));
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(!json.contains("carriers") && !json.contains("stack"), "{json}");
+    let mut with = carried(LAB);
+    assert_eq!(with.nodes[4].ops.stack, Some(0));
+    with.nodes.iter_mut().for_each(|n| n.ops.stack = None);
+    assert_eq!(serde_json::to_string(&with.nodes).unwrap(), serde_json::to_string(&plain.nodes).unwrap());
+}
+
+/// Each kind reaches the graph with its units, the built benches it serves and its shift; a
+/// carrier that serves a zone's bench serves every copy of it.
+#[test]
+fn carrier_kinds_reach_the_graph_with_their_benches_and_hours() {
+    let g = carried(LAB);
+    let pools = &g.lab.as_ref().unwrap().carriers;
+    let got: Vec<_> = pools.iter().map(|c| (c.name.as_str(), c.kind, c.count, c.benches.clone())).collect();
+    assert_eq!(got, [("Arm", lab_manifest::CarrierKind::Robot, 1, Some(vec![0])), ("Tech", lab_manifest::CarrierKind::Person, 2, None)]);
+    assert!(pools[0].serves(0) && !pools[0].serves(1) && pools[1].serves(1));
+    let shift = pools[1].hours.expect("a shift");
+    assert!(shift.is_open(9.0 * 60.0) && !shift.is_open(20.0 * 60.0) && pools[0].hours.is_none());
+    let cell = LAB.replace("[[bench]]\nname = \"Prep\"", "[[zone]]\nname = \"cell\"\ncopies = 2\n[[bench]]\nname = \"Prep\"\nzone = \"cell\"");
+    assert_eq!(carried(&cell).lab.as_ref().unwrap().carriers[0].benches, Some(vec![0, 1]));
+}
+

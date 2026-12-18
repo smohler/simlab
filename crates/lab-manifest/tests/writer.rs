@@ -23,6 +23,18 @@ name = "cell"
 copies = 2
 batches = 1
 
+[[carrier]]
+name = "Arm"
+kind = "robot"
+count = 2
+benches = ["Cell"]
+hours = "06:00-22:00"
+
+[[carrier]]
+name = "Tech"
+kind = "person"
+count = 1
+
 [[bench]]
 name = "Store"
 instruments = [
@@ -35,7 +47,7 @@ name = "Cell"
 zone = "cell"
 instruments = [
   { name = "Handler", capacity = "multi", duration = "short", type = "Liquid handler", processing_time = { distribution = "uniform", min = 10.0, max = 14.0 }, hours = "07:00-19:00", finish_in_hours = true, fail_rate = 0.01, mtbf = 20160.0, repair = { distribution = "exponential", mean = 90.0 }, setup = { minutes = 36.8, items = 10, lasts = 480.0, until_close = true }, batch = 4, batch_wait = 30.0, load = 5.0, unload = 4.0 },
-  { name = "Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = 6.0, fail_rate = 0.0, repair = 45.0 },
+  { name = "Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = 6.0, fail_rate = 0.0, repair = 45.0, stack = 2 },
 ]
 "#;
 

@@ -20,6 +20,7 @@ fn lab(m: &Manifest) -> Result<(), String> {
     transit(&m.transit)?;
     m.operators.as_ref().map_or(Ok(()), crate::ops::Operators::check)?;
     crate::zone::check(m)?;
+    crate::carry::check(m)?;
     m.benches.iter().enumerate().try_for_each(|(i, b)| bench(i, b))
 }
 
@@ -55,6 +56,7 @@ fn instrument(b: &Bench, index: usize, inst: &Instrument) -> Result<(), String> 
         return Err(format!("bench '{}', instrument '{}': a blank type", b.name, inst.name));
     }
     crate::ops::check(inst).map_err(|why| format!("bench '{}', instrument '{}': {why}", b.name, inst.name))?;
+    crate::carry::stack(inst).map_err(|why| format!("bench '{}', instrument '{}': {why}", b.name, inst.name))?;
     let Some(timing) = &inst.processing_time else { return Ok(()) };
     timing
         .check()
