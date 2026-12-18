@@ -100,6 +100,7 @@ fn stand_in(rule: &str, input: Input, missing: usize, of: usize) -> Supplied {
 /// mlfq enters it at the top level; multilevel puts a missing class in the bottom one. Each
 /// sentence is pinned to the behaviour by `tests/it/cli/inputs.rs`.
 fn stand_in_for(rule: &str, input: Input) -> &'static str {
+    let rule = super::planner_of(rule);
     match input {
         Input::Deadline if rule == "llf" => "infinite laxity (a job with no deadline yields to every job that has one)",
         Input::Deadline => "an infinite deadline (served after every experiment that has one)",

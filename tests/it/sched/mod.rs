@@ -8,6 +8,7 @@
 //! since no ordering among them means anything until they are genuine).
 
 mod placement;
+mod planned;
 mod queues;
 mod registry;
 mod roundrobin;

@@ -2,16 +2,23 @@
 //!
 //! - [`record`]: any rule, run as itself, with the timetable its run produced written down;
 //!   [`plan_day`] is "plan the day with rule X": a run of X with no failures, recorded.
+//! - `follow`: a timetable followed with right-shift repair.
+//! - [`Planned`] (`planned:<rule>`, e.g. `planned:srtf`): plan the day with the rule, then follow
+//!   that timetable; [`Following`]: follow a timetable made beforehand (a saved one).
 
+mod follow;
 pub mod record;
 
 pub use record::{key_of, Recorder};
 
-use super::Scheduler;
+use super::{Init, Scheduler, Session};
 use crate::demand::DemandEvent;
 use crate::graph::Graph;
+use crate::inputs::{Input, Need, PLANNED};
 use crate::parameters::Parameters;
 use crate::planning::Timetable;
+use follow::Follow;
+use std::sync::Arc;
 
 /// The timetable `rule` gives the day of `events` on `graph`: its run with seed `seed` and no
 /// failures (no drawn failures, refusals or breakdowns), recorded.
@@ -30,4 +37,71 @@ pub(crate) fn failure_free(graph: &Graph, params: &Parameters) -> (Graph, Parame
         (node.ops.fail_rate, node.ops.mtbf) = (Some(0.0), None);
     }
     (graph, Parameters { fail_rate: 0.0, ..params.clone() })
+}
+
+/// `planned:<rule>`: each run first plans its day with `rule` (`plan_day`, on the run's own
+/// lab, experiments and seed), then follows that timetable with right-shift repair. It reads
+/// what the planning rule reads. A session opened mid-run (a policy switch) plans the whole
+/// day from its start all the same.
+pub struct Planned {
+    rule: Box<dyn Scheduler>,
+    name: &'static str,
+}
+
+impl Planned {
+    pub fn new(rule: Box<dyn Scheduler>) -> Self {
+        let name = intern(format!("{PLANNED}{}", rule.name()));
+        Self { rule, name }
+    }
+}
+
+impl Scheduler for Planned {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn needs(&self) -> &'static [(Input, Need)] {
+        self.rule.needs()
+    }
+
+    fn session(&self, init: &Init) -> Box<dyn Session> {
+        let plan = plan_day(init.graph, init.params, init.events, init.seed, &*self.rule);
+        Box::new(Follow::new(Arc::new(plan), init))
+    }
+}
+
+/// A timetable made beforehand, followed with right-shift repair; named `planned:<its source>`.
+pub struct Following {
+    plan: Arc<Timetable>,
+    name: &'static str,
+}
+
+impl Following {
+    pub fn new(plan: Timetable) -> Self {
+        let name = intern(format!("{PLANNED}{}", plan.source));
+        Self { plan: Arc::new(plan), name }
+    }
+}
+
+impl Scheduler for Following {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn session(&self, init: &Init) -> Box<dyn Session> {
+        Box::new(Follow::new(self.plan.clone(), init))
+    }
+}
+
+/// `name` for the life of the process: a rule's name is `&'static`. Each distinct name is kept
+/// once (at most one per rule and per saved timetable's source).
+fn intern(name: String) -> &'static str {
+    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut names = NAMES.lock().expect("the planned rules' names");
+    if let Some(&known) = names.iter().find(|n| **n == name) {
+        return known;
+    }
+    let new: &'static str = Box::leak(name.into_boxed_str());
+    names.push(new);
+    new
 }
