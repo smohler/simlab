@@ -80,7 +80,7 @@ export const SETTINGS: readonly Setting[] = [
   S("Failures", "Steps that fail", "Chance per plate per step, 0 to 1", "fail_rate", 0.02, { step: 0.01, min: 0, max: 1, baked: true }),
   S("Failures", "Down time", "Minutes out per failure", "downtime", 60, { ...MINUTES, baked: true }),
   S("Failures", "Plates thrown away", "Share", "trash_probability", 0.2, { step: 0.01, min: 0, max: 1 }),
-  S("Scheduling", "Scheduling rule", "One of 32", "scheduler_type", "fcfs", { baked: true }, "scheduler"),
+  S("Scheduling", "Scheduling rule", "One of 33", "scheduler_type", "fcfs", { baked: true }, "scheduler"),
   S("Run", "Seed", "Same seed, same week", "seed", 42, { ...INT, baked: true }, "number", "flag"),
   S("Run", "Where it runs", "local or cloud", "fidelity", "local", { options: ["local", "cloud"] }, "enum", "flag"),
   S("Run", "Time factor", "Cloud runs only", "time_factor", 1, { step: 0.5, min: 0.01, baked: true }, "number", "flag"),
