@@ -65,8 +65,8 @@ describe("one change at a time", () => {
   });
 
   it("says the fastest rule is of the rules that ran when a file refused some", () => {
-    expect(ruleLever(base(), "heft", ["edf", "rms"]).change).toBe("instead of Random; fastest of the 31 rules that ran; EDF, RMS did not");
-    expect(ruleLever(base(), "random", ["edf"]).change).toBe("already in use: Random; fastest of the 32 rules that ran; EDF did not");
+    expect(ruleLever(base(), "heft", ["edf", "rms"]).change).toBe("instead of Random; fastest of the 32 rules that ran; EDF, RMS did not");
+    expect(ruleLever(base(), "random", ["edf"]).change).toBe("already in use: Random; fastest of the 33 rules that ran; EDF did not");
   });
 });
 

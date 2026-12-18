@@ -81,7 +81,7 @@ function checkMix(s: Setting, v: unknown): Value | ParamsError {
 
 function checkScheduler(s: Setting, v: unknown): Value | ParamsError {
   const known = typeof v === "string" && SCHEDULER_NAMES.includes(v);
-  return known ? v : fail(s, `is ${shown(v)}, not one of the 33 rule names`);
+  return known ? v : fail(s, `is ${shown(v)}, not one of the 34 rule names`);
 }
 
 // An old rule name's new one, or the value as given.
