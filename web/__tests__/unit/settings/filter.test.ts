@@ -13,7 +13,7 @@ const shown = (f: Partial<SettingsFilter>): string[] =>
 describe("the group index", () => {
   it("lists Everything and the eight groups with the prototype's counts", () => {
     expect(groupIndex().map((g) => [g.name, g.count])).toEqual([
-      ["Everything", 50], ["Lab", 8], ["Timing", 6], ["Work", 15], ["Experiment graphs", 3],
+      ["Everything", 51], ["Lab", 8], ["Timing", 6], ["Work", 16], ["Experiment graphs", 3],
       ["Experiment attributes", 9], ["Failures", 3], ["Scheduling", 1], ["Run", 5],
     ]);
   });

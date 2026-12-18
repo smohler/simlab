@@ -53,6 +53,16 @@ describe("reading a params.json", () => {
     expect(getValue("steps_distribution")).toBeNull();
   });
 
+  // A day batch (#75) is a minute, or none: the arrivals spread. Only an optional number takes null.
+  it("takes the day batch as a minute or as null, and no other number as null", () => {
+    loadParamsFile('{ "day_batch": 480 }');
+    expect(getValue("day_batch")).toBe(480);
+    loadParamsFile('{ "day_batch": null }');
+    expect(getValue("day_batch")).toBeNull();
+    expect(error('{ "day_batch": "8am" }')).toBe('day_batch is "8am", not a number');
+    expect(error('{ "warmup": null }')).toBe("warmup is null, not a number");
+  });
+
   it("reads the help topic's own example", () => {
     const text = '{\n  "bpa_num": 5,\n  "ipb_num": 5,\n  "samples_min": 2,\n  "samples_max": 3,\n  "multi_short_time": {\n    "type": "normal",\n    "params": { "mean": 15, "std_dev": 3.75 } },\n  "scheduler_type": "balanced"\n}';
     expect(loadParamsFile(text)).toMatchObject({ applied: ["bpa_num", "ipb_num", "samples_min", "samples_max", "multi_short_time", "scheduler_type"] });

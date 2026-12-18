@@ -24,6 +24,9 @@ pub struct Results {
     /// `avg_time + avg_backlog_time`. What a person waiting for a result sees, and what rule
     /// comparisons rank on; `avg_time` alone misses the wait for a workcell, which is all at the gate.
     pub avg_result_time: f64,
+    /// A day batch's makespan (`Parameters::day_batch`, issue #75): minutes from its submission to the
+    /// last result counted. `None` when the work is not a generated batch, or nothing was counted.
+    pub makespan: Option<f64>,
     pub execution_efficiency: f64,
     pub facility_utilization: f64,
     pub system_efficiency: f64,

@@ -105,6 +105,11 @@ pub fn default_warmup() -> f64 {
     DEFAULT_WARMUP
 }
 
+/// No day batch: arrivals spread over the window.
+pub fn default_day_batch() -> Option<f64> {
+    None
+}
+
 /// Equal weight on [Single/Long, Multi/Short, Multi/Long].
 pub fn default_class_mix() -> [f64; 3] {
     [1.0, 1.0, 1.0]

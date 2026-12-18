@@ -140,6 +140,18 @@ export const DEMAND_DOCS: ParamDoc[] = [
       "A lab that starts empty reaches its usual load only after a while. Experiments submitted in the warm-up run as any other and stay in the timetable, so the lab is as loaded as it would be, but no figure counts them, nor their steps or expiries.",
     see: ["lab-hours"],
   },
+  {
+    id: "day-batch",
+    label: "DAY BATCH",
+    group: "Demand",
+    fields: ["day_batch"],
+    default: "empty (arrivals spread over the week)",
+    range: "a minute of the run",
+    tip: "Every experiment submitted at this minute, none after: a day's work run together.",
+    body:
+      "The same experiments the spread week would hold, all arriving at once, as in a lab that collects a day's work, schedules it together and adds nothing once the day starts. The run reports its makespan, the minutes from the batch to its last result, beside the mean time to result. New experiments start only in the lab hours, so a batch at 0 waits until the lab opens (480 under 8 to 18). Refused with recurring experiments, which keep arriving after it. An experiment file keeps its own submit times.",
+    see: ["lab-hours", "cyclicality"],
+  },
 ];
 
 export const WORKLOAD_DOCS: ParamDoc[] = [

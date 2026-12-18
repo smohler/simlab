@@ -73,6 +73,22 @@ fn apply_optional_params(p: &mut parameters::Parameters, cli: &Cli) {
     apply_facility_size_param(p, cli);
     apply_scheduler_param(p, cli);
     apply_lab_param(p, cli);
+    apply_day_batch_param(p, cli);
+}
+
+/// `--day-batch [MINUTE]`: the generated work as one batch (`Parameters::day_batch`); with no
+/// minute, the params file's own, or the lab's first opening. Last, after `--lab` sets the hours.
+fn apply_day_batch_param(p: &mut parameters::Parameters, cli: &Cli) {
+    if let Some(minute) = cli.day_batch {
+        p.day_batch = Some(minute.or(p.day_batch).unwrap_or_else(|| p.first_opening()));
+    }
+    if p.day_batch.is_some() && cli.experiments.is_some() {
+        eprintln!("Warning: day_batch is ignored: --experiments states when each experiment is submitted");
+    }
+    if let Err(e) = p.check_day_batch() {
+        eprintln!("Error: {e}");
+        std::process::exit(1);
+    }
 }
 
 /// `--lab`: the manifest's transit and scale, onto the parameters every consumer reads.

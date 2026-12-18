@@ -53,6 +53,7 @@ fn scheduler_and_optional_fields_land() {
     let p = load();
     assert_eq!(p.scheduler_type, "edf", "scheduler_type not dropped");
     assert_eq!(p.sim_duration, Some(4320.0), "sim_duration Option");
+    assert_eq!(p.day_batch, Some(600.0), "day_batch Option");
     assert!(
         p.samples_distribution.is_some(),
         "samples_distribution Option must be Some"
