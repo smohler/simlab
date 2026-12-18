@@ -56,20 +56,9 @@ fn print_node_type(index: usize, traits: graph::NodeTraits, count: usize, show_t
 }
 
 pub fn print_experiments(results: &engine::Results) {
-    for outcome in &results.experiments {
-        let tag = if outcome.path.rerouted {
-            " [REROUTED]"
-        } else {
-            ""
-        };
-        println!(
-            "  exp {} @ {:.0}min: {} dots, {:.1} min{}",
-            outcome.path.experiment_id,
-            outcome.arrival,
-            outcome.path.dots.len(),
-            outcome.path.total_time,
-            tag
-        );
+    for o in &results.experiments {
+        let tag = if o.path.rerouted { " [REROUTED]" } else { "" };
+        println!("  exp {} @ {:.0}min: {} dots, {:.1} min{tag}", o.path.experiment_id, o.arrival, o.path.dots.len(), o.path.total_time);
     }
 }
 
@@ -166,6 +155,7 @@ fn print_kept(r: &engine::Results) {
         println!("Not performed:   {} planned visits, given up after repeated failures", r.abandoned);
     }
     print_plant(r);
+    simlab::report::carriers::summary(r).iter().for_each(|l| println!("{l}"));
 }
 
 /// The counts of the plant features (issues #23-#33), each only when it is not zero.

@@ -40,18 +40,22 @@ fn print_comparison_table(rows: &[(String, engine::Results)]) {
         println!("{:<9} | {:>6.1} min | {:>6.1} min| {:>9.1}% | {:>8} | {:>3}",
             name, r.avg_result_time, r.avg_time, r.execution_efficiency, r.rerouted, rank + 1);
     }
+    simlab::report::carriers::comparison(&sorted).iter().for_each(|l| println!("{l}"));
 }
 
 fn print_comparison_json(rows: &[(String, engine::Results)]) {
     let data: Vec<_> = rows.iter().map(|(name, r)| {
-        json!({
+        let mut row = json!({
             "scheduler": name,
             "avg_result_time": r.avg_result_time,
             "avg_time": r.avg_time,
             "efficiency": r.execution_efficiency,
             "reroutes": r.rerouted,
             "inputs": r.inputs,
-        })
+        });
+        // Only a lab with carriers has them: a comparison without prints what it always did.
+        if let Some(c) = &r.carriers { row["carriers"] = json!(c); }
+        row
     }).collect();
     println!("{}", serde_json::to_string_pretty(&data).unwrap());
 }

@@ -46,7 +46,7 @@ pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers, makespan(setup, &results));
+    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(setup, &results));
     results
 }
 

@@ -18,8 +18,8 @@ pub struct Figure {
 /// A figure read off one run, when the run has it.
 type Read = fn(&Results) -> Option<f64>;
 
-/// The run-wide figures, in the order they print.
-const FIGURES: [(&str, Read); 10] = [
+/// The run-wide figures, in the order they print; the carrier ones only on a lab with carriers.
+const FIGURES: [(&str, Read); 15] = [
     ("Avg to result (min)", |r| Some(r.avg_result_time)),
     ("Makespan (min)", |r| r.makespan),
     ("Avg time (min)", |r| Some(r.avg_time)),
@@ -30,6 +30,11 @@ const FIGURES: [(&str, Read); 10] = [
     ("Completed", |r| Some(r.completed as f64)),
     ("Expired visits", |r| Some(r.expired as f64)),
     ("Not performed", |r| Some(r.abandoned as f64)),
+    ("Late deliveries per exp", |r| r.carriers.as_ref().map(|c| c.per_experiment.late_deliveries)),
+    ("Late minutes per exp", |r| r.carriers.as_ref().map(|c| c.per_experiment.late_minutes)),
+    ("Holding minutes per exp", |r| r.carriers.as_ref().map(|c| c.per_experiment.holding_minutes)),
+    ("Blocked minutes per exp", |r| r.carriers.as_ref().map(|c| c.per_experiment.blocked_minutes)),
+    ("Busiest carrier busy (%)", |r| r.carriers.as_ref().map(|c| c.per_experiment.busiest_pct)),
 ];
 
 /// Every figure over `runs`: the run-wide ones, then each named step's expired share, mean wait
