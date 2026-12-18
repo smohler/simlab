@@ -20,6 +20,7 @@
 //! - `dispatch`: the rule's pick at a free instrument, the service, its completion.
 //! - `failure`: failures and refusals, drained back through routing.
 //! - `record`: the `DotPath`/`ExperimentPath` every report reads.
+//! - `snapshot`: a run's whole state at an instant, continued as a run of its own (issue #79).
 //!
 //! `engine::run` drives it since rebuild slice 5b (the old walk is deleted); `tests/` holds its
 //! hand-worked unit tests.
@@ -40,6 +41,7 @@ pub mod progress;
 mod record;
 mod routing;
 pub mod servers;
+mod snapshot;
 mod state;
 pub mod views;
 mod window;
@@ -52,6 +54,7 @@ pub use servers::{Server, ServerState, Servers};
 pub use views::{ExpView, Experiments, LabState, Layout, Task};
 pub use failure::{FAIL_SEED_SALT, MAX_ATTEMPTS};
 pub use port::run;
+pub use snapshot::{snapshot_at, Continue, Snapshot};
 pub use state::Setup;
 
 #[cfg(test)]

@@ -41,7 +41,7 @@ impl Scheduler for Multilevel {
 }
 
 /// One run: the turn book for the round-robin class.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Queues(Turns);
 
 fn class(v: &ExpView) -> u8 {

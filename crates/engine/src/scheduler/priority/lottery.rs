@@ -41,6 +41,7 @@ impl Scheduler for Lottery {
 }
 
 /// Stateless: a drawing keeps no book, so the session is the rule.
+#[derive(Clone)]
 struct Draw;
 
 impl Session for Draw {

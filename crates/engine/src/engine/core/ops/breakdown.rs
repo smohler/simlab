@@ -23,11 +23,19 @@ pub const BREAK_SEED_SALT: u64 = 0x42_52_4B_44;
 
 /// The instruments that broke down while busy (they go down when their service ends), each
 /// instrument's draw stream, and every breakdown so far.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(in super::super) struct Breakdowns {
     pending: Map<NodeId, ()>,
     rngs: Map<NodeId, StdRng>,
     pub list: Vec<Breakdown>,
+}
+
+impl Breakdowns {
+    /// Failures are off from now on (a snapshot's continuation): no busy instrument goes down
+    /// when its service ends.
+    pub(in super::super) fn calm(&mut self) {
+        self.pending.clear();
+    }
 }
 
 impl Core<'_> {

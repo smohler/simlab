@@ -42,7 +42,8 @@ pub struct Init<'a> {
     pub graph: &'a Graph,
     pub params: &'a Parameters,
     pub events: &'a [DemandEvent],
-    /// The simulated minute the session opens at (0 for a run's first policy, the commit instant for a switched-in one).
+    /// The simulated minute the session opens at (0 for a run's first policy, the commit instant for a switched-in one, a
+    /// snapshot's instant for one it continues under, `Snapshot::resume_under`, which also says what it is told).
     pub now: f64,
 }
 
@@ -71,9 +72,32 @@ pub trait Scheduler: Send + Sync {
     fn session(&self, init: &Init) -> Box<dyn Session>;
 }
 
+/// A copy of a session, for a snapshot of its run (`engine::core::snapshot`, issue #79): a
+/// snapshot continued under the same rule carries on with a copy of the rule's state at that
+/// instant, so it decides exactly as the run itself goes on to. Implemented for every `Clone`
+/// session, so a rule's only duty is to derive `Clone` on its session; one that cannot does not
+/// compile, rather than refusing a snapshot at run time.
+pub trait Fork {
+    fn fork(&self) -> Box<dyn Session>;
+}
+
+impl<T: Session + Clone + 'static> Fork for T {
+    fn fork(&self) -> Box<dyn Session> {
+        Box::new(self.clone())
+    }
+}
+
+/// A session that wraps another (`Switching`'s, a test's) derives `Clone` through this.
+impl Clone for Box<dyn Session> {
+    fn clone(&self) -> Self {
+        self.fork()
+    }
+}
+
 /// One run of a rule. Decisions (`&self`) are always executed; commits (`&mut self`) report only
-/// what happened. `rng` is the run's SCHED-salted stream (`scheduler::rng`).
-pub trait Session {
+/// what happened. `rng` is the run's SCHED-salted stream (`scheduler::rng`). Every session is
+/// `Clone` ([`Fork`]), so a run can be snapshot and continued.
+pub trait Session: Fork {
     fn route(&self, ctx: &RouteCtx, _rng: &mut dyn RngCore) -> NodeId {
         compose::earliest_start(ctx)
     }

@@ -37,6 +37,7 @@ impl Scheduler for Adaptive {
 }
 
 /// Per instrument: its usage as of a time.
+#[derive(Clone)]
 struct Usage {
     at: Vec<(f64, f64)>,
 }

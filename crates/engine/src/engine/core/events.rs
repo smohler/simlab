@@ -125,7 +125,7 @@ impl Ord for Event {
 }
 
 /// The heap, its push counter, and the clock's floor (the last event popped or `advance`).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Events {
     heap: BinaryHeap<Event>,
     seq: u64,
@@ -168,5 +168,11 @@ impl Events {
 
     pub fn is_empty(&self) -> bool {
         self.heap.is_empty()
+    }
+
+    /// Keep only the events whose kind `keep` accepts (a snapshot's continuation drops the old
+    /// session's timer, or the breakdowns with failures off). Order and push counter unchanged.
+    pub fn retain(&mut self, mut keep: impl FnMut(&Kind) -> bool) {
+        self.heap.retain(|e| keep(&e.kind));
     }
 }

@@ -18,6 +18,8 @@
 //! - `types`: a step that names an instrument type is served only by that type.
 //! - `order`: local and the fleet stand-in settle a generated week identically.
 //! - `unchanged`: a lab without carriers or stacks runs a seeded week exactly as before them.
+//! - `snapshot`: a week stopped at an instant and continued is the run itself; with failures off
+//!   it differs only after the instant; it continues under another rule.
 
 mod carry;
 mod doors;
@@ -29,6 +31,7 @@ mod hours;
 mod lab;
 mod order;
 mod repair;
+mod snapshot;
 mod swap;
 mod types;
 mod unchanged;

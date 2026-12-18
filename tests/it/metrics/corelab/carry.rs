@@ -115,6 +115,7 @@ fn under_every_rule_a_week_with_carriers_finishes() {
 }
 
 /// fcfs, but free carriers take the NEWEST takeable move first (`Session::carry`).
+#[derive(Clone)]
 struct Newest;
 
 impl simlab::scheduler::Scheduler for Newest {

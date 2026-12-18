@@ -60,7 +60,7 @@ struct Move {
 }
 
 /// The carriers' state, and what the run reports of them.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Carry {
     pub on: bool,
     pools: Vec<CarrierPool>,

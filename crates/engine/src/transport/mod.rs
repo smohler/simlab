@@ -78,7 +78,7 @@ pub struct Ticket(pub u64);
 /// fleet for it — so the host books downtime and reroutes. A wire error still ends the
 /// run. Moved up from `stamps.rs` at S-89 unchanged: `next_completion` returns it, so it
 /// is port vocabulary now rather than one transport's internal reading.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Settled {
     Done(Completion),
     Refused(String),
@@ -185,6 +185,13 @@ pub trait Devices {
     /// becomes the host's PREDICTION of the fleet rather than the truth, which is
     /// exactly the quantity the payoff measurement (S-73..S-75) is about.
     fn calendar(&self) -> &Busy;
+
+    /// The transport's state, owned, for a snapshot of the run (`engine::core::snapshot`, issue
+    /// #79): the calendar and every answer still due. `None` by default, which refuses the
+    /// snapshot: only `Local`, whose answers are all known at submission, can be copied.
+    fn reservations(&self) -> Option<Reservations> {
+        None
+    }
 }
 
 mod clock;
@@ -205,7 +212,7 @@ pub use cloud::{Cloud, TASKS_PATH};
 pub use identity::{DEVICE_PREFIX, device_id, node_index};
 #[cfg(not(target_arch = "wasm32"))]
 pub use clock::Real;
-pub use local::Local;
+pub use local::{Local, Reservations};
 pub use silence::Silence;
 pub use wait::{non_visit, settle};
 

@@ -42,7 +42,7 @@ pub struct Opened {
 }
 
 /// One row as it accrues: where its name came first, the row, and the waits of its starts.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Acc {
     order: usize,
     row: StepResult,
@@ -51,7 +51,7 @@ struct Acc {
 }
 
 /// The run's rows as they accrue, by name, and the open visits by key.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct StepBook<K> {
     rows: HashMap<String, Acc>,
     open: HashMap<K, (String, Opened, bool)>,
