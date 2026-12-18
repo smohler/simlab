@@ -176,6 +176,19 @@ fn a_lab_week_is_written_in_the_labs_own_times() {
     }
 }
 
+/// A generated week saved on a lab that states types says the file names none (#60): the types
+/// are drawn when the week runs, after the file is written.
+#[test]
+fn a_typed_lab_week_says_its_file_names_no_type() {
+    let typed = |t: &str| lab(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"single\", duration = \"short\", processing_time = 2 }}, \
+        {{ name = \"R\", {t} capacity = \"single\", duration = \"long\", processing_time = 6 }}, {{ name = \"B\", capacity = \"trash\" }}]"));
+    for (t, caveats) in [("", 0), ("type = \"Reader\",", 1)] {
+        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0], ..screens("fcfs") };
+        let (g, events) = simlab::labweek::scenario(&typed(t), &mut p, 3).expect("a walkable lab");
+        assert_eq!(export::caveats(&events, (&g, &p)).len(), caveats, "type {t:?}");
+    }
+}
+
 fn load_ok(text: &str) -> Vec<DemandEvent> {
     from_json(text, &Parameters::default(), 42).expect("valid submission")
 }

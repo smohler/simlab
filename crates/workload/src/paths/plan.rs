@@ -66,8 +66,9 @@ impl Plan {
     /// The plan a DAG declares (`dag::wrap`/`plan::draw` layout): its processing steps, then a
     /// Single/Long measurement of the measured plates after its leaves, and each plate's ends.
     /// A file's step of 0 minutes ("the instrument's own") plans the class's mean on `graph`
-    /// and is not declared; a DRAWN figure is not declared either, and is carried in the same
-    /// class-mean units (`in_class_units`), so [`Plan::minutes_on`] gives what the walk takes.
+    /// and is not declared; a DRAWN figure is not declared either, and is carried in the mean
+    /// units of what may serve it (its type's instruments if it names one, else its class's:
+    /// `in_served_units`), so [`Plan::minutes_on`] gives what the walk takes.
     pub fn from_dag(dag: &ExperimentDag, graph: &Graph, params: &Parameters) -> Plan {
         let measured = dag.measured();
         let mut steps: Vec<PlanStep> = processing_slice(dag).iter().map(|s| planned(dag, s, graph, params)).collect();
@@ -162,8 +163,8 @@ fn planned(dag: &ExperimentDag, s: &DagStep, graph: &Graph, params: &Parameters)
 }
 
 /// A stage's planned minutes for what it needs (a class, and a type of it if it names one): a
-/// file's figure as stated, a drawn figure in class-mean units, nothing at all the mean of the
-/// instruments that may serve it.
+/// file's figure as stated, a drawn figure in the mean units of the instruments that may serve it
+/// (`in_served_units`), nothing at all that mean itself.
 fn figure(dag: &ExperimentDag, minutes: Option<f64>, (class, wanted): (NodeTraits, Option<&str>), graph: &Graph, params: &Parameters) -> f64 {
     match minutes {
         Some(m) if dag.drawn => in_served_units(m, class, wanted, graph, params),
