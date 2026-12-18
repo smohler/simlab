@@ -3,9 +3,9 @@
 # CLI, web page and desktop app
 all: cli web app
 
-# Rebuild the CLI
+# Rebuild the CLI, with the CP-SAT planner (needs OR-tools)
 cli:
-    @just build::cli
+    @just build::cli-cpsat
 
 # Rebuild the page and server, and restart it on :3030 in the background
 web:
@@ -20,7 +20,7 @@ web:
     echo "The server did not start: see /tmp/simlab-server.log"
     exit 1
 
-# Rebuild the desktop app and install it in /Applications (macOS only)
+# Rebuild the desktop app (with CP-SAT, OR-tools bundled) and install it in /Applications (macOS only)
 app:
     #!/bin/bash
     set -e

@@ -11,7 +11,7 @@ cli:
 cli-cpsat:
     # `cpsat` links OR-tools' shared library: Homebrew's (`brew install or-tools`) unless
     # ORTOOLS_PREFIX names another installation (the directory holding its lib/). Not in `cli`,
-    # so everyday builds and CI need no OR-tools.
+    # so everyday builds and CI need no OR-tools; the shipped builds (`update::cli`, `app`) have it.
     cargo build --release --bin simlab --features cpsat
 
 # target/release/server
@@ -49,7 +49,7 @@ web:
     bun web/tools/stamp.ts "$COMMIT" web/render.js web/analysis.js
     bun build web/apps/book/index.ts --outfile=web/docs.js --format=esm --define SIMLAB_STATIC="$STATIC"
 
-# simlab.app, the desktop app (macOS only)
+# simlab.app, the desktop app, with CP-SAT and OR-tools bundled (macOS only)
 app:
     ../scripts/desktop.sh
 

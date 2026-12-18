@@ -55,6 +55,8 @@ just run::sim        # one default week in the terminal; takes any simlab flag
 
 **On the command line**, `just build::cli` puts the binary at `target/release/simlab`, and `simlab --help` lists every flag.
 
+**Shipped builds** have the CP-SAT planner, which needs [OR-tools](https://developers.google.com/optimization) installed when they are built (`brew install or-tools`, or `ORTOOLS_PREFIX` naming another installation): `just update::cli` and `just build::app` / `just update::app`. The app carries OR-tools inside it, so the installed app needs none. Everything else (`just build`, `just run`, `just test`, `just check`) builds without it.
+
 The server on :3030 serves the page and its API together. Don't also run `npx serve`: the page would load, but every API call would fail.
 
 ## Your own lab and your own work
