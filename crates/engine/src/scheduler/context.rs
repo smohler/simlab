@@ -55,6 +55,8 @@ pub struct RouteCtx<'a> {
     pub next_class: Option<NodeTraits>,
     pub candidates: &'a [Candidate],
     pub lab: &'a LabState<'a>,
+    /// Every experiment of the run, for a router that weighs what waits at each candidate.
+    pub exps: &'a Experiments,
 }
 
 impl RouteCtx<'_> {

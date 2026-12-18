@@ -14,7 +14,9 @@
 //! in each pool (`paths::work`, the not-yet-ready included) at these prices: work in an idle pool
 //! counts little, work in the busiest pool counts in full.
 
-use crate::engine::core::{ExpView, LabState, NodeId};
+use crate::engine::core::entry::Map;
+use crate::engine::core::{ExpId, ExpView, Experiments, LabState, NodeId};
+use std::cell::RefCell;
 use crate::graph::{same_type, Graph, NodeCapacity, NodeTraits, STORAGE_TRAITS};
 use crate::paths::work;
 
@@ -143,5 +145,34 @@ impl Prices<'_> {
         };
         let ends = work::ends_remaining(plan, done);
         (0..plan.steps.len()).map(at).sum::<f64>() + if ends > 0.0 { ends * self.step(STORAGE_TRAITS, None) } else { 0.0 }
+    }
+}
+
+/// The keys of one decision: each experiment's key at these prices, worked out once when first
+/// asked (a decision reads the keys of every entry queued at every candidate).
+pub struct Keys<'a> {
+    prices: Prices<'a>,
+    exps: &'a Experiments,
+    known: RefCell<Map<ExpId, f64>>,
+}
+
+impl<'a> Keys<'a> {
+    pub fn new(prices: Prices<'a>, exps: &'a Experiments) -> Self {
+        Self { prices, exps, known: RefCell::new(Map::default()) }
+    }
+
+    /// Experiment `exp`'s key.
+    pub fn of(&self, exp: ExpId) -> f64 {
+        if let Some(&k) = self.known.borrow().get(&exp) {
+            return k;
+        }
+        let k = self.prices.key(self.exps.get(exp));
+        self.known.borrow_mut().insert(exp, k);
+        k
+    }
+
+    /// The prices the keys are taken at.
+    pub fn prices(&self) -> &Prices<'a> {
+        &self.prices
     }
 }

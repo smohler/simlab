@@ -59,7 +59,7 @@ impl Core<'_> {
         let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout, carriers: &carriers };
         let exp = self.exps.get(job.exp);
         let (step, visit, plates, time_sensitive) = (job.step, job.visit, job.plates, job.time_sensitive);
-        let ctx = RouteCtx { now: self.now, exp, step, visit, plate: job.plate, plates, origin, time_sensitive, next_class, candidates: cands, lab: &lab };
+        let ctx = RouteCtx { now: self.now, exp, step, visit, plate: job.plate, plates, origin, time_sensitive, next_class, candidates: cands, lab: &lab, exps: &self.exps };
         let node = self.session.route(&ctx, &mut self.rng);
         assert!(cands.iter().any(|c| c.node == node), "experiment {}: the rule routed to node {node}, which is not a candidate", job.exp);
         node
