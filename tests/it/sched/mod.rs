@@ -9,6 +9,7 @@
 
 mod placement;
 mod planned;
+mod problem;
 mod queues;
 mod registry;
 mod roundrobin;
