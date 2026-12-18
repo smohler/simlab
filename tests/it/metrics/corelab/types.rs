@@ -126,3 +126,44 @@ fn a_type_the_lab_lacks_is_refused_by_name() {
     assert!(load(None, Some("Imager")).starts_with("experiment 0: the measurement needs a Single/Long \"Imager\""));
     assert_eq!(load(Some(" "), None), "experiment 0: step 0: names a blank type");
 }
+
+/// A GENERATED week names no type (#60), so on a lab that types its Single/Long instruments a
+/// drawn incubation could run on the reader at the reader's speed. Now each generated round takes
+/// the type of one instrument of its class, and plans the drawn figure at the time of the
+/// instruments of that type: on the Spark (10 min to the bin's 30) a 30-minute draw plans 10, on
+/// the Cytomat (60) it plans 60. The measurement stays untyped: nothing says which type measures.
+#[test]
+fn a_generated_step_on_a_typed_lab_names_a_type_and_plans_its_time() {
+    let manifest = lab_manifest::parse(&lab(&PAIR)).unwrap();
+    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
+    let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 7).expect("a walkable lab");
+    let setup = simlab::engine::core::Setup::new(&g, &p, &events, 7);
+    let mut seen = std::collections::BTreeSet::new();
+    for (e, plan) in events.iter().zip(&setup.plans) {
+        let rounds = e.dag.as_ref().unwrap().steps.len() - 3; // then the measurement, if a plate is measured
+        assert!(plan.steps[rounds..].iter().all(|s| s.instrument_type.is_none()), "the measurement names no type");
+        (0..rounds).for_each(|i| { seen.insert(plans_at_its_types_time(e, plan, i, &g, &p)); });
+    }
+    assert_eq!(seen.len(), 2, "both types drawn: {seen:?}");
+}
+
+/// Round `i` of `plan` names a type and plans its drawn figure at that type's own time; its type.
+fn plans_at_its_types_time(e: &simlab::demand::DemandEvent, plan: &simlab::paths::plan::Plan, i: usize, g: &simlab::graph::Graph, p: &Parameters) -> String {
+    let t = plan.steps[i].instrument_type.as_deref().expect("a generated round on a typed lab names a type");
+    let node = g.nodes.iter().find(|n| n.instrument_type.as_deref() == Some(t)).unwrap();
+    let own = if t == "Incubator" { 60.0 } else { 10.0 };
+    let want = e.dag.as_ref().unwrap().steps[i + 1].duration * own / simlab::graph::MEASUREMENT_TRAITS.processing_time(p);
+    assert!((plan.minutes_on(i, node.id, g, p) - want).abs() < 1e-9, "{t}: plans {} for {want}", plan.minutes_on(i, node.id, g, p));
+    t.to_string()
+}
+
+/// The same generated week on a lab that types nothing plans and runs exactly as before: no
+/// step names a type, and no draw of the type stream is taken.
+#[test]
+fn a_generated_week_on_an_untyped_lab_names_no_type() {
+    let manifest = lab_manifest::parse(&lab(&[("Cytomat", 60.0, None), ("Spark", 10.0, None)])).unwrap();
+    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
+    let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 7).expect("a walkable lab");
+    let setup = simlab::engine::core::Setup::new(&g, &p, &events, 7);
+    assert!(setup.plans.iter().all(|plan| plan.steps.iter().all(|s| s.instrument_type.is_none())));
+}

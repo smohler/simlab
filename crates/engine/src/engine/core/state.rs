@@ -16,7 +16,7 @@ use crate::demand::DemandEvent;
 use crate::engine::TimeSensitive;
 use crate::graph::{Graph, STORAGE_TRAITS};
 use crate::parameters::Parameters;
-use crate::paths::plan::Plan;
+use crate::paths::plan::{typed, Plan};
 use crate::scheduler::rng::sched_rng;
 use crate::scheduler::{Init, Scheduler, Session};
 use crate::transport::{Clock, Devices, Ticket};
@@ -35,10 +35,16 @@ pub struct Setup<'a> {
 impl<'a> Setup<'a> {
     /// Each event's plan read off the DAG it carries. Panics on an event without one: every
     /// front end attaches one (`DemandEvent::dag`), so a bare event is a caller's bug.
+    ///
+    /// On a lab that declares types, each generated step first takes a type of its class
+    /// (`paths::plan::typed`, #60), from its experiment's salted type stream.
     pub fn new(graph: &'a Graph, params: &'a Parameters, events: &'a [DemandEvent], seed: u64) -> Self {
+        let typed = typed::has_types(graph);
         let plan = |e: &DemandEvent| {
             let dag = e.dag.as_deref().unwrap_or_else(|| panic!("experiment {} carries no plan", e.experiment_id));
-            Arc::new(Plan::from_dag(dag, graph, params))
+            let stream = crate::engine::helpers::experiment_seed(seed, e.experiment_id) ^ typed::TYPE_SEED_SALT;
+            let named = if typed { typed::name_types(dag, graph, stream) } else { None };
+            Arc::new(Plan::from_dag(named.as_ref().unwrap_or(dag), graph, params))
         };
         Self { graph, params, events, seed, plans: events.iter().map(plan).collect() }
     }

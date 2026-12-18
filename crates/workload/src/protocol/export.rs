@@ -27,6 +27,8 @@
 //!   minutes literally. [`week`] writes each at its class's mean on the lab, which is exact where
 //!   a class's instruments share one constant time, and an average where they differ or where
 //!   one declares a distribution (the file then runs that average every time).
+//! - On a lab that states instrument types, a generated step takes a type only when the week
+//!   runs (`paths::plan::typed`), so the file's steps name none.
 
 use super::{Protocol, Step, Submission, kind_name};
 use crate::demand::DemandEvent;
@@ -113,6 +115,9 @@ pub fn caveats(events: &[DemandEvent], at: Facility) -> Vec<&'static str> {
     let mut out = Vec::new();
     if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && uneven(graph, params) {
         out.push("Some instruments of one class on this lab run at different times, or draw their time from a distribution. A generated time is drawn on the instrument that runs it, and a file states one fixed time per step, so the file times each class at its average.");
+    }
+    if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && crate::paths::plan::typed::has_types(graph) {
+        out.push("This lab states instrument types. A generated step takes a type when the week runs, drawn from the run's seed, and the file is written before that, so its steps name no type and run anywhere in their class.");
     }
     out
 }
