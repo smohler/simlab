@@ -25,6 +25,7 @@
 //! hand-worked unit tests.
 
 mod admission;
+mod carry;
 mod cells;
 mod derived;
 mod dispatch;

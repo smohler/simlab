@@ -63,7 +63,7 @@ fn create_results_struct(
         total, completed, rerouted, avg_time, avg_idle_time, avg_backlog_time, avg_result_time: avg_time + avg_backlog_time,
         execution_efficiency, facility_utilization, system_efficiency, avg_complexity,
         sim_span, total_instruments, experiments, failures, timeline: Vec::new(),
-        calendar_drift: None, inputs: Vec::new(), time_sensitive: Default::default(), abandoned: 0, expired: 0, breakdowns: Vec::new(), operators: None, cancelled: 0, warmup: 0.0, batch_fill: Vec::new(),
+        calendar_drift: None, inputs: Vec::new(), time_sensitive: Default::default(), abandoned: 0, expired: 0, breakdowns: Vec::new(), operators: None, carriers: None, cancelled: 0, warmup: 0.0, batch_fill: Vec::new(),
         deadlines: Default::default(), class_use: Vec::new(), type_use: Vec::new(), by_experiment: Vec::new(), by_step: Vec::new(), hours: Default::default(),
     }
 }

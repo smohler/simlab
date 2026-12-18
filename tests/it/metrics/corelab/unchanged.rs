@@ -24,6 +24,7 @@ fn digest() -> u64 {
         let mut p = simlab::parameters::Parameters { total_experiments: 150, samples_max: 3, steps_max: 4, fail_rate: 0.05, scheduler_type: rule.to_string(), ..crate::harness::round_the_clock() };
         let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 17).unwrap_or_else(|e| panic!("{rule}: {e}"));
         let r = run_local(simlab::scheduler::from_name(rule).as_ref(), (g, p, events));
+        assert!(r.results.carriers.is_none(), "{rule}: a lab without carriers reports none");
         h = fnv(serde_json::to_string(&r.results).expect("results serialize").as_bytes(), h);
     }
     h
