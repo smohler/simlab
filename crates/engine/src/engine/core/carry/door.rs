@@ -73,11 +73,11 @@ impl Core<'_> {
         if !held.is_empty() {
             self.carry.door.insert(node, held);
         }
-        self.into_stack(node) || freed
+        self.stack_from_door(node) || freed
     }
 
     /// Plates at `node`'s door go into its stack, in the order they came, while it has room.
-    fn into_stack(&mut self, node: NodeId) -> bool {
+    fn stack_from_door(&mut self, node: NodeId) -> bool {
         let mut freed = false;
         while let Some(&(id, ..)) = self.carry.door.get(&node).and_then(|d| d.first()) {
             if self.waiting(node) + self.queued_plates(node, id).unwrap_or(0) > self.stack(node) {
