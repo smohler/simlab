@@ -55,7 +55,7 @@ pub struct Cli {
     #[arg(long, value_name = "FILE")]
     pub experiments: Option<PathBuf>,
 
-    /// Queueing algorithm, overriding the params file (29 available; an unknown
+    /// Queueing algorithm, overriding the params file (30 available; an unknown
     /// name is an error listing them all)
     #[arg(long, value_name = "NAME")]
     pub scheduler: Option<String>,

@@ -43,6 +43,8 @@ pub struct ExpView {
     pub path_remaining: f64,
     pub served_minutes: f64,
     pub plan: Arc<Plan>,
+    /// What of the plan is done, as `work_remaining` was last measured on (the priced rules split it by pool).
+    pub progress: Progress,
 }
 
 impl ExpView {
@@ -57,17 +59,19 @@ impl ExpView {
     /// `e` at arrival, nothing done, with its plan and task.
     pub fn new(e: &DemandEvent, plan: Arc<Plan>, task: Option<Task>, layout: &Layout) -> Self {
         let work_total = work::work_total(&plan);
-        let path_remaining = work::path_remaining(&plan, &Progress::new(&plan), &|a, b| layout.hop(a, b));
+        let progress = Progress::new(&plan);
+        let path_remaining = work::path_remaining(&plan, &progress, &|a, b| layout.hop(a, b));
         let tickets = e.tickets.map(|t| u32::try_from(t).unwrap_or(u32::MAX));
         let (id, submit, plates) = (e.experiment_id, e.time, plan.plates.len() as u16);
         let (priority, deadline, class) = (e.priority, e.deadline, e.class);
-        Self { id, submit, plates, priority, deadline, tickets, class, task, work_total, work_remaining: work_total, path_remaining, served_minutes: 0.0, plan }
+        Self { id, submit, plates, priority, deadline, tickets, class, task, work_total, work_remaining: work_total, path_remaining, served_minutes: 0.0, plan, progress }
     }
 
     /// The remaining work after `progress`.
     pub fn refresh(&mut self, progress: &Progress, layout: &Layout) {
         self.work_remaining = work::work_remaining(&self.plan, progress);
         self.path_remaining = work::path_remaining(&self.plan, progress, &|a, b| layout.hop(a, b));
+        self.progress.clone_from(progress);
     }
 }
 

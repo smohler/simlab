@@ -16,4 +16,5 @@ mod placement;
 mod length;
 mod share;
 mod basic;
+mod priced;
 mod workcells;

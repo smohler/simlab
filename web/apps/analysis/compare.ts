@@ -3,7 +3,7 @@
 // three are said in a verdict computed from their own runs:
 //
 // - What raises utilization: the lab one change at a time (lever table) beside a sweep of one
-//   lever. The table's batch holds the 29-rule ranking too, since one lever is the fastest rule;
+//   lever. The table's batch holds the 30-rule ranking too, since one lever is the fastest rule;
 //   the ranking it produces is published for the Lab view's suggestion like any other.
 // - Bench arrangement: the same week on mixed and on specialized benches.
 // - Failure rate: the same week at today's failure rate and at ten times it.
@@ -103,7 +103,7 @@ async function showLevers(b: Base, gen: number): Promise<void> {
   const base = usable(outcomes[0]);
   if (typeof base === "string") return say(base, "", null);
   // The fastest of the rules that RAN: a file refuses a rule it lacks the inputs of, and the
-  // lever names the ones left out rather than calling the winner the fastest of all 29.
+  // lever names the ones left out rather than calling the winner the fastest of all 30.
   const { ranking, refusals } = publishFrom(b, outcomes.slice(1, 1 + ranks.length));
   const fastest = fastestRule(ranking);
   const shown = fastest ? [...all, ruleLever(b, fastest, Object.keys(refusals))] : all;
