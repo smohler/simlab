@@ -34,15 +34,19 @@ function locked(el: HTMLInputElement | HTMLSelectElement | HTMLButtonElement, s:
   el.title = why ?? "";
 }
 
+// An optional number shows none as an empty field, and an emptied field writes none.
+const numberText = (v: unknown): string => (v === null ? "" : String(v));
+
 function numberControl(s: Setting): Control {
   const el = input(s);
   el.addEventListener("input", () => {
     if (Number.isFinite(el.valueAsNumber)) setValue(s.key, fitNumber(s, el.valueAsNumber), el);
+    else if (s.optional && el.value === "") setValue(s.key, null, el);
   });
   // Mid-keystroke the field keeps what was typed; leaving it shows what the store holds.
-  el.addEventListener("change", () => (el.value = String(getValue(s.key))));
+  el.addEventListener("change", () => (el.value = numberText(getValue(s.key))));
   const sync = (origin?: unknown) => {
-    if (origin !== el) el.value = String(getValue(s.key));
+    if (origin !== el) el.value = numberText(getValue(s.key));
     locked(el, s);
   };
   return { el, sync };

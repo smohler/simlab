@@ -141,6 +141,7 @@ simlab --seeds 10                                   # ten seeds: each figure's m
 simlab -t                                           # write simlab_params.json to this folder
 simlab -p params.json --scheduler edf               # your parameters, one rule
 simlab --compare schedulers fcfs,sjf,edf            # rules side by side
+simlab --day-batch                                  # every experiment submitted at once, when the lab opens; prints the makespan
 simlab --experiments week.json --schedule out.json  # the timetable, step by step
 simlab --size-lab --experiments week.json --pick 8  # the 8-instrument lab, as a file for --lab
 simlab --kind Imager --size-lab --lab my.toml --experiments week.json   # imagers per bench

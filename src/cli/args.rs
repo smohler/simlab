@@ -160,6 +160,12 @@ pub struct Cli {
     #[arg(long, value_delimiter = ',')]
     pub class_mix: Option<Vec<f64>>,
 
+    /// Submit the generated experiments as one batch at this minute, none arriving after (a
+    /// day's work collected and run together); the run then reports its makespan. With no
+    /// minute: when the lab first opens (open_hour; 480 under the default 08:00 to 18:00)
+    #[arg(long, value_name = "MINUTE", num_args = 0..=1, conflicts_with = "experiments")]
+    pub day_batch: Option<Option<f64>>,
+
     /// Where the simulation actually runs: local (in-process) or cloud (the
     /// container fleet, via the netbridge subprocess). An unknown value is an
     /// error naming both — never a silent fallback.

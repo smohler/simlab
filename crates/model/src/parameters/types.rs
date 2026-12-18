@@ -63,6 +63,15 @@ pub struct Parameters {
     /// its steady state only after a while (a first round of plates seeded on one day). 0: none.
     #[serde(default = "crate::parameters::defaults::default_warmup")]
     pub warmup: f64,
+    /// Submit the generated work as ONE batch at this minute (issue #75), none arriving after, as
+    /// in a lab that collects a day's experiments and runs them together. `None` (the default):
+    /// arrivals spread over the window by the curve. The same experiments either way (the curve's
+    /// draws are made and then set aside). A minute outside the lab hours waits for the next
+    /// opening, as any arrival does: under the default 08:00 to 18:00 a batch at 0 starts at 480,
+    /// which is why `--day-batch` with no minute submits it at [`Parameters::first_opening`].
+    /// An experiment file's work keeps its own submit times.
+    #[serde(default = "crate::parameters::defaults::default_day_batch")]
+    pub day_batch: Option<f64>,
     pub samples: usize,
     pub steps: usize,
     pub samples_min: usize,

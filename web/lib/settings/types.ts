@@ -47,7 +47,8 @@ export interface Setting {
   max?: number;
   /** A whole number (a `usize`/`u8` field, or the `u64` seed): params.json refuses a fraction. */
   int?: boolean;
-  /** A distribution that may be absent (`*_distribution`: the range is then the instruction). */
+  /** A value that may be absent: a distribution (`*_distribution`: the range is then the
+   * instruction), or a number left empty (`day_batch`: none, the arrivals spread). */
   optional?: boolean;
   options?: readonly string[];
   /** Only read by `simlab --simple`; the page never runs that, so its runs do not send it. */
