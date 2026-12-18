@@ -8,8 +8,8 @@ export const RUN_SHEET_TOPICS: readonly TopicDoc[] = [
     id: "guide-rules-sheet",
     title: "Ranking the scheduling rules",
     chapter: CHAPTER,
-    facts: "Lab view › Rank all 32",
-    summary: "The same week under all 32 rules, fastest first.",
+    facts: "Lab view › Rank all 33",
+    summary: "The same week under all 33 rules, fastest first.",
     body: [
       "The Rules sheet runs the current week under every rule and lists them by average experiment time, fastest first, each with a bar against the slowest. The rule in use is highlighted; pause on a row for its description. Select a row to use that rule: the sheet closes and the week re-runs under it.",
       "A rule that cannot run on this week, for example one that ranks on deadlines when an experiment file has none, is listed under the ranking with the reason. The ⓘ beside the heading says what was compared. While the ranking runs, a progress line counts the rules done; it updates when the week changes while the sheet is open. While a deployed Cloud fleet has the rule built in, the rows cannot be selected.",

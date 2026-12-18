@@ -3,7 +3,7 @@
 //! least first or the greatest first, ties FIFO (`compose`), and routes with `route`. It holds
 //! no state, so it is its own session.
 //!
-//! Most of the 32 rules are one such key over the live views (sjf: least `work_total`; edf:
+//! Most of the 33 rules are one such key over the live views (sjf: least `work_total`; edf:
 //! earliest deadline; priority: greatest priority), each a short factory over this type.
 //!
 //! [`Routed`] (rebuild slice 11, moved here from its own file at the directory limit) is the other

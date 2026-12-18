@@ -18,7 +18,7 @@ A simulated week runs in well under a second, so you can ask the same question o
 - **How long do results take?** Time from submission to result, waiting, and how busy each instrument is over the week.
 - **What lab do I need?** Labs of every size running the same week, growing the kind of instrument the work was short of.
 - **How much can my lab do?** Your lab with fewer and more experiments a week.
-- **Which scheduling rule is fastest?** 32 rules on the same lab and the same work.
+- **Which scheduling rule is fastest?** 33 rules on the same lab and the same work.
 - **What if instruments fail?** The same week with more failures, and how the work reroutes.
 - **Mixed or specialized benches?** The question simlab was built for: does spreading instrument types across benches make a lab more resilient to failures?
 
@@ -151,7 +151,7 @@ simlab --sweep fail_rate=0.01:0.10:0.03             # any parameter, min:max:ste
 
 ### Scheduling rules
 
-The default is `fcfs`. 29 rules are the algorithm their name says; `adaptive`, `benchaware` and `momentum` are simlab's own heuristics and say so.
+The default is `fcfs`. 30 rules are the algorithm their name says; `adaptive`, `benchaware` and `momentum` are simlab's own heuristics and say so.
 
 | Group | Rules |
 |---|---|
@@ -159,6 +159,7 @@ The default is `fcfs`. 29 rules are the algorithm their name says; `adaptive`, `
 | Priority and shares | `priority` `multilevel` `mlfq` `lottery` `stride` `cfs` `lookahead` `adaptive` `momentum` |
 | Time and deadlines | `edf` `dms` `rms` `llf` `sjf` `ljf` `srtf` `lrtf` `hrrn` `wfq` `coffman` `prw` |
 | Placement | `heft` `mct` `benchaware` `ewr` `ldr` |
+| Carriers | `ucf` |
 
 A rule that ranks on something the work doesn't say (a deadline for `edf`, tickets for `lottery`) switches it on for generated work and says so under "Inputs supplied"; an experiments file without it is refused by name. At the default load the queues are short and most rules score alike. The page's Help view describes each rule.
 
