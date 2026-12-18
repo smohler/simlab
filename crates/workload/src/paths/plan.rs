@@ -166,7 +166,7 @@ fn planned(dag: &ExperimentDag, s: &DagStep, graph: &Graph, params: &Parameters)
 /// instruments that may serve it.
 fn figure(dag: &ExperimentDag, minutes: Option<f64>, (class, wanted): (NodeTraits, Option<&str>), graph: &Graph, params: &Parameters) -> f64 {
     match minutes {
-        Some(m) if dag.drawn => in_class_units(m, class, graph, params),
+        Some(m) if dag.drawn => in_served_units(m, class, wanted, graph, params),
         Some(m) => m,
         None => served_mean(graph, class, wanted, params),
     }
@@ -176,9 +176,16 @@ fn figure(dag: &ExperimentDag, minutes: Option<f64>, (class, wanted): (NodeTrait
 /// on a statistical graph (no instrument has its own time), scaled by class mean / bin mean on
 /// a declared lab, which is what `Graph::planned_on` then undoes per instrument.
 pub fn in_class_units(m: f64, class: NodeTraits, graph: &Graph, params: &Parameters) -> f64 {
+    in_served_units(m, class, None, graph, params)
+}
+
+/// [`in_class_units`] against the mean of the instruments that may serve a step naming `wanted`
+/// (#60): a drawn step that names a type is planned in that type's units, so on an instrument of
+/// its type it plans the figure scaled by that instrument's own time, not by the class's mean.
+fn in_served_units(m: f64, class: NodeTraits, wanted: Option<&str>, graph: &Graph, params: &Parameters) -> f64 {
     let own = graph.nodes_of_traits(class).iter().any(|n| n.processing.is_some());
     let bin = class.processing_time(params);
-    if own && bin > 0.0 { m * class_mean(graph, class, params) / bin } else { m }
+    if own && bin > 0.0 { m * served_mean(graph, class, wanted, params) / bin } else { m }
 }
 
 /// Everything between the fixed retrieve stage (index 0) and the fixed measure + return stages.
@@ -205,6 +212,7 @@ fn served_mean(graph: &Graph, class: NodeTraits, wanted: Option<&str>, params: &
 }
 
 pub mod draw;
+pub mod typed;
 
 #[cfg(test)]
 mod tests;
