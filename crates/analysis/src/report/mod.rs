@@ -1,6 +1,7 @@
 use crate::benchmark::{SchedulerComparison, SchedulerResult};
 use std::fs;
 
+pub mod carriers;
 mod descs;
 mod output;
 pub mod schedule;

@@ -55,7 +55,7 @@ pub(super) fn report(run: Ground, rule: &dyn Scheduler, calendar: &Busy, ran: (V
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers, makespan(run, &results));
+    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(run, &results));
     results
 }
 

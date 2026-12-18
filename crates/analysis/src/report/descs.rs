@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 32 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 33 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 32 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 33 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -91,6 +91,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "ldr",
         "Lasting-delay routing: every instrument serves in prw's order. A ready step goes where its experiment's result can come soonest plus the delay it causes there: its finish (or, if later, when its experiment's other steps out will let it end), plus, for each step it would push back, the delay times the share expected to reach that experiment's result (none while another of its steps sets a later end; the margin is taken as normally spread) times the chance it lasts (a smaller-key arrival may take the slot elsewhere first, at the rate seen over the pool's last 256 joins). Closed hours are not discounted. What is in service ends as the realised over planned minutes seen so far say. Ties to the earliest start. Storage admits by least work left, unpriced. With equal keys and minutes it routes as earliest start.",
+    ),
+    (
+        "ucf",
+        "Unblock, then cheapest first: a carrier order for labs that state carriers. When free carriers can take several waiting moves, first one that empties an instrument at whose door a carrier holds a plate (it frees both); then the move that costs the carriers least time: the empty leg of the nearest free carrier, the loaded leg, and the time it would hold the plate at a full destination, estimated from the rest of the service there, 5 minutes for a pickup if a finished plate is inside, the waiting steps with no more work left, and the moves already on their way there that were asked for earlier; then the experiment with least work left; ties to the oldest move. Instruments serve the least work left (srtf); storage admits by least work left; each step goes where it could start soonest. The 5 minutes are a tuned estimate. Without carriers nothing waits for one, and it is srtf.",
     ),
     (
         "momentum",

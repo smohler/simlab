@@ -17,4 +17,5 @@ mod length;
 mod share;
 mod basic;
 mod priced;
+mod carrier;
 mod workcells;

@@ -1,4 +1,4 @@
-// The 32 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
+// The 33 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
 // the plain name each is shown under. `from_name` falls back to fcfs on any name it does not
 // recognise, so a drift here is silent — the count assertion in
 // __tests__/unit/settings/registry.test.ts is what catches it. Moved from
@@ -9,7 +9,7 @@ export const SCHEDULER_GROUPS = {
   Basic: ["random", "fcfs", "lcfs", "balanced", "roundrobin", "shortestqueue"],
   Priority: ["priority", "multilevel", "mlfq", "lottery", "stride", "cfs", "adaptive", "lookahead", "momentum"],
   Timing: ["sjf", "srtf", "edf", "llf", "rms", "dms", "ljf", "lrtf", "hrrn", "wfq", "coffman", "prw"],
-  Advanced: ["mct", "heft", "benchaware", "ewr", "ldr"],
+  Advanced: ["mct", "heft", "benchaware", "ewr", "ldr", "ucf"],
 } as const;
 
 export const SCHEDULER_NAMES: string[] = Object.values(SCHEDULER_GROUPS).flat();
@@ -24,7 +24,7 @@ const DISPLAY: Record<string, string> = {
   lottery: "Lottery", stride: "Stride", cfs: "CFS", adaptive: "Adaptive", lookahead: "Lookahead",
   momentum: "Momentum", sjf: "SJF", srtf: "SRTF", edf: "EDF", llf: "LLF", rms: "RMS", dms: "DMS",
   ljf: "LJF", lrtf: "LRTF", hrrn: "HRRN", wfq: "WFQ", coffman: "Coffman-Graham", prw: "Priced remaining work", mct: "MCT",
-  heft: "HEFT", benchaware: "Bench-aware", ewr: "Experiment-weighted routing", ldr: "Lasting-delay routing",
+  heft: "HEFT", benchaware: "Bench-aware", ewr: "Experiment-weighted routing", ldr: "Lasting-delay routing", ucf: "Unblock, cheapest first",
 };
 
 /** The name a rule is shown under; an unknown one is shown as given. */
@@ -34,7 +34,7 @@ export function ruleName(name: string): string {
 
 /** Said once wherever a rule is chosen or ranked: every rule is the algorithm its name says,
  * except adaptive, benchaware and momentum, which are simlab's own heuristics and say so. */
-export const RULES_STATUS = "29 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
+export const RULES_STATUS = "30 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
 
 // What each rule does, one line each. The same lines as the command line's
 // (crates/analysis/src/report/descs.rs); __tests__/unit/settings/rulelabels.test.ts pins the two.
@@ -103,6 +103,8 @@ const LABELS: Record<string, string> = {
     "Experiment-weighted routing: every waiting step weighs 1 / its experiment's key, the priced remaining work prw orders by, and every instrument serves in prw's order. A ready step goes where inserting it costs least: its start there in that order (after the work on its way there and the steps of key at most its own, never before it arrives), plus its minutes, plus its minutes x the sum of its key over the key of each step it would overtake. That is the rise in the weighted sum of finish times, if nothing else arrives. Ties to the earliest start, then the lowest instrument. Storage admits by least work left, unpriced. With equal keys and minutes and no trips it routes as earliest start.",
   ldr:
     "Lasting-delay routing: every instrument serves in prw's order. A ready step goes where its experiment's result can come soonest plus the delay it causes there: its finish (or, if later, when its experiment's other steps out will let it end), plus, for each step it would push back, the delay times the share expected to reach that experiment's result (none while another of its steps sets a later end; the margin is taken as normally spread) times the chance it lasts (a smaller-key arrival may take the slot elsewhere first, at the rate seen over the pool's last 256 joins). Closed hours are not discounted. What is in service ends as the realised over planned minutes seen so far say. Ties to the earliest start. Storage admits by least work left, unpriced. With equal keys and minutes it routes as earliest start.",
+  ucf:
+    "Unblock, then cheapest first: a carrier order for labs that state carriers. When free carriers can take several waiting moves, first one that empties an instrument at whose door a carrier holds a plate (it frees both); then the move that costs the carriers least time: the empty leg of the nearest free carrier, the loaded leg, and the time it would hold the plate at a full destination, estimated from the rest of the service there, 5 minutes for a pickup if a finished plate is inside, the waiting steps with no more work left, and the moves already on their way there that were asked for earlier; then the experiment with least work left; ties to the oldest move. Instruments serve the least work left (srtf); storage admits by least work left; each step goes where it could start soonest. The 5 minutes are a tuned estimate. Without carriers nothing waits for one, and it is srtf.",
 };
 
 /** What a rule does; an unknown name has no label. */

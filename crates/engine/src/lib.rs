@@ -1,4 +1,4 @@
-//! The engine: the event core (`engine`), the 32 scheduling rules (`scheduler`) and the device
+//! The engine: the event core (`engine`), the 33 scheduling rules (`scheduler`) and the device
 //! transports (`transport`).
 //!
 //! Moved here from `src/sim/{engine,scheduler,transport}/` at refactor phase 5 (crates 5); the
