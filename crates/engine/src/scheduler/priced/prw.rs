@@ -2,6 +2,7 @@
 //! each minute of it priced by how congested its pool is (`pools.rs`).
 
 use super::pools::Pools;
+use crate::graph::Graph;
 use crate::scheduler::{compose, AdmitCtx, Init, PickCtx, Scheduler, Session};
 use rand::RngCore;
 
@@ -25,7 +26,7 @@ impl Scheduler for Prw {
     }
 
     fn session(&self, init: &Init) -> Box<dyn Session> {
-        Box::new(PricedOrder { pools: Pools::new(init.graph) })
+        Box::new(PricedOrder::new(init.graph))
     }
 }
 
@@ -35,10 +36,19 @@ pub(super) struct PricedOrder {
 }
 
 impl PricedOrder {
+    pub fn new(graph: &Graph) -> Self {
+        Self { pools: Pools::new(graph) }
+    }
+
     /// The waiting entry of least key at these prices; ties to the one that joined first.
     pub fn least_key(&self, ctx: &PickCtx) -> usize {
         let prices = self.pools.prices(ctx.lab, ctx.now);
         compose::keyed_min(ctx, |_, v, _| prices.key(v))
+    }
+
+    /// The backlog's experiment of least remaining work, unpriced; ties to the first submitted.
+    pub fn least_work(&self, ctx: &AdmitCtx) -> usize {
+        compose::admit_min(ctx, |v, _| v.work_remaining)
     }
 }
 
@@ -48,6 +58,6 @@ impl Session for PricedOrder {
     }
 
     fn admit(&self, ctx: &AdmitCtx, _rng: &mut dyn RngCore) -> usize {
-        compose::admit_min(ctx, |v, _| v.work_remaining)
+        self.least_work(ctx)
     }
 }
