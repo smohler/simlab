@@ -14,10 +14,17 @@
 # signing, which signs every copy with the app and keeps the runtime, is the release workflow's.
 # It finishes by checking that no load command or rpath left names a path outside the bundle and
 # the system, and that the signature verifies.
+#
+# The CLI in Contents/MacOS/simlab (#8) is treated as the binary is: its libraries collected, its
+# references and rpath pointed at Contents/Frameworks, signed before the app. Then it is run from a
+# directory outside any checkout, and every image dyld loads for it must be the bundle's or the
+# system's.
 set -euo pipefail
 
 APP=${1:?usage: frameworks.sh <path to simlab.app>}
 BIN="$APP/Contents/MacOS/simlab-desktop"
+# The CLI Tauri put beside it (`externalBin`, #8): linked to the same copies, the same way.
+CLI="$APP/Contents/MacOS/simlab"
 FW="$APP/Contents/Frameworks"
 
 # A path the system provides on every Mac: never copied.
@@ -91,7 +98,7 @@ sign() {
 # Fail when a load command or rpath of a file still names a path outside the bundle and the system.
 check() {
     local file name
-    for file in "$BIN" "$FW"/*.dylib; do
+    for file in "$BIN" "$CLI" "$FW"/*.dylib; do
         for name in $(deps "$file") $(rpaths "$file"); do
             case "$name" in @rpath/* | @loader_path* | @executable_path*) continue ;; esac
             is_system "$name" && continue
@@ -101,9 +108,33 @@ check() {
     done
 }
 
+# The bundled CLI, run from a directory outside any checkout: its version and a default week, with
+# dyld naming every image it loads. Fails on a run that fails or an image loaded from outside the
+# bundle and the system (the check above reads load commands; this is what dyld actually did).
+smoke() {
+    local here out
+    here=$(mktemp -d)
+    out=$(cd "$here" && DYLD_PRINT_LIBRARIES=1 "$CLI" --version 2>&1 && DYLD_PRINT_LIBRARIES=1 "$CLI" 2>&1) || {
+        echo "$out" >&2
+        echo "frameworks.sh: the bundled CLI did not run from $here" >&2
+        return 1
+    }
+    rm -rf "$here"
+    local loaded outside
+    # dyld prints `dyld[<pid>]: <<uuid>> <path>` per image.
+    loaded=$(echo "$out" | sed -n 's/^dyld\[[0-9]*\]: <[^>]*> //p')
+    grep -qxF "$CLI" <<<"$loaded" || { echo "frameworks.sh: dyld named no images for the CLI" >&2; return 1; }
+    outside=$(echo "$loaded" | grep -v -e "^$APP/" -e '^/usr/lib/' -e '^/System/' || true)
+    [ -z "$outside" ] || { echo "frameworks.sh: the bundled CLI loaded from outside the bundle:" >&2; echo "$outside" >&2; return 1; }
+    grep -m1 '^simlab ' <<<"$out"
+    echo "The bundled CLI ran from outside any checkout: $(grep "^$APP/Contents/Frameworks/" <<<"$loaded" | sort -u | wc -l | tr -d ' ') images from the bundle, the rest the system's"
+}
+
 main() {
+    [ -f "$CLI" ] || { echo "frameworks.sh: no CLI at $CLI (the overlay's externalBin)" >&2; return 1; }
     mkdir -p "$FW"
     collect "$BIN"
+    collect "$CLI"
     local lib
     for lib in "$FW"/*.dylib; do
         [ -e "$lib" ] || continue
@@ -112,10 +143,13 @@ main() {
         sign "$lib"
     done
     relink "$BIN" @executable_path/../Frameworks
+    relink "$CLI" @executable_path/../Frameworks
     check
+    sign "$CLI" --identifier io.github.smohler.simlab.cli
     sign "$APP" --preserve-metadata=entitlements
     codesign --verify --deep --strict "$APP"
-    echo "Bundled $(find "$FW" -name '*.dylib' | wc -l | tr -d ' ') libraries in $FW"
+    smoke
+    echo "Bundled $(find "$FW" -name '*.dylib' | wc -l | tr -d ' ') libraries in $FW, used by the app and its CLI"
 }
 
 main

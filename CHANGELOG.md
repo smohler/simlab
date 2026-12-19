@@ -25,6 +25,8 @@ The first public release, to be tagged `v0.1.0`.
   `--fidelity cloud` (bringing a fleet up), `--deploy` and `--detach` are refused naming
   `git clone` and `SIMLAB_ROOT`, the app offers no Deploy or Logs panel, and `server` will
   not start outside a checkout.
+- The `simlab` CLI inside the desktop app (`simlab.app/Contents/MacOS/simlab`), linked to
+  the OR-tools the app carries. The app is built for Apple silicon, macOS 13 or later.
 - The desktop app's bundle identifier, `io.github.smohler.simlab`, which names its data
   directory (`~/Library/Application Support/io.github.smohler.simlab`).
 - Lab file: workcells (`[[zone]]` with `copies` and `batches`), carrier kinds (`[[carrier]]`,
@@ -56,6 +58,8 @@ The first public release, to be tagged `v0.1.0`.
 ### Changed
 
 - `simlab -t` and every `--plot` write to the current directory instead of `~/Downloads`.
+- `--bench` writes its reports to the checkout's `docs/benchmarks`, and outside a checkout
+  to the current directory, instead of making `docs/benchmarks` wherever it runs.
 - A params file naming a rule this build lacks is refused, as `--scheduler` refuses it, instead
   of running fcfs; so are the server's runs and the page's.
 

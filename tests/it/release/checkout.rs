@@ -1,4 +1,5 @@
-//! An installed CLI or server has no source checkout (#6). What needs one says so by name, with
+//! An installed CLI or server has no source checkout (#6), and the CLI runs from any directory
+//! (#8). What needs one says so by name, with
 //! where a checkout comes from and how to point at one, instead of failing later on a missing
 //! file. Each runs the binary from a directory outside any checkout, with `SIMLAB_ROOT` unset.
 //!
@@ -61,6 +62,17 @@ fn a_cloud_run_needs_a_checkout_to_bring_its_fleet_up() {
 fn a_local_run_needs_no_checkout() {
     let out = installed(env!("CARGO_BIN_EXE_simlab"), "local", &["--simple"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+/// The CLI runs from any directory (#8): outside a checkout a benchmark's report goes where it
+/// runs, like `-t` and `--plot`. Before, it made `docs/benchmarks/` there.
+#[test]
+fn a_benchmark_outside_a_checkout_writes_where_it_runs() {
+    let out = installed(env!("CARGO_BIN_EXE_simlab"), "bench", &["--bench", "standard", "--simple"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let here = outside("bench");
+    assert!(here.join("schedulers_report.md").is_file(), "no report in {}", here.display());
+    assert!(!here.join("docs").exists(), "it made docs/ in {}", here.display());
 }
 
 /// Before #6 the server started and answered every page with a 404, so it is given ten seconds to

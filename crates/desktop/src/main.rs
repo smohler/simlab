@@ -93,4 +93,27 @@ mod tests {
     fn the_bundle_identifier_is_the_projects_own() {
         assert_eq!(super::context().config().identifier, "io.github.smohler.simlab");
     }
+
+    /// The CLI ships inside the app (#8): the bundle overlay names it as an external binary, which
+    /// Tauri puts in `Contents/MacOS/simlab`, beside the app's own binary, which is named otherwise.
+    #[test]
+    fn the_cli_ships_beside_the_app_binary() {
+        let overlay = include_str!("../tauri.bundle.conf.json");
+        assert!(overlay.contains(r#""externalBin": ["binaries/simlab"]"#), "{overlay}");
+        assert_ne!(env!("CARGO_BIN_NAME"), "simlab");
+    }
+
+    /// macOS 13 at least (the cask's `depends_on macos:` says the same, #10), the hardened runtime
+    /// left at Tauri's default, on (the ad hoc build drops it again, `scripts/frameworks.sh`), and
+    /// no entitlements file: the web content runs in WebKit's own processes, so the app asks for
+    /// nothing Tauri does not. Read from the files the bundler reads: the compiled-in context
+    /// carries Tauri's defaults for the bundle's macOS settings, not these.
+    #[test]
+    fn the_bundle_targets_macos_13_with_the_hardened_runtime_and_no_entitlements() {
+        let configs = [include_str!("../tauri.conf.json"), include_str!("../tauri.bundle.conf.json")];
+        assert!(configs[0].contains(r#""minimumSystemVersion": "13.0""#), "{}", configs[0]);
+        for text in configs {
+            assert!(!text.contains("hardenedRuntime") && !text.contains("entitlements"), "{text}");
+        }
+    }
 }

@@ -1,34 +1,26 @@
-use super::{BenchmarkReport, REPORT_DIR};
+use super::BenchmarkReport;
 use std::fs;
+use std::path::Path;
 
-pub fn write_all(report: &BenchmarkReport, _ts: &str) -> std::io::Result<()> {
-    save_json(report)?;
-    save_outputs(report)?;
-    update_readme()
+pub fn write_all(dir: &Path, report: &BenchmarkReport) -> std::io::Result<()> {
+    save_json(dir, report)?;
+    save_markdown(dir, report)?;
+    save_badges(dir, report)
 }
 
-fn save_outputs(report: &BenchmarkReport) -> std::io::Result<()> {
-    save_markdown(report)?;
-    save_badges(report)
-}
-
-fn save_json(report: &BenchmarkReport) -> std::io::Result<()> {
-    let path = format!("{}/{}_report.json", REPORT_DIR, report.type_name);
+fn save_json(dir: &Path, report: &BenchmarkReport) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(report)?;
-    fs::write(path, json)
+    fs::write(dir.join(format!("{}_report.json", report.type_name)), json)
 }
 
-fn save_markdown(report: &BenchmarkReport) -> std::io::Result<()> {
-    let path = format!("{}/{}_report.md", REPORT_DIR, report.type_name);
+fn save_markdown(dir: &Path, report: &BenchmarkReport) -> std::io::Result<()> {
     let md = super::template::render(report);
-    fs::write(path, md)
+    fs::write(dir.join(format!("{}_report.md", report.type_name)), md)
 }
 
-fn save_badges(report: &BenchmarkReport) -> std::io::Result<()> {
-    let path = format!("{}/{}_badges.json", REPORT_DIR, report.type_name);
-    let badges = generate_badges(report);
-    let json = serde_json::to_string_pretty(&badges)?;
-    fs::write(path, json)
+fn save_badges(dir: &Path, report: &BenchmarkReport) -> std::io::Result<()> {
+    let json = serde_json::to_string_pretty(&generate_badges(report))?;
+    fs::write(dir.join(format!("{}_badges.json", report.type_name)), json)
 }
 
 fn generate_badges(report: &BenchmarkReport) -> serde_json::Value {
@@ -40,10 +32,6 @@ fn generate_badges(report: &BenchmarkReport) -> serde_json::Value {
     })
 }
 
-fn update_readme() -> std::io::Result<()> {
-    Ok(())
-}
-
-pub fn log_success() {
-    eprintln!("\n✅ Benchmark report saved to {}/", REPORT_DIR);
+pub fn log_success(dir: &Path) {
+    eprintln!("\n✅ Benchmark report saved to {}/", dir.display());
 }
