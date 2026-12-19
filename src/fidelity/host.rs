@@ -40,7 +40,7 @@ pub fn detach(
     events: &[DemandEvent],
     spec: &FacilitySpec,
 ) -> Result<String, String> {
-    let exe = bridge::resolve()?;
+    let exe = bridge::resolve("--detach")?;
     let dir = staged(params, events, spec)?;
     Ok(describe(&ask(&exe, &dir)?))
 }

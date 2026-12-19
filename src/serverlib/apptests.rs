@@ -61,3 +61,13 @@ fn every_response_carries_the_security_headers() {
     }
     assert!(CSP.contains("frame-ancestors 'none'") && CSP.contains("'wasm-unsafe-eval'"));
 }
+
+/// Issue #6: the page learns whether this host can bring a fleet up. An installed app has no
+/// checkout and says so; the tests run in one, and say that.
+#[test]
+fn the_host_says_whether_it_has_a_checkout() {
+    assert_eq!(host_info(None), HostInfo { checkout: false });
+    assert_eq!(host_info(Some(Path::new("/repo"))), HostInfo { checkout: true });
+    let said = client("host").get("/api/host").dispatch().into_string();
+    assert_eq!(said.as_deref(), Some(r#"{"checkout":true}"#));
+}

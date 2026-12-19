@@ -3,11 +3,13 @@
 //! The fleet bridge finds the repo through `$SIMLAB_ROOT` or the cwd, and keeps its state in
 //! `target/fleet` relative to it, but Finder starts an app in `/`. So the app picks a home
 //! first and changes into it before the backend starts.
+//!
+//! An installed app has no checkout (#6): the checkout a release was built from is the build
+//! machine's path, which holds no marker on any other Mac, so its home is the data directory.
+//! Its server then answers `/api/host` with no checkout, and the page hides Deploy and Logs.
 
+use simlab::fidelity::checkout::MARKER;
 use std::path::{Path, PathBuf};
-
-/// The file the bridge itself treats as the mark of a checkout.
-const MARKER: &str = "deploy/fleet.Dockerfile";
 
 /// `$SIMLAB_ROOT`, else the checkout this binary was built from when it still holds the
 /// bridge's marker, else the per-user data directory.

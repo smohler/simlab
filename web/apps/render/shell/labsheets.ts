@@ -8,7 +8,7 @@ import { registerWorkSheet } from "../work/sheet.js";
 import { mountDeploy } from "../deploy.js";
 import { hideLogs, mountLogs, showLogs } from "../logs/index.js";
 import { registerRankSheet } from "../../analysis/ranksheet.js";
-import { registerSheet } from "./sheets.js";
+import { askHost, registerSheet } from "./sheets.js";
 
 function pane(): HTMLDivElement {
   return document.createElement("div");
@@ -27,4 +27,6 @@ export function registerLabSheets(): void {
   const logs = pane();
   registerSheet({ id: "logs", title: "Logs", pane: logs, onShow: showLogs, onHide: hideLogs });
   mountLogs(logs);
+  // An installed app's server has no checkout, so the two go again once it has said so (#6).
+  void askHost();
 }

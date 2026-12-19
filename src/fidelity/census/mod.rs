@@ -70,7 +70,7 @@ const LOCAL_HOSTS: [&str; 3] = ["127.0.0.1", "localhost", "[::1]"];
 /// [`super::logs`] is: this verb opens `facility.json` for nothing at all, and writing an
 /// arrivals array it never reads would make the caller generate demand to ask a question.
 pub fn fetch(spec: &FacilitySpec) -> Result<Vec<Registered>, String> {
-    let exe = bridge::resolve()?;
+    let exe = bridge::resolve("reading a local fleet's devices (--fidelity cloud)")?;
     let dir = bridge::stage(&[], spec)?;
     parse(&bridge::invoke(&exe, &dir, VERB)?)
 }
