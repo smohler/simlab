@@ -189,6 +189,8 @@ just run::sim --deploy down        # take it down again
 
 The page's Deploy panel does the same. The fleet uses port 8000.
 
+The fleet is built and driven from a source checkout (`git clone https://github.com/smohler/simlab`): run these from inside one, or set `SIMLAB_ROOT` to it. An installed simlab (the app, or its CLI) has none, so it refuses `--fidelity cloud`, `--deploy` and `--detach` by name and offers no Deploy or Logs panel.
+
 ### What the fleet exposes
 
 The fleet is a local emulator for development, not a deployment. Nothing in it has a login, and it is meant to run on a machine you trust:

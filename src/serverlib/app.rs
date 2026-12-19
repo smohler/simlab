@@ -53,6 +53,25 @@ fn health() -> &'static str {
     "OK"
 }
 
+/// What this host can do that the page cannot tell for itself (#6): whether it has a source
+/// checkout to bring a fleet up from. An installed app has none, and the page then hides Deploy
+/// and Logs as the static page does (`web/lib/staticmode.ts`).
+#[derive(Debug, serde::Serialize, PartialEq)]
+#[serde(crate = "rocket::serde")]
+pub struct HostInfo {
+    pub checkout: bool,
+}
+
+/// [`HostInfo`] for a process whose checkout is `root`.
+pub fn host_info(root: Option<&Path>) -> HostInfo {
+    HostInfo { checkout: root.is_some() }
+}
+
+#[get("/host")]
+fn this_host() -> Json<HostInfo> {
+    Json(host_info(crate::fidelity::checkout::root().as_deref()))
+}
+
 #[catch(404)]
 fn not_found() -> &'static str {
     "404 Not Found"
@@ -112,7 +131,7 @@ pub fn build(figment: Figment, web: &Path) -> Rocket<Build> {
 pub(super) fn build_with(figment: Figment, web: &Path, check: super::host::HostCheck) -> Rocket<Build> {
     let app = rocket::custom(figment)
         .mount("/", routes![health, super::host::foreign])
-        .mount("/api", routes![simulate, deploy, logs, progress, console]);
+        .mount("/api", routes![simulate, deploy, logs, progress, console, this_host]);
     let app = super::files::mount(app, web).register("/", catchers![not_found]).attach(HeadersFairing);
     super::host::guard(app, check)
 }

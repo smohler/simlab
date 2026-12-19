@@ -43,9 +43,19 @@ export function settingShown(key: string): boolean {
   return !isStatic() || !SERVER_SETTINGS.has(key);
 }
 
-/** Whether this build offers the Lab view sheet of that id. */
+/** Whether the server has a source checkout to bring a fleet up from (#6). An installed app's
+ * has none and says so at `/api/host`. Until it has answered, or when it cannot, the page assumes
+ * one, so a slow answer never hides Deploy from someone who has a fleet. */
+let checkout = true;
+
+/** What the server said about its checkout. */
+export function setCheckout(has: boolean): void {
+  checkout = has;
+}
+
+/** Whether this build, on this host, offers the Lab view sheet of that id. */
 export function sheetShown(id: string): boolean {
-  return !isStatic() || !SERVER_SHEETS.has(id);
+  return !SERVER_SHEETS.has(id) || (!isStatic() && checkout);
 }
 
 /** Where the simlab command line is installed from: the README's Get started (#80). */

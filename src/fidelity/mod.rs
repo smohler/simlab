@@ -23,6 +23,7 @@
 //! subfolder budget and the executor already lives here.
 
 mod bridge;
+pub mod checkout;
 pub mod census;
 pub mod deploy;
 pub mod host;

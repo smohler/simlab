@@ -47,6 +47,9 @@ pub const BRIDGE_BIN: &str = "netbridge";
 pub const DEMAND_FILE: &str = "demand.json";
 pub const FACILITY_FILE: &str = "facility.json";
 
+/// What a cloud run that brings its own fleet up calls itself when it is refused (#6).
+const CLOUD_RUN: &str = "--fidelity cloud with no fleet up";
+
 /// The two fleet facts the host reads, of the eight `net/bridge` emits (the rest —
 /// `wall_clock_secs`, `messages`, `dropped`, `latency` and the clamp pair — are the
 /// guest's defaults now that the experiments run here).
@@ -83,6 +86,8 @@ pub(super) fn run(
     // build has one is a `#[cfg]`, and a fleet brought up only to be refused afterwards
     // cost 4 minutes 12 seconds of silence for an answer known at compile time (S-170).
     let engine = engine()?;
+    // Then the checkout (#6), before the progress sink says a fleet is on its way.
+    super::checkout::require(CLOUD_RUN)?;
     // Said BEFORE the call that blocks for minutes, and after the refusal above so a build
     // with no transport still announces nothing (S-169). The sink is armed with the facility
     // here rather than in `queue`, which is not reached until the fleet is already up: a live
@@ -104,7 +109,7 @@ pub(super) fn bring_up(
     events: &[DemandEvent],
     spec: &FacilitySpec,
 ) -> Result<(Record, Option<Fleet>), String> {
-    let exe = resolve()?;
+    let exe = resolve(CLOUD_RUN)?;
     let dir = stage(events, spec)?;
     let fleet = teardown::guard(&exe, &dir);
     Ok((read(&exe, &invoke(&exe, &dir, UP)?)?, fleet))
@@ -164,11 +169,15 @@ pub(super) fn read(exe: &Path, text: &str) -> Result<Record, String> {
         .map_err(|e| format!("{}: unreadable bridge record: {e}", exe.display()))
 }
 
-/// One documented order: `SIMLAB_BRIDGE`, then `target/{debug,release}/netbridge`,
+/// One documented order: `SIMLAB_BRIDGE`, then the checkout's `target/{debug,release}/netbridge`,
 /// then each `PATH` entry. A missing bridge is an error naming what was tried —
 /// never a quiet degradation to an in-process run.
-pub(super) fn resolve() -> Result<PathBuf, String> {
-    let named = named_candidates();
+///
+/// Only in a source checkout (#6): the fleet's image is built from one and its state is kept
+/// there, so without one `what` (the caller's name for itself) is refused by name before any
+/// bridge is looked for. A bridge found on `PATH` would only fail later, on a missing file.
+pub(super) fn resolve(what: &str) -> Result<PathBuf, String> {
+    let named = named_candidates(&super::checkout::require(what)?);
     let on_path = path_candidates();
     match named.iter().chain(on_path.iter()).find(|p| p.is_file()) {
         Some(hit) => Ok(hit.clone()),
@@ -176,12 +185,12 @@ pub(super) fn resolve() -> Result<PathBuf, String> {
     }
 }
 
-fn named_candidates() -> Vec<PathBuf> {
+fn named_candidates(root: &Path) -> Vec<PathBuf> {
     if let Ok(p) = std::env::var(BRIDGE_ENV) {
         return vec![PathBuf::from(p)];
     }
     let target = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| "target".to_string());
-    let target = PathBuf::from(target);
+    let target = root.join(target);
     vec![target.join("debug").join(BRIDGE_BIN), target.join("release").join(BRIDGE_BIN)]
 }
 

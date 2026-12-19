@@ -78,7 +78,7 @@ pub fn perform(
     // scheduler name would otherwise reach `from_name`'s silent fallback, and a
     // fleet built under one policy's name running another's is unfalsifiable afterwards.
     super::policy(spec)?;
-    let exe = bridge::resolve()?;
+    let exe = bridge::resolve("--deploy (the Deploy sheet)")?;
     let dir = bridge::stage(events, spec)?;
     // Said LAST of the fast steps (S-174): everything above refuses in milliseconds, so a
     // verb that never reaches docker announces nothing — S-170's ordering rule.
