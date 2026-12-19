@@ -4,6 +4,8 @@
 //!
 //! Each open operation's CANDIDATES are the instruments it may still use: its eligible ones, or
 //! the one its state binds it to; a return's are cut to its retrieval's when that one has only one.
+//! One a failure moved (`Status::At`) may use any, each no earlier than the transit from where it
+//! stands ([`Grid::ready_on`]).
 
 use simlab_planning::{Problem, Status};
 
@@ -46,7 +48,7 @@ impl<'a> Grid<'a> {
         match op.status {
             Status::Fixed { .. } => Vec::new(),
             Status::Bound(n) => vec![(n, size(op.minutes(n).unwrap_or(0.0)))],
-            Status::Open => op.on.iter().map(|&(n, m)| (n, size(m))).collect(),
+            Status::Open | Status::At(_) => op.on.iter().map(|&(n, m)| (n, size(m))).collect(),
         }
     }
 
@@ -84,6 +86,20 @@ impl<'a> Grid<'a> {
     /// The earliest operation `i` may start anywhere: its release, and the instant posed.
     pub fn earliest(&self, i: usize) -> i64 {
         ticks(self.problem.ops[i].release.max(self.problem.now))
+    }
+
+    /// When operation `i` may start on node `n` at the earliest for the instrument and the state:
+    /// `n` free, and for work a failure moved, the instant plus the transit from where it stands.
+    pub fn ready_on(&self, i: usize, n: usize) -> i64 {
+        self.free[n].max(self.moved(i, n))
+    }
+
+    /// For work a failure moved, the instant plus the transit from where it stands to `n`.
+    pub fn moved(&self, i: usize, n: usize) -> i64 {
+        match self.problem.ops[i].status {
+            Status::At(m) => ticks(self.problem.now + self.problem.transit(m, n)),
+            _ => i64::MIN,
+        }
     }
 
     /// Operation `i`'s ticks on node `n` (a candidate).

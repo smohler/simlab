@@ -44,6 +44,19 @@ pub fn replan() -> Problem {
     p
 }
 
+/// `near_far` at minute 3, both retrievals done, after a failure moved plate 0's step off node 1
+/// (down until 25): it stands AT node 1, so on node 2 it starts no earlier than 3 + 5 = 8, later
+/// than its retrieval and the transit from storage allow (6).
+pub fn moved() -> Problem {
+    let mut p = near_far();
+    p.now = 3.0;
+    p.fix(0, 0, 0.0, 1.0);
+    p.fix(3, 0, 1.0, 2.0);
+    p.ops[1].status = Status::At(1);
+    p.down.insert(1, 25.0);
+    p
+}
+
 /// A small deterministic generator (no rand dependency for a test fixture).
 struct Lcg(u64);
 

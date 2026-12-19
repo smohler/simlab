@@ -79,13 +79,13 @@ impl Build<'_, '_> {
     fn op(&mut self, i: usize, intervals: &mut BTreeMap<usize, Vec<i32>>) -> Vars {
         let (g, s) = (self.g, self.s);
         let sole = g.sole(i);
-        let lo = sole.map_or(g.earliest(i), |n| g.earliest(i).max(g.free[n]));
+        let lo = sole.map_or(g.earliest(i), |n| g.earliest(i).max(g.ready_on(i, n)));
         let (start, end) = (self.m.var(lo, self.horizon, s.start[i]), self.m.var(lo, self.horizon, s.end[i]));
         let mut v = Vars { start, end, on: Vec::new() };
         for &(n, d) in &g.cands[i] {
             let lit = sole.is_none().then(|| self.m.boolean(s.node[i] == n));
             intervals.entry(n).or_default().push(self.m.interval(start, d, end, lit));
-            self.wait_for(&v, n, lit, lo);
+            self.wait_for(&v, (i, n), lit, lo);
             v.on.push((n, lit));
         }
         if sole.is_none() {
@@ -94,10 +94,12 @@ impl Build<'_, '_> {
         v
     }
 
-    /// On candidate `n`, chosen by `lit`, the start waits until `n` is free, when that is after `lo`.
-    fn wait_for(&mut self, v: &Vars, n: usize, lit: Option<i32>, lo: i64) {
-        if let Some(l) = lit.filter(|_| self.g.free[n] > lo) {
-            self.m.at_least_zero(&Lin::var(v.start).minus(&Lin::constant(self.g.free[n])), &[l]);
+    /// On candidate `n`, chosen by `lit`, operation `i`'s start waits until it may start there
+    /// (`Grid::ready_on`), when that is after `lo`.
+    fn wait_for(&mut self, v: &Vars, (i, n): (usize, usize), lit: Option<i32>, lo: i64) {
+        let ready = self.g.ready_on(i, n);
+        if let Some(l) = lit.filter(|_| ready > lo) {
+            self.m.at_least_zero(&Lin::var(v.start).minus(&Lin::constant(ready)), &[l]);
         }
     }
 
