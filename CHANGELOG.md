@@ -19,7 +19,33 @@ The first public release, to be tagged `v0.1.0`.
   Pages.
 - `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `CONTRIBUTING.md`, a code of conduct, and
   issue and pull-request templates.
+- `simlab --version`. The version is the workspace's, and the desktop app's About box shows
+  the same one.
+- The desktop app's bundle identifier, `io.github.smohler.simlab`, which names its data
+  directory (`~/Library/Application Support/io.github.smohler.simlab`).
+- Lab file: workcells (`[[zone]]` with `copies` and `batches`), carrier kinds (`[[carrier]]`,
+  robots or people, with benches and shifts) and a `stack` per instrument. A lab without
+  carriers runs exactly as before; with them, moves wait for a carrier, and the results
+  report late deliveries, holding at doors and plates blocked inside an instrument.
+- Experiment file: a step's `duration` as a range or a distribution, and plates discarded
+  after their last step. A lab with no measurement station runs work that measures nothing.
+- `--day-batch`: a generated day submitted as one batch, with its makespan.
+- `--load` names the window its arrivals were drawn over, shows the busiest type and the
+  short ones at each load, and scales a file of fixed submit times.
+- Staffed hours: new experiments start only while people are in; one already under way
+  finishes overnight. Sizing to due times reports the wait for people.
+- Time to result (submission to finish) in every summary; `--compare schedulers` ranks on it.
+- Rules `prw`, `ewr`, `ldr`, `ucf` and `car`; any rule as a day planned in advance
+  (`planned:<rule>`), or planned again at each failure (`replanned:<rule>`); a timetable
+  saved and loaded as JSON.
+- A day as a planning problem with its checker, and a CP-SAT planner (`cpsat` feature,
+  OR-tools). The desktop app carries OR-tools inside it.
+- The page's Start view: begin from the experiment, draw it as plate lanes, switch
+  experiments on and off, say whether there is a lab, and answer "Show my week" and "What if
+  instruments fail?" on the lab itself.
 
 ### Changed
 
 - `simlab -t` and every `--plot` write to the current directory instead of `~/Downloads`.
+
+[0.1.0]: https://github.com/smohler/simlab/releases/tag/v0.1.0

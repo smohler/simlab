@@ -15,5 +15,6 @@ mod demand;
 mod harness;
 mod metrics;
 mod plant;
+mod release;
 mod sched;
 mod textbook;

@@ -128,6 +128,22 @@ Every pull request runs `.github/workflows/ci.yml` on Linux with the toolchain f
 on the wasm32 build, and `cargo deny check`. The coverage-based CRAP score and LCOM take
 12-20 minutes, so `.github/workflows/quality.yml` runs them nightly instead.
 
+## Releasing
+
+- **One version.** `[workspace.package] version` in the root `Cargo.toml` is the only
+  place it is written. Every crate inherits it, `simlab --version` prints it,
+  `crates/desktop/tauri.conf.json` states none (so Tauri takes it, for the bundle and the
+  About box), and the release tag is `v<version>`. `tests/it/release/version.rs` and the
+  desktop crate's tests pin them equal.
+- **Release notes.** `[Unreleased]` in `CHANGELOG.md` is kept complete; the release pull
+  request only renames it `[<version>] - <date>`: the section already says the tag it
+  becomes, and the link to that tag is already at the bottom of the file (the version test
+  requires both). The notes of the GitHub release are that section. Bumping the version
+  for the next release means a new `[Unreleased]` naming the new tag, and its link.
+- **The app's identity.** The bundle identifier is `io.github.smohler.simlab`, a name
+  under the project's own GitHub domain. It names the app's data directory and its WebKit
+  storage, so it does not change once the app is installed anywhere.
+
 ## The demo
 
 `.github/workflows/pages.yml` builds the static page (`SIMLAB_STATIC=1 just build::web`)
