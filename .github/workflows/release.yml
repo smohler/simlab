@@ -35,7 +35,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [release-workflow]  # TEMPORARY dry run before main has the file; removed before merge
   workflow_dispatch:
 
 permissions:
