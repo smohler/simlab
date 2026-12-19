@@ -155,15 +155,18 @@ on the wasm32 build, and `cargo deny check`. The coverage-based CRAP score and L
   refuses another host. A universal build (`--target universal-apple-darwin`, `lipo` for
   the CLI) would need an x86_64 OR-tools beside the arm64 one to bundle, and Homebrew
   installs only the host's. It would also double the build. Homebrew is phasing out Intel
-  macOS, so Intel Macs are not built for. The minimum is macOS 13.0
-  (`minimumSystemVersion`), and the cask's `depends_on macos:` must say the same.
-- **Signing.** Today the app and every copy in it are signed ad hoc, without the hardened
-  runtime: under it, library validation refuses libraries with no Team ID, and an ad hoc
-  signature has none. A release is signed with the project's Developer ID, the CLI and
-  every library first and then the app, with the hardened runtime on and no entitlements.
-  The web content runs in WebKit's own processes, so the app needs none, and Tauri adds
-  none. The signed app is then notarized and stapled. That waits for the signing secrets
-  (#4) and the release workflow (#9).
+  macOS, so Intel Macs are not built for. The minimum is macOS 15.0
+  (`minimumSystemVersion`), and the cask's `depends_on macos:` must say the same
+  (`>= :sequoia`). It is set by what the app carries: Homebrew bottles OR-tools, abseil
+  and protobuf for macOS 15 and later only, and those libraries need 15. The release
+  workflow fails if any image in the bundle needs a newer macOS than `minimumSystemVersion`.
+- **Signing.** A local build (`just build::app`) signs the app and every copy in it ad hoc,
+  without the hardened runtime: under it, library validation refuses libraries with no
+  Team ID, and an ad hoc signature has none. A release is signed with the project's
+  Developer ID by `.github/workflows/release.yml`: every library first, then the CLI, then
+  the app, with the hardened runtime on and no entitlements. The web content runs in
+  WebKit's own processes, so the app needs none, and Tauri adds none. The signed app is
+  then notarized and stapled.
 
 ## The demo
 
