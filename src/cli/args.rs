@@ -10,6 +10,7 @@ pub use simlab::protocol::{DEFAULT_TIME_BUDGET_SECS, DEFAULT_TIME_FACTOR};
 #[derive(Parser, Debug)]
 #[command(
     name = "simlab",
+    version,
     about = "Simulate instrument distribution across lab benches"
 )]
 pub struct Cli {
