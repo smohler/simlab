@@ -25,7 +25,8 @@
 //!
 //! **A re-plan** starts at [`Problem::now`] from the run's state ([`Status`]): an operation
 //! finished or running is FIXED (its instrument, start and end), one queued or travelling is
-//! BOUND to its instrument, and each instrument that is down stays unavailable until its repair
+//! BOUND to its instrument, one a failure moved off its instrument stands AT that node (free to
+//! place, after the transit from there), and each instrument that is down stays unavailable until its repair
 //! ([`Problem::down`]). A day planned at its start has none of these.
 //!
 //! The answer is a `Timetable`; [`Problem::check`](crate::check) says whether it satisfies all
@@ -49,6 +50,9 @@ pub enum Status {
     /// Free to place: any eligible instrument, any time from its release on.
     #[default]
     Open,
+    /// Free to place, but its plates stand at this node, away from its predecessors' instruments
+    /// (a failure there moved it): it starts no earlier than the instant plus the transit from there.
+    At(usize),
     /// Queued at, or travelling to, this instrument: it stays there.
     Bound(usize),
     /// Finished or running: on `node` from `start` to `end` (a running one's expected end).
@@ -79,7 +83,7 @@ impl Op {
     /// The instrument its state already gives it, if any.
     pub fn pinned_to(&self) -> Option<usize> {
         match self.status {
-            Status::Open => None,
+            Status::Open | Status::At(_) => None,
             Status::Bound(n) | Status::Fixed { node: n, .. } => Some(n),
         }
     }

@@ -12,6 +12,9 @@ pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
     if name.strip_prefix(crate::inputs::PLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
         return Some(PLANNED_DESC);
     }
+    if name.strip_prefix(crate::inputs::REPLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
+        return Some(REPLANNED_DESC);
+    }
     SCHEDULER_DESCS
         .iter()
         .find(|(n, _)| *n == name)
@@ -20,6 +23,9 @@ pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
 
 /// `planned:<rule>`, any rule above (`scheduler::planned`).
 const PLANNED_DESC: &str = "A day planned beforehand, then followed with right-shift repair (Abumaizar and Svestka 1997): the named rule's run of the day with no failures is recorded as a timetable (each instrument's order of work, where each step goes, the order of admission). The run then sends each step where the plan did, admits in the plan's order, and keeps each instrument to its order, idle until the step it serves next is there. A failure keeps the work at its instrument until the repair, and everything later shifts right in the same order. Storage serves the waiting plate that comes first in its plan and never waits; a pass through storage the plan did not have goes when nothing planned waits.";
+
+/// `replanned:<rule>`, any rule above (`scheduler::planned::replan`).
+const REPLANNED_DESC: &str = "A day planned beforehand and planned again at every failure: the named rule's run of the day with no failures is recorded as a timetable and followed as a planned rule follows it. At each failure, the rest of the day is planned again from the run as it stands: a copy of the run continues under the named rule from that instant with no further failures, and the timetable it produces replaces the plan. What started stays as it was, what the failure moved goes where the new plan sends it, and the failed instrument is out until its repair. One more simulated day per failure.";
 
 const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (

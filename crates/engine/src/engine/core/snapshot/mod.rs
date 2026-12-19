@@ -25,6 +25,7 @@
 
 mod fork;
 mod replay;
+mod replan;
 
 use super::port::{drive_all, report};
 use super::state::{Core, Ground, Setup};
@@ -61,7 +62,7 @@ pub fn snapshot_at<'a>(setup: &Setup<'a>, rule: &dyn Scheduler, at: f64) -> Snap
     let mut core = Core::new(setup, rule, &mut devices, &mut clock);
     core.start();
     while let Some(t) = core.next_instant_by(at) {
-        while core.step(t) {}
+        core.run_instant(t);
     }
     core.snapshot(setup.ground(), rule.name()).expect("the in-process transport can be copied")
 }

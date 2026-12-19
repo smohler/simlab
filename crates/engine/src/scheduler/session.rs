@@ -31,7 +31,7 @@ use super::compose;
 use super::context::{AdmitCtx, CarryCtx, HoldCtx, PickCtx, RouteCtx};
 use super::inputs::{Input, Need};
 use crate::demand::DemandEvent;
-use crate::engine::core::{Entry, ExpId, ExpView, Job, NodeId};
+use crate::engine::core::{Entry, ExpId, ExpView, Job, NodeId, Snapshot};
 use crate::graph::Graph;
 use crate::parameters::Parameters;
 use rand::RngCore;
@@ -134,11 +134,18 @@ pub trait Session: Fork {
 
     /// A timetable REVISED at each failure: the failed entry and the queue at the failed
     /// instrument are routed again, as for a rule that decides as it goes, each after
-    /// `on_withdraw` has told the rule it left, so the rule can revise its plan first. Read only
-    /// when `timetable`.
+    /// `on_withdraw` has told the rule it left; before any of it is routed, `on_replan` hands the
+    /// rule the run as it stands, so it revises its plan first. Read only when `timetable`.
     fn replans(&self) -> bool {
         false
     }
+
+    /// A failure under a rule that `replans`: `now` is a snapshot of the run at the failure,
+    /// with the work it moved not yet routed again (`Snapshot::problem` reads the rest of the
+    /// day from it; `Snapshot::resume_under` continues it under any rule), or `None` on a
+    /// transport that cannot be copied (a fleet's). Heard once per instant with a failure, before
+    /// that work is routed.
+    fn on_replan(&mut self, _now: Option<&Snapshot>) {}
 
     /// Which waiting move free carriers take first (`CarryCtx`, only on a lab with `[[carrier]]`
     /// and only when two or more are takeable): an index into `ctx.moves`. The oldest by default.

@@ -3,7 +3,7 @@
 //!
 //! Device completions are not in this heap: they come from the `Devices` port
 //! (`next_completion_by`) and are applied before every internal event of the same instant.
-//! Within one instant the internal events then apply in [`Order`] (`Up`, `Breakdown`, `Unloaded`, `Pickup`, `Arrive`,
+//! Within one instant the internal events then apply in [`Order`] (`Replan`, `Up`, `Breakdown`, `Unloaded`, `Pickup`, `Arrive`,
 //! `Join`, `Deliver`, `Release`, `Expire`, `Crew`, `Carriers`, `Timer`, `Open`) and, inside each group, in the order they were pushed (`seq`). Times compare with
 //! `total_cmp`, and `-0.0` is stored as `0.0`, so one instant is one key.
 //!
@@ -19,6 +19,7 @@ use std::collections::BinaryHeap;
 /// Same-instant order of the internal events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Order {
+    Replan,
     Up,
     Breakdown,
     Unloaded,
@@ -37,6 +38,9 @@ pub enum Order {
 /// What happens.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Kind {
+    /// A rule that re-plans at a failure (`Session::replans`) is handed the run as it stands, before
+    /// the work the failure moved is routed again (`failure.rs`, `snapshot::replan`).
+    Replan,
     /// A failed instrument's downtime ends.
     Up(NodeId),
     /// An instrument with an `mtbf` breaks down (`ops/breakdown.rs`).
@@ -70,6 +74,7 @@ pub enum Kind {
 impl Kind {
     pub fn order(&self) -> Order {
         match self {
+            Kind::Replan => Order::Replan,
             Kind::Up(_) => Order::Up,
             Kind::Breakdown(_) => Order::Breakdown,
             Kind::Unloaded(_) => Order::Unloaded,
@@ -174,5 +179,10 @@ impl Events {
     /// session's timer, or the breakdowns with failures off). Order and push counter unchanged.
     pub fn retain(&mut self, mut keep: impl FnMut(&Kind) -> bool) {
         self.heap.retain(|e| keep(&e.kind));
+    }
+
+    /// Every pending event's kind, in no particular order.
+    pub fn kinds(&self) -> impl Iterator<Item = &Kind> {
+        self.heap.iter().map(|e| &e.kind)
     }
 }

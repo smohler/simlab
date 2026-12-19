@@ -12,6 +12,7 @@ mod cpsat;
 mod placement;
 mod planned;
 mod problem;
+mod replanned;
 mod queues;
 mod registry;
 mod roundrobin;

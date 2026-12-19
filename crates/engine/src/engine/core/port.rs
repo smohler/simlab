@@ -30,6 +30,11 @@ use crate::paths::Busy;
 use crate::scheduler::Scheduler;
 use crate::transport::{Clock, Devices, Settled, Ticket};
 
+/// The most passes one instant may take, and the most events one pass may apply
+/// (`Core::run_instant`, `Core::apply_due`): far beyond any real instant (a few of each per
+/// experiment), yet reached within seconds by one that never settles.
+const MAX_PASSES: u64 = 1_000_000;
+
 /// Run `rule` over `setup` on the event core, against `devices` on `clock`. The same `Results`
 /// as `engine::run_with_devices` reports, from the same metric code.
 pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock: &mut dyn Clock) -> Results {
@@ -87,7 +92,7 @@ pub(super) fn drive_all(mut core: Core) -> (Vec<Outcome>, Tally) {
     #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
     let started = std::time::Instant::now();
     while let Some(t) = core.next_instant() {
-        while core.step(t) {}
+        core.run_instant(t);
         #[cfg(all(feature = "profiling", not(target_arch = "wasm32")))]
         crate::engine::profiling::ENGINE_INSTANTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
@@ -130,6 +135,17 @@ impl Core<'_> {
         (horizon.is_finite() && horizon <= stop).then(|| self.advance(horizon))
     }
 
+    /// Every pass of the instant `t`, until nothing happens. An instant that never settles is a
+    /// bug that would otherwise spin forever without a word (a job sent back and forth at no
+    /// transit, say): past `MAX_PASSES` passes it panics, naming the instant.
+    pub(super) fn run_instant(&mut self, t: f64) {
+        let mut passes = 0u64;
+        while self.step(t) {
+            passes += 1;
+            assert!(passes < MAX_PASSES, "the instant {t} has not settled after {MAX_PASSES} passes: the run would never end");
+        }
+    }
+
     /// One pass of the instant `t`. True if anything happened.
     pub(super) fn step(&mut self, t: f64) -> bool {
         let mut moved = false;
@@ -137,15 +153,24 @@ impl Core<'_> {
             self.settle(ticket, settled);
             moved = true;
         }
-        while let Some(event) = self.events.pop_due(t) {
-            self.apply(event.kind);
-            moved = true;
-        }
+        moved |= self.apply_due(t);
         let admitted = self.admit_all();
         let dispatched = self.dispatch_all();
         let freed = self.carry.on && self.settle_doors();
         self.arm_timer();
         dispatched || admitted || moved || freed
+    }
+
+    /// Every internal event due by `t`, in order (an event may push another at `t`). True if any
+    /// was. Past `MAX_PASSES` events in one pass it panics, as `run_instant` does.
+    fn apply_due(&mut self, t: f64) -> bool {
+        let mut applied = 0u64;
+        while let Some(event) = self.events.pop_due(t) {
+            self.apply(event.kind);
+            applied += 1;
+            assert!(applied < MAX_PASSES, "the instant {t} has applied {MAX_PASSES} events in one pass: the run would never end");
+        }
+        applied > 0
     }
 
     /// An answer from the port: the clock moves to it, then it is applied.
@@ -166,6 +191,7 @@ impl Core<'_> {
 
     fn apply(&mut self, kind: Kind) {
         match kind {
+            Kind::Replan => self.replan(),
             Kind::Up(node) => self.repaired(node),
             Kind::Breakdown(node) => self.breakdown(node),
             Kind::Unloaded(node) => self.unloaded(node),

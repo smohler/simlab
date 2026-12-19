@@ -83,7 +83,7 @@ impl Pass<'_, '_> {
     fn ready_at(&self, i: usize, n: usize) -> i64 {
         let after = self.g.problem.ops[i].after.iter();
         let preds = after.map(|a| self.s.end[a.op] + if a.travel { self.g.transit(self.s.node[a.op], n) } else { 0 });
-        preds.fold(self.g.earliest(i).max(self.free[n]), i64::max)
+        preds.fold(self.g.earliest(i).max(self.free[n]).max(self.g.moved(i, n)), i64::max)
     }
 
     /// Where operation `i` goes: its home's instrument, else its route, else where it ends first.

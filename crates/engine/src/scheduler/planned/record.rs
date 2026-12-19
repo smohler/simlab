@@ -101,6 +101,10 @@ impl Session for Recording {
         self.inner.replans()
     }
 
+    fn on_replan(&mut self, now: Option<&crate::engine::core::Snapshot>) {
+        self.inner.on_replan(now);
+    }
+
     fn carry(&self, ctx: &CarryCtx) -> usize {
         self.inner.carry(ctx)
     }

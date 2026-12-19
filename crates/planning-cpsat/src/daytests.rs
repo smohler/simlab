@@ -2,7 +2,7 @@
 
 use crate::day::{Objective, build};
 use crate::eval;
-use crate::fixtures::{key, makespan, near_far, random_day, replan};
+use crate::fixtures::{key, makespan, moved, near_far, random_day, replan};
 use crate::grid::{Grid, ticks};
 use crate::shift::shift;
 use crate::{answer, right_shift};
@@ -10,7 +10,7 @@ use simlab_planning::{Problem, Timetable, Visit};
 
 /// Every problem the tests use, named.
 fn problems() -> Vec<(String, Problem)> {
-    let mut out = vec![("near_far".to_string(), near_far()), ("replan".to_string(), replan())];
+    let mut out = vec![("near_far".to_string(), near_far()), ("replan".to_string(), replan()), ("moved".to_string(), moved())];
     out.extend((1..=6).map(|s| (format!("random_day({s})"), random_day(s, 12))));
     out
 }
@@ -97,4 +97,14 @@ fn a_replan_starts_after_repairs_and_fixed_work() {
     assert_eq!(makespan(&p, &t), 32.0);
     let starts: Vec<f64> = t.sequence(2).iter().map(|e| e.start.expect("timed")).collect();
     assert_eq!(starts, vec![6.0, 16.0]);
+}
+
+/// Work a failure moved starts no earlier than the instant plus the transit from where it stands.
+#[test]
+fn moved_work_starts_after_the_transit_from_where_it_stands() {
+    let p = moved();
+    let t = right_shift(&p, None);
+    assert_eq!(p.check(&t), Ok(()));
+    let at = t.sequences.values().flatten().find(|e| e.key == p.ops[1].key).and_then(|e| e.start).expect("placed, with a start");
+    assert!(at >= 8.0, "{at}");
 }

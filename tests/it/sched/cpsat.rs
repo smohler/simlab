@@ -43,3 +43,19 @@ fn a_seeded_day_planned_from_nothing_satisfies_its_problem() {
     let t = CpSat { objective: Objective::Makespan, ..CpSat::default() }.plan(&problem, None, Budget { seconds: 2.0 });
     assert_eq!(problem.check(&t), Ok(()));
 }
+
+/// The rest of a day from a run's snapshot after failures (fixed, bound and down work), planned
+/// by CP-SAT from the rule's own continuation: it satisfies that problem, and is no worse.
+#[test]
+fn the_rest_of_a_day_after_failures_planned_by_cp_sat_satisfies_its_problem() {
+    let (g, mut p, ev) = day("srtf", 4);
+    (p.fail_rate, p.downtime) = (0.1, 90.0);
+    let rule = scheduler::from_name("srtf");
+    let snap = simlab::engine::snapshot(&g, &p, &ev, 4, &*rule, 120.0);
+    let problem = snap.problem();
+    assert!(!problem.down.is_empty(), "precondition: something is down");
+    let own = scheduler::Simulation { snapshot: &snap, rule: &*rule }.plan(&problem, None, Budget { seconds: 0.0 });
+    let t = CpSat::default().plan(&problem, Some(&own), Budget { seconds: 2.0 });
+    assert_eq!(problem.check(&t), Ok(()));
+    assert!(total(&problem, &t) <= total(&problem, &right_shift(&problem, Some(&own))) + 1e-6);
+}

@@ -142,6 +142,19 @@ fn a_replan_keeps_the_fixed_the_bound_and_the_repair() {
     assert_eq!(p.free_from(1), 12.0);
 }
 
+/// At minute 9 a failure has left b1's plate at node 0 (bench 0): on node 2 (bench 1) it starts
+/// no earlier than 9 + 10 = 19, later than its predecessors allow (14).
+#[test]
+fn an_operation_a_failure_moved_starts_after_the_transit_from_where_it_stands() {
+    let mut p = problem();
+    p.now = 9.0;
+    [(R0, 0, 0.0, 2.0), (R1, 0, 2.0, 4.0), (A, 1, 3.0, 8.0), (B0, 1, 8.0, 12.0)].iter().for_each(|&(i, n, s, e)| p.fix(i, n, s, e));
+    p.ops[B1].status = Status::At(0);
+    let rest = |b1: f64| day(&p, &[(2, B1, b1), (0, RET0, 13.0), (0, RET1, b1 + 14.0)]);
+    assert_eq!(p.check(&rest(19.0)), Ok(()));
+    assert!(matches!(p.check(&rest(18.0)), Err(Violation::Early { earliest, .. }) if earliest == 19.0));
+}
+
 /// Each violation names its entry and what it broke, fit to print.
 #[test]
 fn every_violation_reads_as_a_sentence() {

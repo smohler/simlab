@@ -25,7 +25,10 @@
 //! **Under a timetable** (`Session::timetable`, a plan fixed before the run) the work keeps its
 //! instrument: the failed entry rejoins its queue there (`attempts + 1`, at its own `EntryId`
 //! place, as a pinned one does), the queue stays, and a repair re-offers nothing. A timetable that
-//! `replans` has its work routed again as above, each entry after `on_withdraw`.
+//! `replans` has its work routed again as above, each entry after `on_withdraw`, but first the
+//! rule RE-PLANS: the moved work comes back to the failed instrument's door at once (a join there)
+//! after a `Kind::Replan`, at which the rule is handed a snapshot of the run with that work still
+//! unrouted (`snapshot::replan`); the joins then route it again by the new plan.
 //!
 //! **The bound.** An entry that meets its `MAX_ATTEMPTS`-th failure is given up on: the warning
 //! the old walk printed is printed, no visit is recorded, and its plan moves on as if done, so the
@@ -76,20 +79,36 @@ impl Core<'_> {
         waiting.into_iter().for_each(|e| self.reoffer(e, node));
     }
 
-    /// Does a failure leave its work at its instrument (a timetable that is not revised)?
-    fn keeps_work(&self) -> bool {
+    /// Does a failure leave its work at its instrument (a timetable that is not revised)? Then a
+    /// join at a down instrument waits there and a repair re-offers nothing (`routing.rs`).
+    pub(super) fn keeps_work(&self) -> bool {
         self.session.timetable() && !self.session.replans()
     }
 
-    /// `entry`, waiting at `from`, is moved by a failure there (or offered again by a repair):
-    /// routed again from where it waits. Not an attempt of its own: only a failure of ITS service
-    /// counts toward `MAX_ATTEMPTS`, so a long queue drained by failures of others' services is
+    /// `entry`, waiting at `from`, is moved by a failure there: routed again from where it
+    /// waits. Not an attempt of its own: only a failure of ITS service counts toward `MAX_ATTEMPTS`, so a long queue drained by failures of others' services is
     /// never given up on (found at rebuild slice 5b: the profile fixture abandoned 563 visits).
     pub(super) fn reoffer(&mut self, entry: Entry, from: NodeId) {
         self.record.rerouted(entry.exp);
         self.session.on_withdraw(&entry, from, self.now);
         self.since.moved(&entry);
-        self.route_and_travel(entry.job(), &[from]);
+        self.reroute(entry.job(), from);
+    }
+
+    /// `job`, moved off `from` by a failure there, is routed again from it. Under a timetable that
+    /// `replans` it first comes back to `from`'s door at once (a join there, which routes it again
+    /// while another instrument of its class is up, `routing.rs`), after a [`Kind::Replan`]: the
+    /// rule re-plans with the moved work still unrouted, then routes it by the new plan.
+    fn reroute(&mut self, job: super::entry::Job, from: NodeId) {
+        if !(self.session.timetable() && self.session.replans()) {
+            return self.route_and_travel(job, &[from]);
+        }
+        if !self.events.kinds().any(|k| *k == Kind::Replan) {
+            self.events.push(self.now, Kind::Replan);
+        }
+        let minutes = self.minutes_for(job, from);
+        self.servers.list[from].expect(minutes, job.plates);
+        self.events.push(self.now, Kind::Join { job, node: from, minutes });
     }
 
     /// `node` is repaired. Work `node` may serve that waits at a STILL-DOWN instrument of its class (it was routed
@@ -102,7 +121,7 @@ impl Core<'_> {
         self.servers.list[node].up();
         self.servers.touch(node);
         self.carry_freed(node);
-        if self.session.timetable() {
+        if self.keeps_work() {
             return; // a timetable's work waits for its own instrument
         }
         let class = self.graph.nodes[node].traits;
@@ -110,8 +129,17 @@ impl Core<'_> {
         for n in down {
             let wanted: Vec<_> = self.servers.list[n].queue.iter().filter(|e| self.serves(node, e.job())).map(|e| e.id).collect();
             let waiting = self.servers.list[n].drain_where(|e| wanted.contains(&e.id));
-            waiting.into_iter().for_each(|e| self.reoffer(e, n));
+            waiting.into_iter().for_each(|e| self.offer_again(e, n));
         }
+    }
+
+    /// `entry`, waiting at the still-down `from`, is offered to the rule again at a repair:
+    /// routed at once, a re-planning rule included (a repair is not a failure: nothing re-plans).
+    fn offer_again(&mut self, entry: Entry, from: NodeId) {
+        self.record.rerouted(entry.exp);
+        self.session.on_withdraw(&entry, from, self.now);
+        self.since.moved(&entry);
+        self.route_and_travel(entry.job(), &[from]);
     }
 
     /// A cloud device refused the service started at `start` on `node`; answered now.
@@ -135,7 +163,7 @@ impl Core<'_> {
             return self.servers.touch(node);
         }
         self.since.moved(&entry);
-        self.route_and_travel(entry.retry(node), &[node]);
+        self.reroute(entry.retry(node), node);
     }
 
     fn abandon(&mut self, entry: Entry, node: NodeId) {

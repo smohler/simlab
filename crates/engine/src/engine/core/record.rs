@@ -24,6 +24,7 @@ use crate::demand::DemandEvent;
 use super::super::helpers::build_outcome;
 use crate::engine::Outcome;
 use crate::paths::{DotPath, ExperimentPath, Failure};
+use crate::planning::Key;
 
 /// A storage node a plate does not have yet (an owed plate of an oversized experiment).
 pub(super) const NO_HOME: NodeId = NodeId::MAX;
@@ -43,6 +44,8 @@ struct Book {
 pub(super) struct Record {
     books: Map<ExpId, Book>,
     done: Vec<Outcome>,
+    /// Every entry served so far: where, from when to when (a re-plan's fixed work, `snapshot`).
+    served: Map<Key, (NodeId, f64, f64)>,
 }
 
 impl Record {
@@ -63,6 +66,7 @@ impl Record {
     /// `entry`, carrying `plates`, was served at `node` from `start` to `end`.
     pub fn served(&mut self, entry: &Entry, plates: &[u16], node: NodeId, span: (f64, f64)) {
         let (start, end) = span;
+        self.served.insert(crate::scheduler::planned::key_of(entry), (node, start, end));
         for &p in plates {
             self.visit(entry.exp, p, node, (entry.ready, start - entry.ready, end));
             let dot = self.dot(entry.exp, p);
@@ -127,6 +131,11 @@ impl Record {
         let failures = (book.failures, book.rerouted);
         let path = ExperimentPath::assemble(event.experiment_id, event.priority, book.shape, book.dots, failures, book.admitted);
         self.done.push(build_outcome(event, book.admitted, path, copy));
+    }
+
+    /// Every entry served so far, by key: its instrument, start and end.
+    pub fn served_so_far(&self) -> &Map<Key, (NodeId, f64, f64)> {
+        &self.served
     }
 
     /// The finished experiments, in finish order.
