@@ -8,6 +8,9 @@ pub mod profiling;
 // and the rest resolve unchanged for every existing caller.
 pub use simlab_analysis::{benchmark, report, sizing, spread};
 pub use simlab_engine::{engine, planning, scheduler, transport};
+/// The CP-SAT planner, with the `cpsat` feature (it links OR-tools).
+#[cfg(feature = "cpsat")]
+pub use simlab_planning_cpsat as planning_cpsat;
 pub use simlab_model::{distributions, graph, parameters};
 pub use simlab_workload::{
     arrivals, demand, inputs, labweek, paths, periodic, priorities, protocol, streams,

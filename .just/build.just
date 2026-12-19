@@ -7,6 +7,13 @@ all: cli server web
 cli:
     cargo build --release --bin simlab
 
+# target/release/simlab with the CP-SAT planner (needs OR-tools)
+cli-cpsat:
+    # `cpsat` links OR-tools' shared library: Homebrew's (`brew install or-tools`) unless
+    # ORTOOLS_PREFIX names another installation (the directory holding its lib/). Not in `cli`,
+    # so everyday builds and CI need no OR-tools; the shipped builds (`update::cli`, `app`) have it.
+    cargo build --release --bin simlab --features cpsat
+
 # target/release/server
 server:
     # `cloud` (S-129): without it the Deploy panel cannot address a fleet. The one place the
@@ -42,7 +49,7 @@ web:
     bun web/tools/stamp.ts "$COMMIT" web/render.js web/analysis.js
     bun build web/apps/book/index.ts --outfile=web/docs.js --format=esm --define SIMLAB_STATIC="$STATIC"
 
-# simlab.app, the desktop app (macOS only)
+# simlab.app, the desktop app, with CP-SAT and OR-tools bundled (macOS only)
 app:
     ../scripts/desktop.sh
 

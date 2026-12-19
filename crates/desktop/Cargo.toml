@@ -23,3 +23,6 @@ tauri-build = { version = "~2.6.3", features = [] }
 # features across members, so a default-on `cloud` would reach every crate and the
 # `cfg(not(feature = "cloud"))` tests would silently vanish from the gate.
 cloud = ["simlab/cloud"]
+# The CP-SAT planner, which links OR-tools: off by default for the same reason, and because a plain
+# `cargo build --workspace` must not need OR-tools. `scripts/desktop.sh` turns it on for simlab.app.
+cpsat = ["simlab/cpsat"]

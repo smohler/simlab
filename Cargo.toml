@@ -35,6 +35,9 @@ members = [
   # A day planned before it runs: the timetable a run follows. Below the engine (which
   # depends on it), serde and serde_json only, wasm-safe.
   "crates/planning",
+  # A day planned by CP-SAT (OR-tools). Its model builds in pure Rust; only its `cpsat` feature
+  # links OR-tools, and only the root's `cpsat` feature (off by default) depends on it at all.
+  "crates/planning-cpsat",
   # The event core, the scheduling rules and the device transports.
   "crates/engine",
   # The scheduler comparison harness and the report.
@@ -81,6 +84,7 @@ simlab-journal = { path = "crates/journal" }
 simlab-model = { path = "crates/model" }
 simlab-workload = { path = "crates/workload" }
 simlab-planning = { path = "crates/planning" }
+simlab-planning-cpsat = { path = "crates/planning-cpsat" }
 simlab-engine = { path = "crates/engine" }
 simlab-analysis = { path = "crates/analysis" }
 chrono = "0.4"
@@ -117,6 +121,8 @@ simlab-model = { workspace = true }
 simlab-workload = { workspace = true }
 simlab-engine = { workspace = true }
 simlab-analysis = { workspace = true }
+# The CP-SAT planner (`planning_cpsat::CpSat`), only with the `cpsat` feature: it links OR-tools.
+simlab-planning-cpsat = { workspace = true, optional = true }
 
 # The `net/*` path dep (`shared`, net's wire vocabulary) is now an OPTIONAL dependency of
 # `simlab-engine`, behind its `cloud` feature (S-34): off by default is what holds B-28's invariant —
@@ -140,6 +146,10 @@ profiling = ["simlab-model/profiling", "simlab-engine/profiling"]
 # net's wire vocabulary and an HTTP client. NOT in `default`, and never to be added
 # there: the whole point is that a plain `cargo build` cannot become a networked binary.
 cloud = ["simlab-engine/cloud", "reqwest"]
+# The CP-SAT planner, re-exported as `simlab::planning_cpsat`. NOT in `default`: it links OR-tools'
+# shared library (`ORTOOLS_PREFIX`, Homebrew's by default), which a plain build, CI and the wasm
+# page do without. `just build::cli-cpsat` builds the CLI with it.
+cpsat = ["dep:simlab-planning-cpsat", "simlab-planning-cpsat/cpsat"]
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }
