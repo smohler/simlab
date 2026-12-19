@@ -103,15 +103,18 @@ mod tests {
         assert_ne!(env!("CARGO_BIN_NAME"), "simlab");
     }
 
-    /// macOS 13 at least (the cask's `depends_on macos:` says the same, #10), the hardened runtime
-    /// left at Tauri's default, on (the ad hoc build drops it again, `scripts/frameworks.sh`), and
-    /// no entitlements file: the web content runs in WebKit's own processes, so the app asks for
-    /// nothing Tauri does not. Read from the files the bundler reads: the compiled-in context
-    /// carries Tauri's defaults for the bundle's macOS settings, not these.
+    /// macOS 15 at least: Homebrew bottles OR-tools and the libraries it loads for macOS 15 and
+    /// later only, built to need it, and the app carries them (the release workflow fails if any
+    /// image in the bundle needs a newer macOS than this; the cask's `depends_on macos:` says the
+    /// same, #10). The hardened runtime is left at Tauri's default, on (the ad hoc build drops it
+    /// again, `scripts/frameworks.sh`), and there is no entitlements file: the web content runs in
+    /// WebKit's own processes, so the app asks for nothing Tauri does not. Read from the files the
+    /// bundler reads: the compiled-in context carries Tauri's defaults for the bundle's macOS
+    /// settings, not these.
     #[test]
-    fn the_bundle_targets_macos_13_with_the_hardened_runtime_and_no_entitlements() {
+    fn the_bundle_targets_macos_15_with_the_hardened_runtime_and_no_entitlements() {
         let configs = [include_str!("../tauri.conf.json"), include_str!("../tauri.bundle.conf.json")];
-        assert!(configs[0].contains(r#""minimumSystemVersion": "13.0""#), "{}", configs[0]);
+        assert!(configs[0].contains(r#""minimumSystemVersion": "15.0""#), "{}", configs[0]);
         for text in configs {
             assert!(!text.contains("hardenedRuntime") && !text.contains("entitlements"), "{text}");
         }

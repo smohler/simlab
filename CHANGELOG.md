@@ -26,7 +26,10 @@ The first public release, to be tagged `v0.1.0`.
   `git clone` and `SIMLAB_ROOT`, the app offers no Deploy or Logs panel, and `server` will
   not start outside a checkout.
 - The `simlab` CLI inside the desktop app (`simlab.app/Contents/MacOS/simlab`), linked to
-  the OR-tools the app carries. The app is built for Apple silicon, macOS 13 or later.
+  the OR-tools the app carries. The app is built for Apple silicon, macOS 15 or later.
+- A release workflow: a `v*` tag builds the app, signs it with the project's Developer ID,
+  notarizes and staples it, verifies it, and publishes the zip, its SHA-256 and this
+  changelog's section as a GitHub release.
 - The desktop app's bundle identifier, `io.github.smohler.simlab`, which names its data
   directory (`~/Library/Application Support/io.github.smohler.simlab`).
 - Lab file: workcells (`[[zone]]` with `copies` and `batches`), carrier kinds (`[[carrier]]`,
