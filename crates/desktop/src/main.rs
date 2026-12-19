@@ -44,10 +44,17 @@ fn setup(app: &mut App) -> Result<(), String> {
     window::open(app.handle(), port)
 }
 
+/// The app's configuration as Tauri compiled it in. Its package version is the About box's
+/// (`Menu::default`): `tauri.conf.json` states none, so Tauri takes this crate's, which is the
+/// workspace's (#5).
+fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
 fn main() {
     let built = tauri::Builder::default()
         .setup(|app| setup(app).or_else(|why| fail(&why)))
-        .build(tauri::generate_context!());
+        .build(context());
     let app = built.unwrap_or_else(|e| fail(&e.to_string()));
     app.run(|_, event| {
         // Quitting runs neither `Drop` nor a signal handler, so a fleet this run brought up
@@ -62,4 +69,28 @@ fn main() {
 fn fail(why: &str) -> ! {
     eprintln!("simlab: {why}");
     std::process::exit(1)
+}
+
+#[cfg(test)]
+mod tests {
+    /// `[workspace.package] version` in the root `Cargo.toml`: the one version source (#5).
+    fn workspace_version() -> String {
+        let toml = include_str!("../../../Cargo.toml");
+        let package = toml.split("[workspace.package]").nth(1).expect("a [workspace.package] table");
+        let line = package.lines().find(|l| l.starts_with("version = ")).expect("its version");
+        line["version = ".len()..].trim_matches('"').to_string()
+    }
+
+    /// The About box shows the package version Tauri compiled in, and that is the workspace's.
+    #[test]
+    fn the_about_box_shows_the_workspace_version() {
+        assert_eq!(super::context().package_info().version.to_string(), workspace_version());
+    }
+
+    /// The identifier names the app's data directory and its WebKit storage, so it is one under a
+    /// domain the project holds, and cannot change painlessly once the app is installed.
+    #[test]
+    fn the_bundle_identifier_is_the_projects_own() {
+        assert_eq!(super::context().config().identifier, "io.github.smohler.simlab");
+    }
 }
