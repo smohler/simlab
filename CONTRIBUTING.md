@@ -168,6 +168,83 @@ on the wasm32 build, and `cargo deny check`. The coverage-based CRAP score and L
   WebKit's own processes, so the app needs none, and Tauri adds none. The signed app is
   then notarized and stapled.
 
+
+### Cutting a release
+
+1. **The release pull request.** `[workspace.package] version` in `Cargo.toml` already
+   names the release (it was bumped when the last one was cut). Rename `## [Unreleased]`
+   in `CHANGELOG.md` to `## [<version>] - <YYYY-MM-DD>`; its link at the bottom of the
+   file is already there. If the version itself has to change (say a minor rather than a
+   patch release), change it in `Cargo.toml`, and in the CHANGELOG's heading, its "to be
+   tagged" line and its link, then run any cargo command (`cargo metadata --format-version 1
+   > /dev/null`) so `Cargo.lock`'s own entries follow, and commit the lock; never
+   `cargo update`, which would move pins such as `proc-macro-crate`. Merge it when CI is
+   green.
+2. **A dry run (optional).** Actions → Release → Run workflow on `main`
+   (`gh workflow run release.yml --ref main`) does everything but publish, and uploads the
+   zip as a workflow artifact. It takes about the same time as the release.
+3. **The tag.** On the merged `main`:
+   `git tag -a v<version> -m "simlab <version>" && git push origin v<version>`. The tag
+   must be `v` followed by the workspace version, or the workflow stops.
+4. **The workflow** (`.github/workflows/release.yml`, on `macos-15`, Apple silicon):
+   - stops before building unless the tag is `v<version>`, `CHANGELOG.md` has a dated
+     `## [<version>]` section, and all six Apple secrets are set: a release is never
+     published unsigned;
+   - installs the pinned toolchain with mise and OR-tools with Homebrew (whose version it
+     records in the log, the summary and the release notes, since Homebrew installs only
+     its current one), and builds the app with `scripts/desktop.sh`;
+   - signs every bundled library, then the CLI, then the app with the Developer ID, the
+     hardened runtime on and no entitlements, notarizes with `notarytool` and staples;
+   - verifies: `codesign --verify --deep --strict`; no image in the bundle needs a newer
+     macOS than `minimumSystemVersion`; every image carries the app's Team ID and the
+     hardened runtime; `spctl -a -vv` says `accepted`, `source=Notarized Developer ID`;
+     the bundled `simlab --version` is the tag's version; and the bundled CLI plans a day
+     with CP-SAT from outside the checkout;
+   - packages `simlab-<version>-macos-arm64.zip` (`ditto -c -k --keepParent`) and its
+     `.sha256`, and creates the GitHub release `v<version>` with both attached and the
+     CHANGELOG section, plus a line naming the macOS and OR-tools it was built with, as
+     its notes.
+5. **The tap.** Once `smohler/homebrew-tap` exists (#10), the release reaches Homebrew
+   through a pull request on the tap that sets `version` and `sha256` in
+   `Casks/simlab.rb` (the hash is the release's `.sha256` asset); the owner merges it when
+   `brew audit --cask --strict --online simlab` and `brew style` are clean. The cask's
+   `livecheck` reads the latest GitHub release, so `brew livecheck` names a release the
+   cask has not caught up with.
+6. **The next version.** Right after, a pull request bumps `[workspace.package] version`
+   and opens a new `## [Unreleased]` saying the tag it is to become, with that tag's link
+   at the bottom (the version test requires both).
+
+A release that fails is fixed on `main` and tagged again: delete the tag
+(`git push --delete origin v<version>`, `git tag -d v<version>`) and push it anew once
+the fix is merged. A release is never edited or uploaded by hand.
+
+### The owner's one-time setup (#4)
+
+Signing and notarization need an Apple Developer ID. Once:
+
+1. Enrol in the Apple Developer Program (individual).
+2. Create a **Developer ID Application** certificate and export it, with its private key,
+   from Keychain Access as a password-protected `.p12`.
+3. Create an App Store Connect API key with the Developer role, for `notarytool`;
+   download its `.p8` (it can be downloaded once) and note its Key ID and the Issuer ID.
+4. Add six repository secrets (Settings → Secrets and variables → Actions, or `gh secret
+   set`):
+
+   | Secret | Value |
+   |---|---|
+   | `APPLE_CERTIFICATE` | the `.p12`, base64 (`base64 -i cert.p12 \| gh secret set APPLE_CERTIFICATE`) |
+   | `APPLE_CERTIFICATE_PASSWORD` | the `.p12`'s password |
+   | `APPLE_SIGNING_IDENTITY` | `Developer ID Application: <name> (<TEAMID>)`, as `security find-identity -v -p codesigning` prints it |
+   | `APPLE_API_KEY` | the `.p8`, base64 (`base64 -i AuthKey_<id>.p8 \| gh secret set APPLE_API_KEY`) |
+   | `APPLE_API_KEY_ID` | the API key's Key ID |
+   | `APPLE_API_ISSUER` | the Issuer ID |
+
+5. Note the Team ID: the cask's caveats and `codesign -dv simlab.app` name it.
+
+The workflow reads all six or none: with none, a dry run builds an unsigned app and says
+so in its summary, and a tag fails before building; with some but not all, every run
+fails and names them.
+
 ## The demo
 
 `.github/workflows/pages.yml` builds the static page (`SIMLAB_STATIC=1 just build::web`)
