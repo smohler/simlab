@@ -145,6 +145,10 @@ simlab -p params.json --scheduler edf               # your parameters, one rule
 simlab --compare schedulers fcfs,sjf,edf            # rules side by side
 simlab --day-batch                                  # every experiment submitted at once, when the lab opens; prints the makespan
 simlab --day-batch --scheduler planned:srtf         # the day planned with srtf, then that plan followed through failures
+simlab --day-batch --scheduler replanned:srtf       # the same, the rest of the day planned again at each failure
+simlab --day-batch --scheduler planned:cpsat --plan-objective makespan --plan-budget 10   # planned by CP-SAT (shipped builds)
+simlab --day-batch --scheduler planned:srtf --save-plan day.json   # plan once, then follow it again:
+simlab --day-batch --follow-plan day.json -p other-failures.json   # the same day under other failures
 simlab --experiments week.json --schedule out.json  # the timetable, step by step
 simlab --size-lab --experiments week.json --pick 8  # the 8-instrument lab, as a file for --lab
 simlab --kind Imager --size-lab --lab my.toml --experiments week.json   # imagers per bench
@@ -164,7 +168,11 @@ The default is `fcfs`. 31 rules are the algorithm their name says; `adaptive`, `
 | Placement | `heft` `mct` `benchaware` `ewr` `ldr` |
 | Carriers | `ucf` `car` |
 
-Any rule can also plan the day in advance: `planned:<rule>` (e.g. `planned:srtf`) runs the rule on the day with no failures, records the timetable it made (each instrument's order of work, where each step goes, the order of admission), then runs the day following that timetable. A failure keeps the work at its instrument until the repair, and everything after it shifts right in the same order (right-shift repair).
+Any rule can also plan the day in advance: `planned:<rule>` (e.g. `planned:srtf`) runs the rule on the day with no failures, records the timetable it made (each instrument's order of work, where each step goes, the order of admission), then runs the day following that timetable. A failure keeps the work at its instrument until the repair, and everything after it shifts right in the same order (right-shift repair). `replanned:<rule>` repairs differently: at each failure the rest of the day is planned again, by the rule's own run from that instant with no further failures.
+
+In place of a rule the day can be planned by CP-SAT (OR-tools' constraint solver): `planned:cpsat` and `replanned:cpsat`. `--plan-objective` says what it minimises (`time-to-result`, the default: the total of every experiment's time to result; or `makespan`) and `--plan-budget` how long it searches each time it plans, in CP-SAT's deterministic time (about a second each on one worker, so one budget gives one plan on any machine; the solver's own setup is not counted, and a large day takes far longer than its budget). The params file says the same as `plan_objective` and `plan_budget`. `--save-plan FILE` writes the day's plan before following it; `--follow-plan FILE` follows a saved plan instead of planning again, refused unless it is a plan of that run's day (its lab, work and seed). A planned day prints its plan beside what happened: the plan's mean time to result and makespan, the run's, and how many times the day was planned again.
+
+**Where each planner is.** A rule's simulation plans everywhere: the command line, the desktop app and the web page. CP-SAT plans in the command line and the desktop app built with it (`just update::cli`, `just build::cli-cpsat`, the shipped app), and never on the web page: the page's engine is WebAssembly, and OR-tools has no build for it. A build without CP-SAT refuses `planned:cpsat` by name, saying how to get it.
 
 A rule that ranks on something the work doesn't say (a deadline for `edf`, tickets for `lottery`) switches it on for generated work and says so under "Inputs supplied"; an experiments file without it is refused by name. At the default load the queues are short and most rules score alike. The page's Help view describes each rule.
 

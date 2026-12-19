@@ -24,6 +24,7 @@ fn main() {
     let cli = Cli::parse();
     dispatch::reject_multi_run_modes(&cli);
     dispatch::reject_unsupported_lab(&cli);
+    cli::plan::refuse_other_modes(&cli);
     if handle_special_modes(&cli) {
         return;
     }

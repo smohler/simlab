@@ -28,6 +28,9 @@ pub struct Results {
     /// last result counted. `None` when the work is not a generated batch, or nothing was counted.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub makespan: Option<f64>,
+    /// A planned day's plan, beside what happened (issue #83); `None` for a rule deciding as it goes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<super::DayPlan>,
     pub execution_efficiency: f64,
     pub facility_utilization: f64,
     pub system_efficiency: f64,

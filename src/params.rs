@@ -74,6 +74,7 @@ fn apply_optional_params(p: &mut parameters::Parameters, cli: &Cli) {
     apply_scheduler_param(p, cli);
     apply_lab_param(p, cli);
     apply_day_batch_param(p, cli);
+    crate::cli::plan::apply(p, cli);
 }
 
 /// `--day-batch [MINUTE]`: the generated work as one batch (`Parameters::day_batch`); with no
@@ -107,16 +108,18 @@ fn apply_lab_param(p: &mut parameters::Parameters, cli: &Cli) {
     graph::lab::apply(p, &manifest);
 }
 
-/// `--scheduler` overrides `scheduler_type`, and validates HERE rather than at
-/// construction: `from_name` falls back to fcfs silently, so a typo would
-/// otherwise run the wrong algorithm under the requested label.
+/// `--scheduler` overrides `scheduler_type`, and the rule is validated HERE, whichever set it,
+/// rather than at construction: `from_name` falls back to fcfs silently, so a typo (or
+/// `planned:cpsat` in a build without CP-SAT, from a params file) would otherwise run the wrong
+/// algorithm under the requested label.
 fn apply_scheduler_param(p: &mut parameters::Parameters, cli: &Cli) {
-    let Some(ref name) = cli.scheduler else { return };
-    if let Err(e) = scheduler::try_from_name(name) {
+    if let Some(ref name) = cli.scheduler {
+        p.scheduler_type = name.clone();
+    }
+    if let Err(e) = scheduler::try_from_name(&p.scheduler_type) {
         eprintln!("Error: {e}");
         std::process::exit(1);
     }
-    p.scheduler_type = name.clone();
 }
 
 /// `--facility-size` lands here, alongside every other CLI override, so plain

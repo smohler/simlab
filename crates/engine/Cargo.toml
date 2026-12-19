@@ -15,6 +15,9 @@ serde = { workspace = true }
 rand = { workspace = true }
 simlab-workload = { workspace = true }
 simlab-planning = { workspace = true }
+# The CP-SAT planner (`planned:cpsat`, `replanned:cpsat`), only with the `cpsat` feature: it links
+# OR-tools. Without it those names are refused, saying the build lacks it.
+simlab-planning-cpsat = { workspace = true, optional = true }
 
 # Cloud transport only (`transport::cloud`, every `cfg(feature = "cloud")` arm): net's wire
 # vocabulary, a blocking HTTP client and the stamp timestamps. Optional and off by default,
@@ -34,3 +37,6 @@ serde_json = { workspace = true }
 profiling = []
 # `transport::Cloud` and its stub queue. NOT in `default`.
 cloud = ["dep:shared", "dep:reqwest", "dep:chrono"]
+# The CP-SAT planner behind `planned:cpsat` and `replanned:cpsat`; forwarded from the root's
+# `cpsat`. NOT in `default`: it links OR-tools, which wasm and CI do without.
+cpsat = ["dep:simlab-planning-cpsat", "simlab-planning-cpsat/cpsat"]

@@ -37,6 +37,14 @@ fn navigate(own: &Url, target: &Url) -> bool {
     same_origin(own, target)
 }
 
+/// What the page is told before it loads: that it is in the app, and whether the app's server
+/// plans with CP-SAT (the `cpsat` feature, which links OR-tools; never the web page's).
+const INIT: &str = if cfg!(feature = "cpsat") {
+    "window.simlabDesktop = true; window.simlabCpSat = true"
+} else {
+    "window.simlabDesktop = true; window.simlabCpSat = false"
+};
+
 /// Open the main window on `http://127.0.0.1:<port>/`.
 pub fn open(app: &AppHandle, port: u16) -> Result<(), String> {
     let url: Url = format!("http://127.0.0.1:{port}/").parse().map_err(|e| format!("bad url: {e}"))?;
@@ -50,8 +58,9 @@ pub fn open(app: &AppHandle, port: u16) -> Result<(), String> {
         .background_color(Color(19, 22, 29, 255))
         // The page imports files with HTML5 drag and drop, which the native handler would eat.
         .disable_drag_drop_handler()
-        // A bug report says which front end it came from (web/apps/report/facts.ts).
-        .initialization_script("window.simlabDesktop = true")
+        // A bug report says which front end it came from (web/apps/report/facts.ts), and the page
+        // offers CP-SAT planning when this app's server has it (web/lib/settings/dayplan.ts).
+        .initialization_script(INIT)
         .on_navigation(move |target| navigate(&own, target))
         // wry has already put the file in the user's Downloads under a name that does not
         // exist yet, so a download only has to be allowed to go ahead.
@@ -106,5 +115,14 @@ mod tests {
         let page = include_str!("../../../web/lib/bugreport/issue.ts");
         let at = page.split("NEW_ISSUE = \"").nth(1).and_then(|s| s.split('"').next());
         assert!(is_new_issue(&url(at.expect("NEW_ISSUE in issue.ts"))));
+    }
+
+    /// The page offers CP-SAT exactly when this app's server can plan with it, under the name
+    /// the page reads.
+    #[test]
+    fn the_page_is_told_whether_the_server_plans_with_cp_sat() {
+        let page = include_str!("../../../web/lib/settings/dayplan.ts");
+        assert!(page.contains("simlabCpSat?: unknown }).simlabCpSat === true"));
+        assert!(INIT.contains(&format!("window.simlabCpSat = {}", cfg!(feature = "cpsat"))));
     }
 }

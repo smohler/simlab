@@ -7,6 +7,7 @@
 //!   where each may run and for how long, the precedence and transit between them; and the
 //!   [`Planner`] that answers one with a timetable.
 //! - [`check`]: does a timetable satisfy its problem ([`Problem::check`], [`Violation`])?
+//! - [`figures`]: when a timetable says each experiment ends ([`Problem::planned_ends`]).
 //!
 //! The crate depends on nothing else in the workspace (serde and serde_json only), so every layer and the
 //! engine can use it, and it compiles to wasm. The engine depends on it: its job vocabulary
@@ -14,6 +15,7 @@
 //! builds a [`Problem`] from a run.
 
 pub mod check;
+pub mod figures;
 pub mod problem;
 pub mod timetable;
 

@@ -85,6 +85,8 @@ fn minimal_params_base() -> Parameters {
         steps_distribution: None,
         storage_capacity: DEFAULT_STORAGE_CAPACITY,
         scheduler_type: default_scheduler_type(),
+        plan_objective: default_plan_objective(),
+        plan_budget: default_plan_budget(),
         sim_duration: None,
         priority_min: DEFAULT_PRIORITY_MIN,
         priority_max: DEFAULT_PRIORITY_MAX,

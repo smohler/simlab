@@ -12,7 +12,8 @@
 // Pure: no store, no DOM. `lib/settings/params.ts` applies what this returns.
 import { VARIANT_FIELDS } from "../distributions/types.js";
 import { setting } from "./registry.js";
-import { SCHEDULER_ALIASES, SCHEDULER_NAMES } from "./schedulers.js";
+import { SCHEDULER_ALIASES } from "./schedulers.js";
+import { isKnownRule, needsServer } from "./dayplan.js";
 import type { DistValue, Setting, Value } from "./types.js";
 
 export interface ParamsRead {
@@ -80,8 +81,15 @@ function checkMix(s: Setting, v: unknown): Value | ParamsError {
 }
 
 function checkScheduler(s: Setting, v: unknown): Value | ParamsError {
-  const known = typeof v === "string" && SCHEDULER_NAMES.includes(v);
-  return known ? v : fail(s, `is ${shown(v)}, not one of the 34 rule names`);
+  const known = typeof v === "string" && isKnownRule(v);
+  const cpsat = typeof v === "string" && needsServer(v) ? " (CP-SAT plans only in the desktop app and the command line)" : "";
+  return known ? v : fail(s, `is ${shown(v)}, not one of the 34 rule names, planned:<rule> or replanned:<rule>${cpsat}`);
+}
+
+// One of the setting's options (`plan_objective`), as the engine checks it.
+function checkEnum(s: Setting, v: unknown): Value | ParamsError {
+  const options = s.options ?? [];
+  return typeof v === "string" && options.includes(v) ? v : fail(s, `is ${shown(v)}, not one of ${options.join(", ")}`);
 }
 
 // An old rule name's new one, or the value as given.
@@ -95,6 +103,7 @@ const CHECKS: Partial<Record<Setting["kind"], Check>> = {
   ratios: checkRatios,
   mix: checkMix,
   scheduler: checkScheduler,
+  enum: checkEnum,
 };
 
 function parse(text: string): { file: Record<string, unknown> } | ParamsError {

@@ -81,6 +81,8 @@ export const SETTINGS: readonly Setting[] = [
   S("Failures", "Down time", "Minutes out per failure", "downtime", 60, { ...MINUTES, baked: true }),
   S("Failures", "Plates thrown away", "Share", "trash_probability", 0.2, { step: 0.01, min: 0, max: 1 }),
   S("Scheduling", "Scheduling rule", "One of 34", "scheduler_type", "fcfs", { baked: true }, "scheduler"),
+  S("Scheduling", "CP-SAT plans for", "Day planned by CP-SAT", "plan_objective", "time_to_result", { options: ["time_to_result", "makespan"] }, "enum"),
+  S("Scheduling", "CP-SAT budget", "Solver time units per plan", "plan_budget", 5, { step: 1, min: 0.1 }),
   S("Run", "Seed", "Same seed, same week", "seed", 42, { ...INT, baked: true }, "number", "flag"),
   S("Run", "Where it runs", "local or cloud", "fidelity", "local", { options: ["local", "cloud"] }, "enum", "flag"),
   S("Run", "Time factor", "Cloud runs only", "time_factor", 1, { step: 0.5, min: 0.01, baked: true }, "number", "flag"),

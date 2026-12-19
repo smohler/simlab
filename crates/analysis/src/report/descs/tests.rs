@@ -44,3 +44,11 @@ fn a_replanned_rule_is_described_as_planned_again_and_an_unknown_one_is_not() {
     assert!(scheduler_desc("replanned:srtf").is_some_and(|d| d.contains("planned again")));
     assert_eq!(scheduler_desc("replanned:nosuchscheduler"), None);
 }
+
+/// CP-SAT's two forms say what the solver is given and what it leaves out, in every build.
+#[test]
+fn the_cp_sat_forms_are_described_and_say_what_the_problem_leaves_out() {
+    assert!(scheduler_desc("planned:cpsat").is_some_and(|d| d.contains("CP-SAT") && d.contains("right-shift") && d.contains("staffed hours")));
+    assert!(scheduler_desc("replanned:cpsat").is_some_and(|d| d.contains("planned again by CP-SAT")));
+    assert_eq!(scheduler_desc("cpsat"), None);
+}

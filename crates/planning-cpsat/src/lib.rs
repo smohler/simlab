@@ -14,9 +14,12 @@
 //! - **Never worse than its start.** The starting solution is complete (every auxiliary variable
 //!   too), or the solver would discard it; and when the solver finds nothing better within its
 //!   budget, the starting solution is the answer.
-//! - **Re-plans** (a problem posed with a run's state) search without presolve: from a feasible
-//!   start the search improves at once, where presolving thousands of optional intervals would
-//!   spend the budget before searching.
+//! - **No presolve.** The search starts from a feasible start and improves on it at once, where
+//!   presolving thousands of optional intervals spends the budget before searching, and more:
+//!   its probing is not held to the budget (a whole day of 900 experiments, a re-plan's start
+//!   or not, presolved for minutes on a budget of 2). Re-plans searched without it from the
+//!   first; a day planned from its start does too since the CLI and the app plan whole days
+//!   (issue #83).
 //! - **Deterministic.** The budget is the solver's deterministic time, with a fixed seed, so one
 //!   seed gives one day on any machine.
 //! - Not on the web page: the engine runs there as wasm, and OR-tools has no wasm build.
@@ -45,7 +48,7 @@ mod solvetests;
 
 pub use day::Objective;
 
-use simlab_planning::{Problem, Status, Timetable};
+use simlab_planning::{Problem, Timetable};
 
 /// The CP-SAT planner. Its `source` in a timetable is `cpsat`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,11 +69,6 @@ impl Default for CpSat {
 /// What a timetable made here names as its source.
 pub const SOURCE: &str = "cpsat";
 
-/// Is `problem` posed from a run's state (anything fixed, bound or down, or a clock past zero)?
-fn is_replan(problem: &Problem) -> bool {
-    problem.now > 0.0 || !problem.down.is_empty() || problem.ops.iter().any(|o| o.status != Status::Open)
-}
-
 /// The starting solution as a timetable: `start` right-shifted onto `problem` (the problem's own
 /// order without one). Feasible for `problem` by construction; what [`CpSat`] answers when the
 /// solver finds nothing better.
@@ -88,7 +86,7 @@ impl simlab_planning::Planner for CpSat {
             return answer::timetable(&g, &s, SOURCE);
         }
         let day::Day { model, vars, start_objective } = day::build(&g, &s, self.objective);
-        let search = solve::Search { work: budget.seconds, seed: self.seed, workers: self.workers, presolve: !is_replan(problem) };
+        let search = solve::Search { work: budget.seconds, seed: self.seed, workers: self.workers, presolve: false };
         let r = solve::solve(&model.finish(), &search);
         // A malformed model is a bug here, never a reason to fall back quietly.
         assert_ne!(r.status, proto::MODEL_INVALID, "CP-SAT refused the model: {}", r.solution_info);

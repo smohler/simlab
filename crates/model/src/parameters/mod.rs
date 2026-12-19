@@ -7,6 +7,7 @@ mod caps;
 mod deprecated;
 mod derived;
 mod hours;
+mod plan;
 mod serde;
 
 #[cfg(test)]
@@ -16,6 +17,7 @@ pub use caps::*;
 pub use defaults::*;
 pub use facility::FacilitySize;
 pub use hours::Hours;
+pub use plan::PLAN_OBJECTIVES;
 pub use types::*;
 
 impl Default for Parameters {

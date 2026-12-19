@@ -51,6 +51,7 @@ impl Parameters {
         self.check_hours()?;
         self.check_class_mix()?;
         self.check_layout_size()?;
+        self.check_plan()?;
         self.check_frame()
     }
 

@@ -58,7 +58,8 @@ pub struct Cli {
     /// Queueing algorithm, overriding the params file (34 available; an unknown
     /// name is an error listing them all). `planned:<rule>` (e.g. planned:srtf)
     /// plans the day with the rule, then follows that timetable through failures;
-    /// `replanned:<rule>` also plans the rest of the day again with it at each failure
+    /// `replanned:<rule>` also plans the rest of the day again with it at each failure;
+    /// `planned:cpsat` and `replanned:cpsat` plan with CP-SAT (a build with the cpsat feature)
     #[arg(long, value_name = "NAME")]
     pub scheduler: Option<String>,
 
@@ -202,6 +203,9 @@ pub struct Cli {
 
     #[command(flatten)]
     pub sizing: super::sizing::SizingArgs,
+
+    #[command(flatten)]
+    pub plan: super::plan::PlanArgs,
 }
 
 impl Cli {
