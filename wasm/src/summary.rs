@@ -84,7 +84,7 @@ type Scenario = (graph::Graph, Vec<demand::DemandEvent>);
 fn run(params_json: &str, lab_json: &str, experiments: &str, seed: u64) -> Result<(graph::Graph, engine::Results), String> {
     let mut params = crate::lab::params(params_json)?;
     let (g, events) = scenario(&mut params, lab_json, experiments, seed)?;
-    let sched = scheduler::from_name(&params.scheduler_type);
+    let sched = scheduler::try_from_name(&params.scheduler_type)?;
     let r = engine::run(&g, &params, &events, seed, &*sched);
     Ok((g, r))
 }

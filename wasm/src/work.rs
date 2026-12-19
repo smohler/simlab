@@ -74,7 +74,7 @@ pub fn simulate_experiments(params_json: &str, experiments_json: &str, lab_json:
 
 fn run_file(mut p: parameters::Parameters, text: &str, lab_json: &str, seed: u64) -> Result<String, String> {
     let (g, events) = protocol::scenario(&mut p, text, lab(lab_json)?.as_ref(), seed)?;
-    let sched = scheduler::from_name(&p.scheduler_type);
+    let sched = scheduler::try_from_name(&p.scheduler_type)?;
     Ok(serialize(&g, &engine::run(&g, &p, &events, seed, &*sched)))
 }
 

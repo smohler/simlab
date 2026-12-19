@@ -66,6 +66,8 @@ cli:
     --class-mix 2,1,1
     --lab labs/small.toml
     --sweep dist_balance=3
+    --day-batch --scheduler planned:srtf
+    --day-batch --scheduler replanned:srtf --plan-objective makespan --plan-budget 2
     ARGS
     rm -f "$PARAMS"
     exit $FAILED

@@ -104,6 +104,10 @@ impl Session for Live {
         self.current.borrow_mut().on_replan(now);
     }
 
+    fn day_plan(&self) -> Option<crate::engine::DayPlan> {
+        self.current.borrow().day_plan()
+    }
+
     fn carry(&self, ctx: &CarryCtx) -> usize {
         self.current.borrow().carry(ctx)
     }

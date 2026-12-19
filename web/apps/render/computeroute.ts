@@ -3,6 +3,8 @@
 // total_experiments and in facility size (bpa*ipb), so past either threshold
 // the WASM path stalls the debounced loop — offload to the server instead.
 // Thresholds from the profiling notes (docs/TESTING.md), before the event core: 8000 exp ~2.2s, 25000 ~19.7s.
+import { needsServer } from "../../lib/settings/dayplan.js";
+
 const MAX_WASM_EXPERIMENTS = 8000;
 const MAX_WASM_INSTRUMENTS = 400; // e.g. 20x20; medium 10x10=100 stays WASM.
 
@@ -20,6 +22,8 @@ export interface RouteParams {
   ipb_num: number;
   samples_max?: number;
   steps_max?: number;
+  /** A day planned by CP-SAT needs the app's server: the browser's engine has no OR-tools. */
+  scheduler_type?: string;
 }
 
 export type ComputeRoute = "wasm" | "server";
@@ -36,6 +40,7 @@ export function computeRoute(p: RouteParams, fidelity: Fidelity = "local"): Comp
   // A cloud run is never in-browser, at any size: the fleet lives behind the
   // server, and WASM has neither the bridge nor a socket to reach it with.
   if (fidelity === "cloud") return "server";
+  if (p.scheduler_type !== undefined && needsServer(p.scheduler_type)) return "server";
   const heavy =
     p.total_experiments > MAX_WASM_EXPERIMENTS ||
     p.bpa_num * p.ipb_num > MAX_WASM_INSTRUMENTS ||

@@ -163,3 +163,27 @@ fn a_declared_lab_is_under_the_ceilings_too() {
     let params = parameters::Parameters { storage_capacity: parameters::MOST_SLOTS + 1, class_mix: [1.0, 0.0, 0.0], ..small() };
     assert!(run_lab(&params, &lab(), 42, "local").unwrap_err().contains("storage_capacity"));
 }
+
+/// A rule the server does not have is refused by name on every route, never run as fcfs under
+/// its label: a typo, and CP-SAT on a server built without it (the web page's).
+#[test]
+fn a_rule_the_server_lacks_is_refused_by_name() {
+    let mut names = vec!["nosuchrule"];
+    if cfg!(not(feature = "cpsat")) {
+        names.push("planned:cpsat");
+    }
+    for name in names {
+        let params = parameters::Parameters { scheduler_type: name.into(), class_mix: [1.0, 0.0, 0.0], ..small() };
+        assert!(run(&params, 42, "local").unwrap_err().contains(&format!("unknown scheduler '{name}'")), "{name}");
+        assert!(run_lab(&params, &lab(), 42, "local").is_err(), "{name}");
+    }
+}
+
+/// A planned day run through the server carries its plan beside what happened (`Results.plan`).
+#[test]
+fn a_planned_day_reports_its_plan() {
+    let params = parameters::Parameters { scheduler_type: "replanned:srtf".into(), ..small() };
+    let plan = run(&params, 42, "local").expect("a planned day runs").results.plan.expect("its plan");
+    assert_eq!(plan.planner, "srtf");
+    assert!(plan.result_time.is_some_and(|t| t > 0.0) && plan.makespan.is_some());
+}

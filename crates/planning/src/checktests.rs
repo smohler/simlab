@@ -182,3 +182,21 @@ fn a_problem_round_trips_through_json() {
     let back: Problem = serde_json::from_str(&serde_json::to_string(&p).expect("plain data")).expect("reads back");
     assert_eq!(back, p);
 }
+
+/// The valid day's ends: plate 1's return ends last, at 28 + 1 = 29.
+#[test]
+fn a_valid_day_ends_when_its_last_entry_does() {
+    let p = problem();
+    assert_eq!(p.planned_ends(&day(&p, &VALID)).map(|e| e.into_iter().collect::<Vec<_>>()), Some(vec![(0, 29.0)]));
+}
+
+/// A plan that breaks the problem, or names no start, says nothing of when the day ends.
+#[test]
+fn a_plan_that_breaks_its_problem_or_has_no_starts_has_no_ends() {
+    let p = problem();
+    assert_eq!(p.planned_ends(&day(&p, &with(&[(2, B1, 13.0)]))), None);
+    let mut untimed = Timetable::new("hand");
+    VALID.iter().for_each(|&(n, i, _)| untimed.push(n, p.ops[i].key, None));
+    assert_eq!(p.check(&untimed), Ok(()), "precondition: the order is valid");
+    assert_eq!(p.planned_ends(&untimed), None);
+}

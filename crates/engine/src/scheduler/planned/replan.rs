@@ -7,9 +7,11 @@
 //! with failures off from the instant, and record the timetable it produces. A simulated day costs
 //! milliseconds (a week of thousands of experiments, about half a second), and that cost is paid
 //! at every failure. Everything is drawn from the run's own seed, so one seed gives one day,
-//! every re-plan included.
+//! every re-plan included. `replanned:cpsat` re-plans with CP-SAT instead (`planner.rs`), from the
+//! plan it replaces, within `Parameters::plan_budget` each time.
 
-use super::{intern, plan_day, Follow, Recorder};
+use super::planner::{ByRule, DayPlanner};
+use super::{intern, Follow, Recorder};
 use crate::engine::core::{Continue, Snapshot};
 use crate::inputs::{Input, Need, REPLANNED};
 use crate::planning::{Budget, Planner, Problem, Timetable, Violation};
@@ -42,11 +44,11 @@ pub struct Revision {
     pub check: Result<(), Violation>,
 }
 
-/// The re-planning of one run: the rule it plans with, and its revisions (what
-/// [`Replanned::revisions`] reads). A copy (a snapshot's continuation) keeps a log of its own,
-/// empty, so a continuation never writes into the run's.
+/// The re-planning of one run: who plans, and its revisions (what [`Replanned::revisions`]
+/// reads). A copy (a snapshot's continuation) keeps a log of its own, empty, so a continuation
+/// never writes into the run's.
 pub(super) struct Replanner {
-    rule: Arc<dyn Scheduler>,
+    planner: Arc<dyn DayPlanner>,
     log: Log,
 }
 
@@ -54,33 +56,42 @@ type Log = Arc<Mutex<Vec<Revision>>>;
 
 impl Clone for Replanner {
     fn clone(&self) -> Self {
-        Self { rule: self.rule.clone(), log: Log::default() }
+        Self { planner: self.planner.clone(), log: Log::default() }
     }
 }
 
 impl Replanner {
     /// The plan that replaces `current` at the failure `now` is a snapshot of: the rest of the
-    /// day's problem, answered by the simulation planner under the rule.
+    /// day's problem, answered by the planner (the rule's simulation, or CP-SAT).
     pub fn revise(&self, now: &Snapshot, current: &Timetable) -> Timetable {
         let problem = now.problem();
-        let plan = Simulation { snapshot: now, rule: &*self.rule }.plan(&problem, Some(current), Budget { seconds: f64::INFINITY });
+        let plan = self.planner.replan(now, &problem, current);
         let check = problem.check(&plan);
         self.log.lock().expect("the re-plans").push(Revision { at: now.now(), plan: plan.clone(), check });
         plan
     }
 }
 
-/// `replanned:<rule>`: see the module header. It reads what the planning rule reads.
+/// `replanned:<planner>`: see the module header (`replanned:cpsat` re-plans with CP-SAT, from the
+/// plan it replaces). It reads what the planning rule reads. Given a plan made beforehand (a
+/// saved one, [`Replanned::by`]), each run starts from that plan instead of planning its day.
 pub struct Replanned {
-    rule: Arc<dyn Scheduler>,
+    planner: Arc<dyn DayPlanner>,
     name: &'static str,
     log: Log,
+    plan: Option<Arc<Timetable>>,
 }
 
 impl Replanned {
+    /// `replanned:<rule>`, re-planned by the rule's simulation.
     pub fn new(rule: Box<dyn Scheduler>) -> Self {
-        let name = intern(format!("{REPLANNED}{}", rule.name()));
-        Self { rule: Arc::from(rule), name, log: Log::default() }
+        Self::by(Arc::new(ByRule(Arc::from(rule))), None)
+    }
+
+    /// Re-planned by `planner`, starting from `plan` when given, else from the planner's day.
+    pub fn by(planner: Arc<dyn DayPlanner>, plan: Option<Timetable>) -> Self {
+        let name = intern(format!("{REPLANNED}{}", planner.name()));
+        Self { planner, name, log: Log::default(), plan: plan.map(Arc::new) }
     }
 
     /// The re-plans the last run made at its failures, in order.
@@ -95,13 +106,13 @@ impl Scheduler for Replanned {
     }
 
     fn needs(&self) -> &'static [(Input, Need)] {
-        self.rule.needs()
+        self.planner.needs()
     }
 
     fn session(&self, init: &Init) -> Box<dyn Session> {
-        let plan = plan_day(init.graph, init.params, init.events, init.seed, &*self.rule);
+        let plan = self.plan.clone().unwrap_or_else(|| Arc::new(self.planner.plan_day(init)));
         self.log.lock().expect("the re-plans").clear();
-        let replanner = Replanner { rule: self.rule.clone(), log: self.log.clone() };
-        Box::new(Follow::replanning(Arc::new(plan), init, replanner))
+        let replanner = Replanner { planner: self.planner.clone(), log: self.log.clone() };
+        Box::new(Follow::replanning(plan, init, replanner))
     }
 }

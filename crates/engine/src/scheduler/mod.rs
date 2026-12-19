@@ -29,7 +29,7 @@ pub use context::{AdmitCtx, Candidate, CarrierView, CarryCtx, HoldCtx, MoveView,
 pub use session::{Fork, Init, Scheduler, Served, Session};
 pub use registry::{from_name, names, try_from_name};
 pub use switching::{Switch, Switching};
-pub use planned::{day_problem, plan_day, Following, Planned, Recorder, Replanned, Simulation};
+pub use planned::{day_problem, plan_day, DayPlanner, Following, Form, Planned, Recorder, Replanned, Simulation};
 
 // The six scheduler counters and their `record_*` bump helpers were removed here
 // (task 6): nothing in the tree ever called a `record_*`, so `print_scheduler_profile`

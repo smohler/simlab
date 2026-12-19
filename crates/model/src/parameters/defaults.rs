@@ -49,6 +49,18 @@ pub fn default_scheduler_type() -> String {
     "fcfs".to_string()
 }
 
+/// CP-SAT plans for the total time to result unless told the makespan.
+pub fn default_plan_objective() -> String {
+    "time_to_result".to_string()
+}
+
+/// Five units of CP-SAT's deterministic time per plan.
+pub const DEFAULT_PLAN_BUDGET: f64 = 5.0;
+
+pub fn default_plan_budget() -> f64 {
+    DEFAULT_PLAN_BUDGET
+}
+
 pub fn default_sim_duration() -> Option<f64> {
     None
 }

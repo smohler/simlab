@@ -86,7 +86,8 @@ fn prepare_run(
     if cli.verbose {
         print_graph_summary(&g, params, cli.show_traits);
     }
-    let scheduler = scheduler::from_name(&params.scheduler_type);
+    let day = cli::plan::Day { params, graph: &g, events: &events, seed: cli.seed };
+    let scheduler = cli::plan::rule(&day, cli).unwrap_or_else(|| scheduler::from_name(&params.scheduler_type));
     (g, events, scheduler)
 }
 

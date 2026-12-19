@@ -9,6 +9,11 @@
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
+    match name {
+        "planned:cpsat" => return Some(PLANNED_CPSAT_DESC),
+        "replanned:cpsat" => return Some(REPLANNED_CPSAT_DESC),
+        _ => {}
+    }
     if name.strip_prefix(crate::inputs::PLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
         return Some(PLANNED_DESC);
     }
@@ -26,6 +31,12 @@ const PLANNED_DESC: &str = "A day planned beforehand, then followed with right-s
 
 /// `replanned:<rule>`, any rule above (`scheduler::planned::replan`).
 const REPLANNED_DESC: &str = "A day planned beforehand and planned again at every failure: the named rule's run of the day with no failures is recorded as a timetable and followed as a planned rule follows it. At each failure, the rest of the day is planned again from the run as it stands: a copy of the run continues under the named rule from that instant with no further failures, and the timetable it produces replaces the plan. What started stays as it was, what the failure moved goes where the new plan sends it, and the failed instrument is out until its repair. One more simulated day per failure.";
+
+/// `planned:cpsat` (`scheduler::planned::cpsat`, builds with the `cpsat` feature).
+const PLANNED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT (OR-tools' constraint solver), then followed with right-shift repair as planned:<rule> follows its plan: the day's work is posed as a flexible job shop (each operation on one of the instruments that may serve it, one at a time on each, after its predecessors and the transit between benches) and solved for the objective set (plan_objective: total time to result, or makespan) within the budget set (plan_budget, the solver's deterministic time, so one budget gives one plan). The search starts from every operation placed as early as it can go in submission order, and the plan is never worse than that start. The problem leaves out staffed hours, operators and carriers, so where a lab has them the day runs later than planned, in the plan's order.";
+
+/// `replanned:cpsat`.
+const REPLANNED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT, as planned:cpsat plans it, and planned again by CP-SAT at every failure: the rest of the day is posed from the run as it stands (what started is fixed, what waits is bound to its instrument, what the failure moved is free from where it stands, a failed instrument is out until its repair) and solved from the plan it replaces, within plan_budget each time.";
 
 const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (

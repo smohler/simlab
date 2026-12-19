@@ -20,6 +20,7 @@
 
 use super::record::key_of;
 use crate::engine::core::{Entry, ExpId, NodeId, Snapshot, MAX_ATTEMPTS};
+use crate::engine::DayPlan;
 use crate::graph::STORAGE_TRAITS;
 use crate::planning::{Key, Timetable};
 use super::replan::Replanner;
@@ -34,16 +35,18 @@ pub(super) struct Follow {
     book: Book,
     /// What re-plans the rest of the day at a failure (`replan.rs`), if the plan is revised.
     replan: Option<Replanner>,
+    /// The first plan's figures, and the re-plans so far (`Session::day_plan`).
+    day: DayPlan,
 }
 
 impl Follow {
     pub fn new(plan: Arc<Timetable>, init: &Init) -> Self {
-        Self { book: Book::new(plan, init), replan: None }
+        Self { day: super::figures::day_plan(init, &plan), book: Book::new(plan, init), replan: None }
     }
 
-    /// Follow `plan`, re-planning with `rule` at each failure.
+    /// Follow `plan`, re-planning with `replanner` at each failure.
     pub fn replanning(plan: Arc<Timetable>, init: &Init, replanner: Replanner) -> Self {
-        Self { book: Book::new(plan, init), replan: Some(replanner) }
+        Self { replan: Some(replanner), ..Self::new(plan, init) }
     }
 }
 
@@ -193,10 +196,15 @@ impl Session for Follow {
 
     fn on_replan(&mut self, now: Option<&Snapshot>) {
         if let Some(replanner) = &self.replan {
-            let now = now.expect("a rule that re-plans with a simulation needs a run it can copy: the in-process transport, not a fleet");
+            let now = now.expect("a rule that re-plans needs a run it can copy: the in-process transport, not a fleet");
             let plan = replanner.revise(now, &self.book.plan);
             self.book.revise(Arc::new(plan));
+            self.day.replans += 1;
         }
+    }
+
+    fn day_plan(&self) -> Option<DayPlan> {
+        Some(self.day.clone())
     }
 
     fn wait(&self, ctx: &PickCtx) -> bool {

@@ -41,9 +41,13 @@ pub fn simulate(params_json: &str, seed: u64) -> String {
     if let Err(why) = scheduler::inputs::check_week(&params.scheduler_type, &params) {
         return lab::error(&why);
     }
+    // A rule this build lacks (CP-SAT has no wasm build) is refused by name, never run as fcfs.
+    let sched = match scheduler::try_from_name(&params.scheduler_type) {
+        Ok(s) => s,
+        Err(why) => return lab::error(&why),
+    };
     let g = graph::Graph::build(&params);
     let events = demand::generate(&params, seed);
-    let sched = scheduler::from_name(&params.scheduler_type);
     let results = engine::run(&g, &params, &events, seed, &*sched);
     serialize(&g, &results)
 }
