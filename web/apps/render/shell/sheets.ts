@@ -5,9 +5,11 @@
 // A sheet is registered once with its own pane, which is mounted for the page's lifetime and
 // only shown or hidden: Deploy and Logs keep state (a fleet's answers, a log tail) that a
 // re-render would lose. Any `data-sheet` button opens one, from any view. A sheet the build
-// does not offer (Deploy and Logs in a static build, #76) is still mounted, since its pane's
-// parts are looked up by id, but its buttons are hidden and it never opens.
-import { sheetShown } from "../../../lib/staticmode.js";
+// does not offer (Deploy and Logs in a static build, #76, or on a host with no checkout, #6) is
+// still mounted, since its pane's parts are looked up by id, but its buttons are hidden and it
+// never opens.
+import { isStatic, setCheckout, sheetShown } from "../../../lib/staticmode.js";
+import { answerJson } from "../../../lib/http/answer.js";
 import { showView } from "./router.js";
 
 export interface Sheet {
@@ -56,8 +58,32 @@ export function registerSheet(sheet: Sheet): void {
   sheet.pane.hidden = true;
   document.getElementById("sheet-body")?.appendChild(sheet.pane);
   sheets.set(sheet.id, sheet);
-  if (sheetShown(sheet.id)) return;
-  document.querySelectorAll<HTMLElement>(`[data-sheet="${sheet.id}"]`).forEach((b) => (b.hidden = true));
+  if (!sheetShown(sheet.id)) hideButtons(sheet.id);
+}
+
+function hideButtons(id: string): void {
+  document.querySelectorAll<HTMLElement>(`[data-sheet="${id}"]`).forEach((b) => (b.hidden = true));
+}
+
+/** Withdraw every sheet no longer offered, closing it if it is open: Deploy and Logs once the
+ *  host says it has no checkout to bring a fleet up from (#6). */
+export function withdrawSheets(): void {
+  for (const id of sheets.keys()) {
+    if (sheetShown(id)) continue;
+    hideButtons(id);
+    if (open === id) change(null);
+  }
+}
+
+/** Ask the server whether it has a checkout to bring a fleet up from (#6). An installed app's
+ *  has none: Deploy and Logs go, as on the static page. A host that does not answer keeps them. */
+export function askHost(): Promise<void> {
+  if (isStatic()) return Promise.resolve();
+  return Promise.resolve()
+    .then(() => fetch("/api/host"))
+    .then((res) => answerJson<{ checkout: boolean }>(res))
+    .then((host) => (setCheckout(host.checkout), withdrawSheets()))
+    .catch(() => undefined);
 }
 
 export function openSheet(id: string): void {

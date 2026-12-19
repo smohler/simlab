@@ -36,7 +36,7 @@ pub struct LogLine {
 /// nothing else, and writing a demand array a read never opens would only make the caller
 /// generate arrivals to look at logs.
 pub fn fetch(spec: &FacilitySpec) -> Result<Vec<LogLine>, String> {
-    let exe = bridge::resolve()?;
+    let exe = bridge::resolve("the fleet's logs (the Logs sheet)")?;
     let dir = bridge::stage(&[], spec)?;
     parse(&bridge::invoke(&exe, &dir, VERB)?)
 }

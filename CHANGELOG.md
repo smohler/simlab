@@ -21,6 +21,10 @@ The first public release, to be tagged `v0.1.0`.
   issue and pull-request templates.
 - `simlab --version`. The version is the workspace's, and the desktop app's About box shows
   the same one.
+- An installed app or CLI, which has no source checkout, says by name what needs one:
+  `--fidelity cloud` (bringing a fleet up), `--deploy` and `--detach` are refused naming
+  `git clone` and `SIMLAB_ROOT`, the app offers no Deploy or Logs panel, and `server` will
+  not start outside a checkout.
 - The desktop app's bundle identifier, `io.github.smohler.simlab`, which names its data
   directory (`~/Library/Application Support/io.github.smohler.simlab`).
 - Lab file: workcells (`[[zone]]` with `copies` and `batches`), carrier kinds (`[[carrier]]`,
