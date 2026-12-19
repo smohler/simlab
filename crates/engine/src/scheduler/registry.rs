@@ -9,7 +9,8 @@
 //! benches them. `critical` is merged into heft since slice 10.
 //!
 //! `planned:<rule>` (any name above, e.g. `planned:srtf`) plans the day with that rule and
-//! follows the timetable (`planned/`); it is a form, not a name, so `names()` does not list it.
+//! follows the timetable (`planned/`); `replanned:<rule>` also plans the rest of the day again
+//! with it at each failure. Each is a form, not a name, so `names()` does not list it.
 //!
 //! Rebuild slice 5b: every name resolves to a [`Scheduler`] for the event core. Since slice 11
 //! every one resolves to a NATIVE rule. The tables hold one factory per rule, written in place
@@ -124,23 +125,26 @@ pub fn names() -> Vec<&'static str> {
 /// alias resolves with its note.
 pub fn try_from_name(name: &str) -> Result<Box<dyn Scheduler>, String> {
     if let Some(rule) = name.strip_prefix(crate::inputs::PLANNED) {
-        return planned(rule);
+        return planned(rule, "planned:").map(|r| Box::new(planned::Planned::new(r)) as Box<dyn Scheduler>);
+    }
+    if let Some(rule) = name.strip_prefix(crate::inputs::REPLANNED) {
+        return planned(rule, "replanned:").map(|r| Box::new(planned::Replanned::new(r)) as Box<dyn Scheduler>);
     }
     match_basic_scheduler(name)
         .or_else(|| match_priority_scheduler(name))
         .or_else(|| match_timing_aware_scheduler(name))
         .or_else(|| match_advanced_scheduler(name))
         .or_else(|| match_alias(name))
-        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}, or planned:<rule> for any of them", names().join(", ")))
+        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}, or planned:<rule> or replanned:<rule> for any of them", names().join(", ")))
 }
 
-/// `planned:<rule>`: plan the day with `rule`, then follow it (`planned::Planned`).
-fn planned(rule: &str) -> Result<Box<dyn Scheduler>, String> {
-    if rule.starts_with(crate::inputs::PLANNED) {
-        return Err(format!("unknown scheduler 'planned:{rule}': a day is planned with a rule, e.g. planned:srtf"));
+/// The planning rule of `<form><rule>` (`planned:` follows its plan, `planned::Planned`;
+/// `replanned:` re-plans at each failure, `planned::Replanned`): a plain rule, never another form.
+fn planned(rule: &str, form: &str) -> Result<Box<dyn Scheduler>, String> {
+    if crate::inputs::planner_of(rule) != rule {
+        return Err(format!("unknown scheduler '{form}{rule}': a day is planned with a rule, e.g. {form}srtf"));
     }
-    let planner = try_from_name(rule).map_err(|e| e.replacen(&format!("'{rule}'"), &format!("'planned:{rule}'"), 1))?;
-    Ok(Box::new(planned::Planned::new(planner)))
+    try_from_name(rule).map_err(|e| e.replacen(&format!("'{rule}'"), &format!("'{form}{rule}'"), 1))
 }
 
 /// An alias's factory, after saying (once per alias per process, so a sweep over a

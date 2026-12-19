@@ -186,12 +186,13 @@ impl Problem {
     fn bounds(&self, placed: &Placed, ends: &[f64], i: usize, (n, free): (usize, f64)) -> Vec<(f64, &'static str)> {
         let op = &self.ops[i];
         let mut out = vec![(op.release, "its release"), (free, "its instrument is free (the problem's instant, a repair, fixed work)")];
-        for a in &op.after {
-            let travel = match (a.travel, self.node_of(placed, a.op)) {
-                (true, Some(m)) => self.transit(m, n),
-                _ => 0.0,
-            };
-            out.push((ends[a.op] + travel, "the end of a predecessor, plus transit"));
+        let travel = |a: &crate::problem::After| match (a.travel, self.node_of(placed, a.op)) {
+            (true, Some(m)) => self.transit(m, n),
+            _ => 0.0,
+        };
+        out.extend(op.after.iter().map(|a| (ends[a.op] + travel(a), "the end of a predecessor, plus transit")));
+        if let Status::At(m) = op.status {
+            out.push((self.now + self.transit(m, n), "the instant, plus the transit from where its plates stand"));
         }
         out
     }

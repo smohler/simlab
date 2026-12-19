@@ -38,3 +38,9 @@ fn a_planned_rule_is_described_as_followed_and_an_unknown_one_is_not() {
     assert!(scheduler_desc("planned:srtf").is_some_and(|d| d.contains("right-shift")));
     assert_eq!(scheduler_desc("planned:nosuchscheduler"), None);
 }
+
+#[test]
+fn a_replanned_rule_is_described_as_planned_again_and_an_unknown_one_is_not() {
+    assert!(scheduler_desc("replanned:srtf").is_some_and(|d| d.contains("planned again")));
+    assert_eq!(scheduler_desc("replanned:nosuchscheduler"), None);
+}

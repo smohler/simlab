@@ -100,6 +100,10 @@ impl Session for Live {
         self.current.borrow().replans()
     }
 
+    fn on_replan(&mut self, now: Option<&crate::engine::core::Snapshot>) {
+        self.current.borrow_mut().on_replan(now);
+    }
+
     fn carry(&self, ctx: &CarryCtx) -> usize {
         self.current.borrow().carry(ctx)
     }

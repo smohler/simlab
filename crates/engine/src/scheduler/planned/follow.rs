@@ -13,11 +13,16 @@
 //!
 //! An entry that will never come no longer holds its instrument: one given up on after
 //! `MAX_ATTEMPTS` failures, and any of an experiment that has left.
+//!
+//! **Re-planning** (`Follow::replanning`, `replan.rs`): at each failure the plan is REVISED
+//! instead (`Session::replans`): the rest of the day is planned again from the run as it stands,
+//! and followed from there, with what is behind and who was admitted kept (`Book::revise`).
 
 use super::record::key_of;
-use crate::engine::core::{Entry, ExpId, NodeId, MAX_ATTEMPTS};
+use crate::engine::core::{Entry, ExpId, NodeId, Snapshot, MAX_ATTEMPTS};
 use crate::graph::STORAGE_TRAITS;
 use crate::planning::{Key, Timetable};
+use super::replan::Replanner;
 use crate::scheduler::{compose, AdmitCtx, Init, PickCtx, RouteCtx, Served, Session};
 use rand::RngCore;
 use std::collections::{HashMap, HashSet};
@@ -27,11 +32,18 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub(super) struct Follow {
     book: Book,
+    /// What re-plans the rest of the day at a failure (`replan.rs`), if the plan is revised.
+    replan: Option<Replanner>,
 }
 
 impl Follow {
     pub fn new(plan: Arc<Timetable>, init: &Init) -> Self {
-        Self { book: Book::new(plan, init) }
+        Self { book: Book::new(plan, init), replan: None }
+    }
+
+    /// Follow `plan`, re-planning with `rule` at each failure.
+    pub fn replanning(plan: Arc<Timetable>, init: &Init, replanner: Replanner) -> Self {
+        Self { book: Book::new(plan, init), replan: Some(replanner) }
     }
 }
 
@@ -54,12 +66,19 @@ struct Book {
 
 impl Book {
     fn new(plan: Arc<Timetable>, init: &Init) -> Self {
-        let place: HashMap<Key, (NodeId, usize)> = plan.sequences.iter().flat_map(|(&n, seq)| seq.iter().enumerate().map(move |(i, p)| (p.key, (n, i)))).collect();
-        let mut keys: HashMap<ExpId, Vec<Key>> = HashMap::new();
-        place.keys().for_each(|k| keys.entry(k.exp).or_default().push(*k));
+        let (place, keys) = index(&plan);
         let store: Vec<bool> = init.graph.nodes.iter().map(|n| n.traits == STORAGE_TRAITS).collect();
         let next = vec![0; store.len()];
         Self { plan, place, keys, store, next, behind: HashSet::new(), admitted: HashSet::new() }
+    }
+
+    /// Follow `plan` from here on: what is behind and who was admitted stay so, and each
+    /// instrument starts its new sequence at the first entry not behind it.
+    fn revise(&mut self, plan: Arc<Timetable>) {
+        (self.place, self.keys) = index(&plan);
+        self.plan = plan;
+        self.next.iter_mut().for_each(|n| *n = 0);
+        (0..self.next.len()).for_each(|n| self.skip(n));
     }
 
     /// The entry `node`'s plan serves next: the first of its sequence not behind it.
@@ -120,6 +139,11 @@ impl Book {
     fn pass(&mut self, key: Key) {
         self.behind.insert(key);
         let Some(&(n, _)) = self.place.get(&key) else { return };
+        self.skip(n);
+    }
+
+    /// `n`'s place moves past every entry behind it.
+    fn skip(&mut self, n: NodeId) {
         let seq = self.plan.sequence(n);
         while self.next[n] < seq.len() && self.behind.contains(&seq[self.next[n]].key) {
             self.next[n] += 1;
@@ -147,9 +171,32 @@ impl Book {
     }
 }
 
+/// Where each entry is routed, and its place in that instrument's sequence.
+type Places = HashMap<Key, (NodeId, usize)>;
+
+/// Where each entry of `plan` is routed and its place in that sequence, and each experiment's entries.
+fn index(plan: &Timetable) -> (Places, HashMap<ExpId, Vec<Key>>) {
+    let place: HashMap<Key, (NodeId, usize)> = plan.sequences.iter().flat_map(|(&n, seq)| seq.iter().enumerate().map(move |(i, p)| (p.key, (n, i)))).collect();
+    let mut keys: HashMap<ExpId, Vec<Key>> = HashMap::new();
+    place.keys().for_each(|k| keys.entry(k.exp).or_default().push(*k));
+    (place, keys)
+}
+
 impl Session for Follow {
     fn timetable(&self) -> bool {
         true
+    }
+
+    fn replans(&self) -> bool {
+        self.replan.is_some()
+    }
+
+    fn on_replan(&mut self, now: Option<&Snapshot>) {
+        if let Some(replanner) = &self.replan {
+            let now = now.expect("a rule that re-plans with a simulation needs a run it can copy: the in-process transport, not a fleet");
+            let plan = replanner.revise(now, &self.book.plan);
+            self.book.revise(Arc::new(plan));
+        }
     }
 
     fn wait(&self, ctx: &PickCtx) -> bool {

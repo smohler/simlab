@@ -96,10 +96,15 @@ fn own_due(e: &DemandEvent) -> bool {
 /// (`planned:srtf`, `scheduler::planned`).
 pub const PLANNED: &str = "planned:";
 
-/// The rule that decides for `rule`: the planning rule of `planned:<rule>`, else `rule` itself.
-/// A planned rule reads what its planner reads, since the planner ranks on it.
+/// The prefix of a rule that follows such a timetable and plans the rest of the day again with
+/// its rule at each failure (`replanned:srtf`, `scheduler::planned::replan`).
+pub const REPLANNED: &str = "replanned:";
+
+/// The rule that decides for `rule`: the planning rule of `planned:<rule>` or
+/// `replanned:<rule>`, else `rule` itself. Such a rule reads what its planner reads, since the
+/// planner ranks on it.
 pub fn planner_of(rule: &str) -> &str {
-    rule.strip_prefix(PLANNED).unwrap_or(rule)
+    rule.strip_prefix(PLANNED).or_else(|| rule.strip_prefix(REPLANNED)).unwrap_or(rule)
 }
 
 /// What `rule` reads, by the name `scheduler::from_name` takes. Empty for the rules that rank

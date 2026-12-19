@@ -22,7 +22,11 @@
 //!
 //! **Under a timetable** (`Session::timetable`) every instrument that may serve the step is a
 //! candidate, down or up, and a join at a down one waits there for its repair: the plan, not the
-//! moment, says where work goes.
+//! moment, says where work goes. A timetable that `replans` has a join at a down one routed again
+//! while another instrument that may serve it is up (it is how the work a failure moved reaches
+//! its new plan, `failure.rs`); routed back to the down one it stands at, it waits there for the
+//! repair (a plan may wait for one), since sent there it would arrive again at the same instant,
+//! at no transit, and be routed again, forever.
 
 use super::entry::{EntryId, ExpId, Job, NodeId, Visit};
 use super::events::Kind;
@@ -79,6 +83,12 @@ impl Core<'_> {
         n.traits == step.class && n.serves(step.instrument_type.as_deref()) && self.in_zone(job.exp, node)
     }
 
+    /// A job that reaches a down instrument goes on elsewhere, when some instrument that may serve
+    /// it is up, unless a timetable that is not revised keeps it there.
+    fn moves_on(&self, job: Job) -> bool {
+        !self.keeps_work() && self.any_up(job)
+    }
+
     /// Is some instrument that may serve `job` up?
     fn any_up(&self, job: Job) -> bool {
         self.layout.class(self.class_of(job)).iter().any(|&n| self.serves(n, job) && !self.servers.list[n].is_down())
@@ -128,9 +138,15 @@ impl Core<'_> {
         if self.expired_on_arrival(job, node) {
             return None;
         }
-        if self.servers.list[node].is_down() && !job.visit.pinned() && !self.session.timetable() && self.any_up(job) {
-            self.route_and_travel(Job { from: node, ..job }, &[node]);
-            return None;
+        if self.servers.list[node].is_down() && !job.visit.pinned() && self.moves_on(job) {
+            let job = Job { from: node, ..job };
+            let to = self.route(job, &[node]);
+            // Routed back to where it stands, it waits there for the repair: sent, it would
+            // arrive again at this instant at no transit, and be routed again, forever.
+            if to != node {
+                self.travel(job, &[node], to);
+                return None;
+            }
         }
         Some(self.enter(job, node, minutes))
     }
