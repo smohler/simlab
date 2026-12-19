@@ -141,7 +141,7 @@ impl Builder<'_> {
 }
 
 /// Is `e` released by another experiment's step rather than submitted?
-fn derived(e: &DemandEvent) -> bool {
+pub(super) fn derived(e: &DemandEvent) -> bool {
     e.dag.as_ref().is_some_and(|d| d.spawned.is_some())
 }
 

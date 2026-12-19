@@ -93,8 +93,34 @@ export const SCHEDULER_DOCS: ParamDoc[] = [
     range: "34 rules",
     tip: "Routes each step to an instrument, and picks whom each instrument serves and who enters storage next.",
     body:
-      "31 rules are the algorithms their names say; adaptive, benchaware and momentum are simlab's own heuristics, and each entry says exactly what it does. At default load the admission queue is rarely deeper than one, so rules mostly differ in instrument choice. A settings file naming an unknown rule runs fcfs. The old names greedy and critical load as random and heft, with a note.",
+      "31 rules are the algorithms their names say; adaptive, benchaware and momentum are simlab's own heuristics, and each entry says exactly what it does. At default load the admission queue is rarely deeper than one, so rules mostly differ in instrument choice. A settings file naming an unknown rule is refused. The old names greedy and critical load as random and heft, with a note. A day can also be planned before it runs: by the rule (its own run of the day with no failures, recorded) or, where it is built in, by CP-SAT; the run then follows the plan and, at a failure, either shifts the rest right in the plan's order or plans the rest of the day again. A settings file says it as planned:srtf, replanned:srtf, planned:cpsat or replanned:cpsat, as the command line does. The results then show the plan's time to result and makespan beside what happened, and how many times the day was planned again.",
     see: ["priority", "deadline-slack", "storage-capacity"],
+  },
+  {
+    id: "plan-objective",
+    title: "What CP-SAT plans for",
+    label: "PLAN OBJECTIVE",
+    group: "Scheduler",
+    fields: ["plan_objective"],
+    default: "time_to_result",
+    range: "time_to_result | makespan",
+    tip: "What a day planned by CP-SAT minimises.",
+    body:
+      "time_to_result minimises the total of every experiment's time to result; makespan, when the day's last result is in. Only CP-SAT reads it, and only the desktop app and the command line have CP-SAT: OR-tools, which it runs on, has no build for the browser. A day planned by its rule has no objective of its own.",
+    see: ["plan-budget", "scheduler-type"],
+  },
+  {
+    id: "plan-budget",
+    title: "CP-SAT's budget",
+    label: "PLAN BUDGET",
+    group: "Scheduler",
+    fields: ["plan_budget"],
+    default: "5",
+    range: "above 0",
+    tip: "How long CP-SAT searches each time it plans.",
+    body:
+      "In CP-SAT's deterministic time, which OR-tools calibrates to about a second of one worker: counted, not clocked, so one budget gives one plan on any machine. A day that is planned again at each failure spends it at every failure. The solver's own setup is not counted, and on a large day it can take far longer than the budget.",
+    see: ["plan-objective", "scheduler-type"],
   },
 ];
 

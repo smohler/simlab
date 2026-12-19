@@ -46,6 +46,11 @@ The first public release, to be tagged `v0.1.0`.
   saved and loaded as JSON.
 - A day as a planning problem with its checker, and a CP-SAT planner (`cpsat` feature,
   OR-tools). The desktop app carries OR-tools inside it.
+- Planned days by CP-SAT (`planned:cpsat`, `replanned:cpsat`, with `--plan-objective` and
+  `--plan-budget`) in the command line and the desktop app, never the web page; `--save-plan`
+  and `--follow-plan`; and a planned day's plan beside what happened (mean time to result,
+  makespan, re-plans) in the summary and on the results strip. The page's settings choose the
+  planner and the repair.
 - The page's Start view: begin from the experiment, draw it as plate lanes, switch
   experiments on and off, say whether there is a lab, and answer "Show my week" and "What if
   instruments fail?" on the lab itself.
@@ -55,5 +60,7 @@ The first public release, to be tagged `v0.1.0`.
 - `simlab -t` and every `--plot` write to the current directory instead of `~/Downloads`.
 - `--bench` writes its reports to the checkout's `docs/benchmarks`, and outside a checkout
   to the current directory, instead of making `docs/benchmarks` wherever it runs.
+- A params file naming a rule this build lacks is refused, as `--scheduler` refuses it, instead
+  of running fcfs; so are the server's runs and the page's.
 
 [0.1.0]: https://github.com/smohler/simlab/releases/tag/v0.1.0

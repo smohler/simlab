@@ -184,9 +184,7 @@ fn print_plant(r: &engine::Results) {
 
 fn print_timing_metrics(r: &engine::Results) {
     println!("Avg time:        {:.1} min to result, {:.1} from admission", r.avg_result_time, r.avg_time);
-    if let Some(m) = r.makespan {
-        println!("Makespan:        {m:.1} min, from the batch at minute {:.0} to its last result", r.sim_span - m);
-    }
+    print_day(r);
     println!("Avg idle time:   {:.1} min", r.avg_idle_time);
     println!("Avg backlog:     {:.1} min", r.avg_backlog_time);
     println!("Avg complexity:  {:.1} visits/exp", r.avg_complexity);
@@ -203,6 +201,14 @@ fn print_timing_metrics(r: &engine::Results) {
             d.mean_abs, d.worst, d.node
         );
     }
+}
+
+/// A day batch's makespan, and a planned day's plan beside what happened (`cli/plan/print.rs`).
+fn print_day(r: &engine::Results) {
+    if let Some(m) = r.makespan {
+        println!("Makespan:        {m:.1} min, from the batch at minute {:.0} to its last result", r.sim_span - m);
+    }
+    super::plan::print(r);
 }
 
 /// One line splitting the facility figure by instrument class, with each class's instrument count.

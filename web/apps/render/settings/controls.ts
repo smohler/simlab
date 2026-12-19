@@ -7,6 +7,7 @@ import { valueText } from "../../../lib/settings/summary.js";
 import type { Setting } from "../../../lib/settings/types.js";
 import { fitNumber } from "../../../lib/settings/registry.js";
 import { bindRulePicker, option } from "../widgets/rulepicker.js";
+import { dayPlanPicker } from "../widgets/dayplanpicker.js";
 import { openSheet } from "../shell/sheets.js";
 import { setWorkSource } from "../../../lib/work/expfile.js";
 import { distControl, ratioControl } from "./disclosure.js";
@@ -91,9 +92,12 @@ function fileControl(s: Setting): Control {
   return { el, sync: () => (el.textContent = valueText(getValue(s.key))) };
 }
 
+// The rule, and the day plan beside it (widgets/dayplanpicker.ts): one name in the store.
 function schedulerControl(): Control {
-  const el = bindRulePicker();
-  el.className = "pick pick-narrow";
+  const rule = bindRulePicker();
+  rule.className = "pick pick-narrow";
+  const el = document.createElement("span");
+  el.append(rule, ...dayPlanPicker());
   return { el, sync: () => {} };
 }
 

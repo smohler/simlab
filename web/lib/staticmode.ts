@@ -8,6 +8,8 @@
 // is the served one. A probe of `/health` at boot would decide per load, and a server that was
 // slow to answer once would hide Deploy from someone who has one. Tests set
 // `globalThis.SIMLAB_STATIC`, which the bare name reads when no define replaced it.
+import { hasCpSat } from "./settings/dayplan.js";
+
 declare const SIMLAB_STATIC: string | undefined;
 
 /** True in the build for a host with no simlab server. */
@@ -18,6 +20,7 @@ export function isStatic(): boolean {
 /** Help and reference entries about the server, the fleet and the desktop app. */
 const SERVER_DOCS = new Set([
   "guide-local-cloud", "guide-deploy", "guide-logs", "guide-desktop", "fidelity", "time-factor", "time-budget",
+  "plan-objective", "plan-budget",
 ]);
 
 /** Sheets about the fleet and the host: Deploy and Logs. */
@@ -31,8 +34,12 @@ export function docShown(id: string): boolean {
   return !isStatic() || !SERVER_DOCS.has(id);
 }
 
+/** Settings only the CP-SAT planner reads, which only the desktop app has (lib/settings/dayplan.ts). */
+const CPSAT_SETTINGS = new Set(["plan_objective", "plan_budget"]);
+
 /** Whether this build shows the setting of that registry key. */
 export function settingShown(key: string): boolean {
+  if (CPSAT_SETTINGS.has(key)) return hasCpSat();
   return !isStatic() || !SERVER_SETTINGS.has(key);
 }
 

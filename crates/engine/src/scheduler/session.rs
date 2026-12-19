@@ -147,6 +147,12 @@ pub trait Session: Fork {
     /// that work is routed.
     fn on_replan(&mut self, _now: Option<&Snapshot>) {}
 
+    /// A rule that follows a plan of the day: the plan's own figures and its re-plans so far,
+    /// read once at the end of the run (`Results::plan`). `None` for a rule that decides as it goes.
+    fn day_plan(&self) -> Option<crate::engine::DayPlan> {
+        None
+    }
+
     /// Which waiting move free carriers take first (`CarryCtx`, only on a lab with `[[carrier]]`
     /// and only when two or more are takeable): an index into `ctx.moves`. The oldest by default.
     fn carry(&self, _ctx: &CarryCtx) -> usize {

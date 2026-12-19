@@ -105,6 +105,10 @@ impl Session for Recording {
         self.inner.on_replan(now);
     }
 
+    fn day_plan(&self) -> Option<crate::engine::DayPlan> {
+        self.inner.day_plan()
+    }
+
     fn carry(&self, ctx: &CarryCtx) -> usize {
         self.inner.carry(ctx)
     }

@@ -46,7 +46,7 @@ pub fn run(setup: &Setup, rule: &dyn Scheduler, devices: &mut dyn Devices, clock
 
 /// The `Results` of a run driven to its end: a whole run's, or a snapshot's continuation's.
 pub(super) fn report(run: Ground, rule: &dyn Scheduler, calendar: &Busy, ran: (Vec<Outcome>, Tally)) -> Results {
-    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills, carriers }) = ran;
+    let (every, Tally { late, abandoned, windows: (expired, by_step), breakdowns, operators, arrivals, cancelled, fills, carriers, plan }) = ran;
     // The warm-up (issue #33): what was submitted before it ran and is in the timetable
     // (`experiments`), but no figure counts it.
     let outcomes: Vec<Outcome> = every.iter().filter(|o| o.requested >= run.params.warmup).cloned().collect();
@@ -60,7 +60,7 @@ pub(super) fn report(run: Ground, rule: &dyn Scheduler, calendar: &Busy, ran: (V
     }
     (results.time_sensitive, results.abandoned, results.deadlines) = (late, abandoned, deadlines);
     (results.expired, results.by_step, results.breakdowns, results.operators) = (expired, by_step, breakdowns, operators);
-    (results.by_experiment, results.carriers, results.makespan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(run, &results));
+    (results.by_experiment, results.carriers, results.makespan, results.plan) = (by_experiment, carriers.map(|c| c.counted(results.completed)), makespan(run, &results), plan);
     results
 }
 
@@ -84,6 +84,7 @@ pub(super) struct Tally {
     cancelled: usize,
     fills: Vec<crate::engine::BatchFill>,
     carriers: Option<crate::engine::Carriers>,
+    plan: Option<crate::engine::DayPlan>,
 }
 
 /// Drive `core` to the end of its run: the finished experiments, and what the run counted
@@ -102,7 +103,7 @@ pub(super) fn drive_all(mut core: Core) -> (Vec<Outcome>, Tally) {
     let operators = core.crew_report(core.now);
     let (arrivals, cancelled) = (std::mem::take(&mut core.derived.arrived), core.derived.cancelled);
     let (fills, carriers) = (core.fills.report(core.graph), core.carry_report());
-    let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills, carriers };
+    let tally = Tally { late: core.late, abandoned: core.abandoned, windows, breakdowns: std::mem::take(&mut core.breakdowns.list), operators, arrivals, cancelled, fills, carriers, plan: core.session.day_plan() };
     (core.finish(), tally)
 }
 

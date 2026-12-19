@@ -7,14 +7,21 @@
 //!   that timetable; [`Following`]: follow a timetable made beforehand (a saved one).
 //! - [`replan`]: [`Replanned`] (`replanned:<rule>`): the same, but at each failure the rest of
 //!   the day is planned again from the run as it stands, by the [`Simulation`] planner.
+//! - [`planner`]: who plans ([`DayPlanner`]: a rule's simulation, or CP-SAT, `planned:cpsat` and
+//!   `replanned:cpsat`, in `cpsat.rs` with the `cpsat` feature), and a name's [`Form`].
 //! - [`problem`]: the day as a `planning::Problem` ([`day_problem`]), what any timetable of it
-//!   must satisfy (`Problem::check`).
+//!   must satisfy (`Problem::check`); `figures`: the plan's own figures (`engine::DayPlan`).
 
+#[cfg(feature = "cpsat")]
+mod cpsat;
+mod figures;
 mod follow;
+pub mod planner;
 pub mod problem;
 pub mod record;
 pub mod replan;
 
+pub use planner::{ByRule, DayPlanner, Form, CPSAT, NO_CPSAT};
 pub use problem::day_problem;
 pub use replan::{Replanned, Revision, Simulation};
 pub use record::{key_of, Recorder};
@@ -47,19 +54,24 @@ pub(crate) fn failure_free(graph: &Graph, params: &Parameters) -> (Graph, Parame
     (graph, Parameters { fail_rate: 0.0, ..params.clone() })
 }
 
-/// `planned:<rule>`: each run first plans its day with `rule` (`plan_day`, on the run's own
-/// lab, experiments and seed), then follows that timetable with right-shift repair. It reads
-/// what the planning rule reads. A session opened mid-run (a policy switch) plans the whole
-/// day from its start all the same.
+/// `planned:<planner>`: each run first plans its day (`DayPlanner::plan_day`, on the run's own
+/// lab, experiments and seed: `planned:srtf` is srtf's failure-free run, `planned:cpsat` CP-SAT's
+/// plan), then follows that timetable with right-shift repair. It reads what the planning rule
+/// reads. A session opened mid-run (a policy switch) plans the whole day from its start all the same.
 pub struct Planned {
-    rule: Box<dyn Scheduler>,
+    planner: Arc<dyn DayPlanner>,
     name: &'static str,
 }
 
 impl Planned {
+    /// `planned:<rule>`, the simulation planner of `rule`.
     pub fn new(rule: Box<dyn Scheduler>) -> Self {
-        let name = intern(format!("{PLANNED}{}", rule.name()));
-        Self { rule, name }
+        Self::by(Arc::new(ByRule(Arc::from(rule))))
+    }
+
+    pub fn by(planner: Arc<dyn DayPlanner>) -> Self {
+        let name = intern(format!("{PLANNED}{}", planner.name()));
+        Self { planner, name }
     }
 }
 
@@ -69,12 +81,11 @@ impl Scheduler for Planned {
     }
 
     fn needs(&self) -> &'static [(Input, Need)] {
-        self.rule.needs()
+        self.planner.needs()
     }
 
     fn session(&self, init: &Init) -> Box<dyn Session> {
-        let plan = plan_day(init.graph, init.params, init.events, init.seed, &*self.rule);
-        Box::new(Follow::new(Arc::new(plan), init))
+        Box::new(Follow::new(Arc::new(self.planner.plan_day(init)), init))
     }
 }
 

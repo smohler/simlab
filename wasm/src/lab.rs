@@ -25,7 +25,7 @@ fn run(params_json: &str, lab_json: &str, seed: u64) -> Result<String, String> {
     let mut params = params(params_json)?;
     let lab = manifest(lab_json)?;
     let (g, events) = labweek::scenario(&lab, &mut params, seed)?;
-    let sched = scheduler::from_name(&params.scheduler_type);
+    let sched = scheduler::try_from_name(&params.scheduler_type)?;
     Ok(serialize(&g, &engine::run(&g, &params, &events, seed, &*sched)))
 }
 

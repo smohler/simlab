@@ -26,6 +26,8 @@
   "downtime": 120.0,
   "storage_capacity": 25,
   "scheduler_type": "edf",
+  "plan_objective": "makespan",
+  "plan_budget": 12.5,
   "sim_duration": 4320.0,
   "priority_min": 1,
   "priority_max": 9,

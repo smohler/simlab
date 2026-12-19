@@ -6,6 +6,7 @@
 // DOM-free, so what the strip says is testable; apps/render/shell/week.ts builds it.
 import type { Results } from "../types.js";
 import { entryTable, duration, type EntryTable } from "./entries.js";
+import { planChip } from "./plan.js";
 import { classLines, count, deadlinesLine, explain, figures, finite, inputsLine, pct, stepsLine } from "./sentences.js";
 
 export interface Figure {
@@ -60,6 +61,8 @@ function chips(r: Results): Chip[] {
   if (supplied.length) out.push({ key: "inputs", label: `${plural(supplied.length, "input")} supplied`, say: inputsLine(r) });
   const steps = stepsLine(r);
   if (steps) out.push({ key: "steps", label: stepsLabel(r), say: steps });
+  const plan = planChip(r);
+  if (plan) out.push(plan);
   return out;
 }
 

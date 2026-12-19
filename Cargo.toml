@@ -148,8 +148,9 @@ profiling = ["simlab-model/profiling", "simlab-engine/profiling"]
 cloud = ["simlab-engine/cloud", "reqwest"]
 # The CP-SAT planner, re-exported as `simlab::planning_cpsat`. NOT in `default`: it links OR-tools'
 # shared library (`ORTOOLS_PREFIX`, Homebrew's by default), which a plain build, CI and the wasm
-# page do without. `just build::cli-cpsat` builds the CLI with it.
-cpsat = ["dep:simlab-planning-cpsat", "simlab-planning-cpsat/cpsat"]
+# page do without. `just build::cli-cpsat` builds the CLI with it. It also turns on the engine's
+# `planned:cpsat` and `replanned:cpsat`, which a build without it refuses by name.
+cpsat = ["dep:simlab-planning-cpsat", "simlab-planning-cpsat/cpsat", "simlab-engine/cpsat"]
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }

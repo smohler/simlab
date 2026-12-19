@@ -10,6 +10,7 @@ pub mod interactive;
 pub mod montecarlo;
 pub mod output;
 pub mod paramsweep;
+pub mod plan;
 pub mod plot;
 pub mod seeds;
 pub mod sensitivity;

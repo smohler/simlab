@@ -45,6 +45,7 @@ pub fn run(
     fidelity_name: &str,
 ) -> Result<SimOutput, String> {
     params.validate()?;
+    known_rule(params)?;
     crate::labweek::check_layout(params)?;
     crate::scheduler::inputs::check_week(&params.scheduler_type, params)?;
     fidelity::parse(fidelity_name)?;
@@ -77,9 +78,16 @@ pub fn run_lab(
     fidelity_name: &str,
 ) -> Result<SimOutput, String> {
     local_only(fidelity_name)?;
+    known_rule(params)?;
     let mut params = params.clone();
     let (graph, events) = labweek::scenario(lab, &mut params, seed)?;
     Ok(in_process(graph, &params, &events, seed))
+}
+
+/// The rule the parameters name, refused by name when this build has none such (a typo, or CP-SAT
+/// on a server built without it): `from_name` would run fcfs under its label.
+fn known_rule(params: &parameters::Parameters) -> Result<(), String> {
+    crate::scheduler::try_from_name(&params.scheduler_type).map(|_| ())
 }
 
 const LAB_IS_LOCAL: &str = "a declared lab runs locally for now; cloud runs need the random layout";
@@ -91,7 +99,7 @@ fn local_only(fidelity_name: &str) -> Result<(), String> {
 /// The engine, here, on a graph the caller built — a declared lab's, which `fidelity::run`
 /// (it builds the random layout from the parameters) cannot be handed.
 fn in_process(graph: graph::Graph, params: &parameters::Parameters, events: &[demand::DemandEvent], seed: u64) -> SimOutput {
-    let sched = crate::scheduler::from_name(&params.scheduler_type);
+    let sched = crate::scheduler::from_name(&params.scheduler_type); // checked by `known_rule`
     let results = crate::engine::run(&graph, params, events, seed, &*sched);
     crate::scheduler::inputs::announce(&results.inputs);
     SimOutput { graph, results, fleet: None }
@@ -110,6 +118,7 @@ pub fn run_file(
     if lab.is_some() {
         local_only(fidelity_name)?;
     }
+    known_rule(params)?;
     let mut params = params.clone();
     let (graph, events) = crate::protocol::scenario(&mut params, text, lab, seed)?;
     match lab {

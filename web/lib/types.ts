@@ -144,6 +144,21 @@ export interface Results {
   by_step?: StepResult[];
   /** The hours the lab was staffed, in minutes of the day (`Results.hours`). */
   hours?: { open: number; close: number };
+  /** Mean minutes from submission to result, the wait for storage room included. */
+  avg_result_time?: number;
+  /** A day batch's minutes from its submission to its last result; absent otherwise. */
+  makespan?: number;
+  /** A planned day's plan, beside what happened (`Results.plan`, issue #83); absent for a rule
+   * that decides as it goes. */
+  plan?: PlanFigures;
+}
+/** What the plan a day started from said it would take (`engine::DayPlan`): `null` when the plan
+ * names no starts. */
+export interface PlanFigures {
+  planner: string;
+  result_time: number | null;
+  makespan: number | null;
+  replans: number;
 }
 /** One entry of `Results.class_use`: `busy_pct` is 0-100 over the active span. */
 export interface ClassUse {

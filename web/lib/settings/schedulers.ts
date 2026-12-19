@@ -5,6 +5,8 @@
 // apps/render/panel/schedulers.ts with the ribbon. Rebuild slice 1: greedy is renamed random,
 // and critical is no longer offered (merged into heft in slice 10): a params.json naming it loads
 // as heft, with the rename reported, but it is in no list here.
+import { formLabel } from "./planlabels.js";
+
 export const SCHEDULER_GROUPS = {
   Basic: ["random", "fcfs", "lcfs", "balanced", "roundrobin", "shortestqueue"],
   Priority: ["priority", "multilevel", "mlfq", "lottery", "stride", "cfs", "adaptive", "lookahead", "momentum"],
@@ -29,8 +31,14 @@ const DISPLAY: Record<string, string> = {
 
 /** The name a rule is shown under; an unknown one is shown as given. */
 export function ruleName(name: string): string {
-  return DISPLAY[name] ?? name;
+  if (name in DISPLAY) return DISPLAY[name];
+  const [form, planner] = name.split(":");
+  if (planner === undefined || !(form in PLANNED_AS)) return name;
+  return `${planner === "cpsat" ? "CP-SAT" : ruleName(planner)}, ${PLANNED_AS[form]}`;
 }
+
+/** How a planned day's name is shown after its planner's: "SRTF, planned". */
+const PLANNED_AS: Record<string, string> = { planned: "planned", replanned: "re-planned" };
 
 /** Said once wherever a rule is chosen or ranked: every rule is the algorithm its name says,
  * except adaptive, benchaware and momentum, which are simlab's own heuristics and say so. */
@@ -109,7 +117,8 @@ const LABELS: Record<string, string> = {
     "Carrier-aware routing, for labs that state carriers: each step goes where it would finish first once a carrier can bring it: when the first carrier able to serve both ends can reach the plate (free now, at the end of its trip, when the service at the door where it holds ends, or when its shift opens) plus the loaded leg, or the instrument's planned free time if later, and no earlier than a carrier can take out a finished plate inside; then its minutes, plus 30 if only a person can make the move, plus half the wait after the step for a carrier able to take the plate on to its storage. An experiment's plates are stored on the bench with least planned work per instrument, plus 60 for each of its steps whose type the bench lacks. Carriers take moves in ucf's order; instruments serve the least work left (srtf); storage admits by least work left. The 30, 1/2 and 60 are tuned values. Without carriers it routes by earliest finish and places storage the same way.",
 };
 
-/** What a rule does; an unknown name has no label. */
+/** What a rule does; an unknown name has no label. A planned day says how it is planned and
+ * followed (lib/settings/planlabels.ts). */
 export function ruleLabel(name: string): string {
-  return LABELS[name] ?? "";
+  return LABELS[name] ?? formLabel(name) ?? "";
 }

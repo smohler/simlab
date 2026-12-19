@@ -92,6 +92,17 @@ pub struct Parameters {
     pub storage_capacity: usize,
     #[serde(default = "crate::parameters::defaults::default_scheduler_type")]
     pub scheduler_type: String,
+    /// What the CP-SAT planner (`planned:cpsat`, `replanned:cpsat`) minimises (issue #83):
+    /// `time_to_result` (the total of each experiment's time to result) or `makespan` (when the
+    /// day's last result is in). The simulation planner (`planned:<rule>`) has no objective: it is
+    /// the rule's own run, and this is not read for it.
+    #[serde(default = "crate::parameters::defaults::default_plan_objective")]
+    pub plan_objective: String,
+    /// How long the CP-SAT planner searches, each time it plans: CP-SAT's deterministic time
+    /// (OR-tools calibrates a unit to about a second of one worker), so one budget gives one plan
+    /// on any machine. Not read by the simulation planner.
+    #[serde(default = "crate::parameters::defaults::default_plan_budget")]
+    pub plan_budget: f64,
     #[serde(default = "crate::parameters::defaults::default_sim_duration")]
     pub sim_duration: Option<f64>,
     #[serde(default = "crate::parameters::defaults::default_priority_min")]
