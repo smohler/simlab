@@ -143,6 +143,27 @@ on the wasm32 build, and `cargo deny check`. The coverage-based CRAP score and L
 - **The app's identity.** The bundle identifier is `io.github.smohler.simlab`, a name
   under the project's own GitHub domain. It names the app's data directory and its WebKit
   storage, so it does not change once the app is installed anywhere.
+- **One artifact.** `simlab.app` carries the CLI. `scripts/desktop.sh` builds `simlab` with
+  the app's features (`cloud,cpsat`) and stages it where the bundle overlay's `externalBin`
+  names it. Tauri then puts it in `Contents/MacOS/simlab`, beside the app's `simlab-desktop`.
+  `scripts/frameworks.sh` links both binaries to the OR-tools copies in
+  `Contents/Frameworks` (`@executable_path/../Frameworks`) and signs the CLI before the app.
+  It then runs the CLI from a directory outside any checkout and fails if dyld loads
+  anything from outside the bundle and the system. The Homebrew cask is meant to link that
+  file onto `PATH` with `binary`.
+- **Apple silicon only.** The app is built for `aarch64-apple-darwin`, and `desktop.sh`
+  refuses another host. A universal build (`--target universal-apple-darwin`, `lipo` for
+  the CLI) would need an x86_64 OR-tools beside the arm64 one to bundle, and Homebrew
+  installs only the host's. It would also double the build. Homebrew is phasing out Intel
+  macOS, so Intel Macs are not built for. The minimum is macOS 13.0
+  (`minimumSystemVersion`), and the cask's `depends_on macos:` must say the same.
+- **Signing.** Today the app and every copy in it are signed ad hoc, without the hardened
+  runtime: under it, library validation refuses libraries with no Team ID, and an ad hoc
+  signature has none. A release is signed with the project's Developer ID, the CLI and
+  every library first and then the app, with the hardened runtime on and no entitlements.
+  The web content runs in WebKit's own processes, so the app needs none, and Tauri adds
+  none. The signed app is then notarized and stapled. That waits for the signing secrets
+  (#4) and the release workflow (#9).
 
 ## The demo
 

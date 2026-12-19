@@ -1,5 +1,6 @@
 use crate::benchmark::{SchedulerComparison, SchedulerResult};
 use std::fs;
+use std::path::Path;
 
 pub mod carriers;
 mod descs;
@@ -11,8 +12,6 @@ mod template;
 pub(crate) use descs::scheduler_desc;
 
 use stats::{compute_overall_winner, compute_rank_variance, loser, sort_by_efficiency, winner};
-
-const REPORT_DIR: &str = "docs/benchmarks";
 
 #[derive(Debug, serde::Serialize)]
 pub struct BenchmarkReport {
@@ -46,12 +45,14 @@ pub struct SchedulerHistogram {
     pub p95: f64,
 }
 
-pub fn save(type_name: &str, scenarios: Vec<(String, SchedulerComparison)>) -> std::io::Result<()> {
-    fs::create_dir_all(REPORT_DIR)?;
+/// Write the report's three files into `dir`, made if missing. The caller chooses it: a checkout's
+/// `docs/benchmarks`, or the current directory for a CLI installed outside one (#8).
+pub fn save(dir: &Path, type_name: &str, scenarios: Vec<(String, SchedulerComparison)>) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
     let ts = timestamp();
     let report = build(&ts, type_name, &scenarios);
-    output::write_all(&report, &ts)?;
-    output::log_success();
+    output::write_all(dir, &report)?;
+    output::log_success(dir);
     Ok(())
 }
 

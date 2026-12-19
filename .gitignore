@@ -1,4 +1,6 @@
 /target
+# The CLI staged for simlab.app's bundle (scripts/desktop.sh, Tauri's externalBin)
+/crates/desktop/binaries/
 /web/pkg
 /web/render.js
 /web/analysis.js

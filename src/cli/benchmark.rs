@@ -1,4 +1,5 @@
-use simlab::parameters;
+use simlab::{benchmark, parameters};
+use std::path::PathBuf;
 
 /// `sized` is true when `--facility-size` was given: the flag then wins and
 /// `quick` keeps only its samples/steps simplification. Absent the flag, `quick`
@@ -51,7 +52,6 @@ fn describe_limit(experiments: usize) -> String {
 }
 
 fn execute_quick(params: &parameters::Parameters, seed: u64, verbose: bool, experiments: usize) {
-    use simlab::benchmark;
     let comparison =
         benchmark::compare_schedulers_iterations_with_limit(params, seed, verbose, 1, experiments);
     let table = benchmark::format_table(&comparison);
@@ -65,7 +65,6 @@ pub fn run_standard(
     iterations: usize,
     experiments: usize,
 ) {
-    use simlab::{benchmark, report};
     crate::cli::classes::require(params);
     if verbose {
         println!("Running scheduler benchmark...\n");
@@ -80,7 +79,7 @@ pub fn run_standard(
     println!("{}", distribution);
 
     let scenarios = vec![("default".to_string(), comparison)];
-    if let Err(e) = report::save("schedulers", scenarios) {
+    if let Err(e) = save_report("schedulers", scenarios) {
         eprintln!("Warning: Failed to save report: {}", e);
     }
 }
@@ -88,45 +87,64 @@ pub fn run_standard(
 /// 2D failure analysis: the 3x3 `fail_rate` x `downtime` grid behind
 /// `--bench resilience`. Mirrors `run_priority`.
 pub fn run_2d(params: &parameters::Parameters, seed: u64, verbose: bool, iterations: usize) {
-    use simlab::{benchmark, report};
     crate::cli::classes::require(params);
     let scenarios = benchmark::run_2d_analysis_iterations(params, seed, verbose, iterations);
     let summary = benchmark::format_2d_summary(&scenarios);
     println!("{}", summary);
-    if let Err(e) = report::save("2d", scenarios) {
+    if let Err(e) = save_report("2d", scenarios) {
         eprintln!("Warning: Failed to save report: {}", e);
     }
 }
 
 pub fn run_priority(params: &parameters::Parameters, seed: u64, verbose: bool, iterations: usize) {
-    use simlab::{benchmark, report};
     crate::cli::classes::require(params);
     let scenarios = benchmark::run_priority_analysis_iterations(params, seed, verbose, iterations);
     let summary = benchmark::format_priority_summary(&scenarios);
     println!("{}", summary);
-    if let Err(e) = report::save("priority", scenarios) {
+    if let Err(e) = save_report("priority", scenarios) {
         eprintln!("Warning: Failed to save report: {}", e);
     }
 }
 
 pub fn run_transit(params: &parameters::Parameters, seed: u64, verbose: bool, iterations: usize) {
-    use simlab::{benchmark, report};
     crate::cli::classes::require(params);
     let scenarios = benchmark::run_transit_analysis_iterations(params, seed, verbose, iterations);
     let summary = benchmark::format_transit_summary(&scenarios);
     println!("{}", summary);
-    if let Err(e) = report::save("transit", scenarios) {
+    if let Err(e) = save_report("transit", scenarios) {
         eprintln!("Warning: Failed to save report: {}", e);
     }
 }
 
 pub fn run_backlog(params: &parameters::Parameters, seed: u64, verbose: bool, iterations: usize) {
-    use simlab::{benchmark, report};
     crate::cli::classes::require(params);
     let scenarios = benchmark::run_backlog_analysis_iterations(params, seed, verbose, iterations);
     let summary = benchmark::format_backlog_summary(&scenarios);
     println!("{}", summary);
-    if let Err(e) = report::save("backlog", scenarios) {
+    if let Err(e) = save_report("backlog", scenarios) {
         eprintln!("Warning: Failed to save report: {}", e);
+    }
+}
+
+/// Where a benchmark's report goes: the checkout's `docs/benchmarks`, else the current directory,
+/// as for `-t` and `--plot`, so a CLI installed outside any checkout makes no `docs/` (#8).
+pub fn report_dir(checkout: Option<PathBuf>) -> PathBuf {
+    checkout.map_or_else(|| PathBuf::from("."), |root| root.join("docs").join("benchmarks"))
+}
+
+fn save_report(type_name: &str, scenarios: Vec<(String, benchmark::SchedulerComparison)>) -> std::io::Result<()> {
+    simlab::report::save(&report_dir(simlab::fidelity::checkout::root()), type_name, scenarios)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Before #8 every report went to `docs/benchmarks` under the current directory, which made a
+    /// `docs/` wherever an installed CLI was run.
+    #[test]
+    fn a_report_goes_to_the_checkout_else_here() {
+        assert_eq!(report_dir(Some("/repo".into())), PathBuf::from("/repo/docs/benchmarks"));
+        assert_eq!(report_dir(None), PathBuf::from("."));
     }
 }

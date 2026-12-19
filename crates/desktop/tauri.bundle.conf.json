@@ -3,6 +3,7 @@
     "beforeBuildCommand": { "script": "just build::web", "cwd": "../.." }
   },
   "bundle": {
+    "externalBin": ["binaries/simlab"],
     "resources": {
       "../../web/index.html": "web/index.html",
       "../../web/docs.html": "web/docs.html",
