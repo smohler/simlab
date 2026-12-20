@@ -41,8 +41,9 @@ pub struct Server {
     /// Entries served together with the one in `Busy`, in one run (a `batch` instrument, issue
     /// #26): each counted like the one in service.
     pub riders: Vec<Entry>,
-    /// Finished plates still inside it, waiting for a carrier (`carry/held.rs`): it starts
-    /// nothing while any is. Always 0 without `[[carrier]]`.
+    /// Finished plates still inside it, waiting for a carrier (`carry/held.rs`) or, for the
+    /// `hotel_arm` minutes of its move, for its hotel's arm (`carry/hotel.rs`): it starts nothing
+    /// while any is. Always 0 without `[[carrier]]`.
     pub held: u16,
     /// Finished plates in its hotel, waiting for a carrier (`carry/hotel.rs`): they block
     /// nothing, and each takes a slot. Always 0 without a `hotel`.
