@@ -32,9 +32,25 @@ impl Graph {
         held(&self.nodes)
     }
 
-    /// Whether this facility holds a measurement station (Single/Long): what measured work needs.
+    /// Whether this facility holds a measurement station: an instrument of a type its lab names
+    /// to measure (`[lab] measure`), else a Single/Long one. What generated work needs.
     pub fn measures(&self) -> bool {
-        self.nodes.iter().any(|n| n.traits == MEASUREMENT_TRAITS)
+        !self.measuring().is_empty() || (self.measure_types().is_empty() && self.nodes.iter().any(|n| n.traits == MEASUREMENT_TRAITS))
+    }
+
+    /// The types the lab names to measure (`[lab] measure`); empty on a lab that names none and on
+    /// the random layout.
+    pub fn measure_types(&self) -> &[String] {
+        self.lab.as_ref().map_or(&[], |l| l.measure.as_slice())
+    }
+
+    /// The single and multi instruments of a type the lab names to measure, in node order; empty
+    /// when it names none.
+    pub fn measuring(&self) -> Vec<&Node> {
+        let named = self.measure_types();
+        let of = |t: &str| named.iter().any(|m| super::same_type(m, t));
+        let works = |n: &&Node| matches!(n.traits.capacity, super::NodeCapacity::SingleSample | super::NodeCapacity::MultiSample);
+        self.nodes.iter().filter(works).filter(|n| n.instrument_type.as_deref().is_some_and(of)).collect()
     }
 
     /// Whether this facility (a declared lab's or the random layout's) holds a trash instrument.

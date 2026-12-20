@@ -41,7 +41,8 @@ export interface Bench {
   zone?: string;
 }
 export interface Lab {
-  lab: { name?: string };
+  /** `[lab]`: its name, and the instrument types that measure a generated experiment (`measure`). */
+  lab: { name?: string; measure?: string[] };
   transit: { within_bench?: number; between_benches?: number };
   bench: Bench[];
   /** The people who load and unload attended instruments. */

@@ -16,9 +16,7 @@ use crate::zone::Zone;
 
 pub fn to_toml(m: &Manifest) -> String {
     let mut out = String::new();
-    if let Some(name) = &m.lab.name {
-        let _ = writeln!(out, "[lab]\nname = {}\n", text(name));
-    }
+    lab(&mut out, m);
     transit(&mut out, m);
     operators(&mut out, m);
     m.zones.iter().for_each(|z| zone(&mut out, z));
@@ -112,6 +110,21 @@ fn value(v: &toml::Value) -> String {
     let toml::Value::Table(t) = v else { return v.to_string() };
     let tag = t.get_key_value("distribution").map(|(k, v)| (k.as_str(), v));
     inline(tag.into_iter().chain(t.iter().filter(|(k, _)| *k != "distribution").map(|(k, v)| (k.as_str(), v))))
+}
+
+/// `[lab]`, when the lab states its name or its measuring types.
+fn lab(out: &mut String, m: &Manifest) {
+    if m.lab.name.is_none() && m.lab.measure.is_none() {
+        return;
+    }
+    let _ = writeln!(out, "[lab]");
+    if let Some(name) = &m.lab.name {
+        let _ = writeln!(out, "name = {}", text(name));
+    }
+    if let Some(types) = &m.lab.measure {
+        let _ = writeln!(out, "measure = {}", toml::Value::Array(types.iter().map(|t| text(t)).collect()));
+    }
+    let _ = writeln!(out);
 }
 
 fn text(s: &str) -> toml::Value {

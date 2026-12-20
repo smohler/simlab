@@ -14,9 +14,10 @@
 //! to its instruments; a step that draws an instrument with no type stays untyped (it may run
 //! anywhere in its class, as before); and a lab that types nothing draws nothing.
 //!
-//! The MEASUREMENT stays untyped: its class holds incubators as well as readers, and nothing in
-//! a generated plan says which type measures, so naming one could send a measurement to an
-//! incubator. It is routed within its class as before.
+//! The MEASUREMENT is not drawn here: its class holds incubators as well as readers, and nothing
+//! in a generated plan says which type measures, so naming one could send a measurement to an
+//! incubator. It stays untyped and is routed within its class, unless the lab names the types
+//! that measure (`[lab] measure`), when it takes one of those ([`super::measured`]).
 
 use crate::graph::Graph;
 use crate::paths::dag::ExperimentDag;

@@ -239,3 +239,18 @@ fn storage_is_its_own_capacity_and_holds_is_storages_alone() {
     assert!(e.contains("instrument 'R': holds is for a storage instrument (capacity = \"storage\")"), "{e}");
     assert_eq!(parse(&one(r#"{ name = "H", capacity = "storage", holds = 4 }"#)).unwrap().benches[0].instruments[0].holds, Some(4));
 }
+
+/// `[lab] measure` names the types that measure: at least one, none blank, each stated by a
+/// single or multi instrument of the lab (case and spaces aside), any class. Fails before the
+/// setting existed (`measure` was an unknown field of `[lab]`).
+#[test]
+fn the_measuring_types_are_types_the_lab_holds() {
+    let lab = |measure: &str| format!("[lab]\nmeasure = {measure}\n[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"storage\", type = \"Hotel\" }}, {{ name = \"R\", capacity = \"single\", duration = \"short\", type = \"Plate reader\" }}, {{ name = \"K\", capacity = \"multi\", duration = \"long\", type = \"Stacker reader\" }}]");
+    let m = parse(&lab(r#"["plate reader ", "Stacker reader"]"#)).expect("both held");
+    assert_eq!(m.lab.measure.as_deref(), Some(&["plate reader ".to_string(), "Stacker reader".to_string()][..]));
+    assert!(invalid(&lab("[]")).contains("[lab] measure is empty"));
+    assert!(invalid(&lab(r#"[" "]"#)).contains("[lab] measure names a blank type"));
+    let e = invalid(&lab(r#"["Imager"]"#));
+    assert!(e.contains("names type \"Imager\", which no single or multi instrument of the lab states"), "{e}");
+    assert!(invalid(&lab(r#"["Hotel"]"#)).contains("names type \"Hotel\""), "storage does not measure");
+}

@@ -79,7 +79,7 @@ function status(line: HTMLElement, lab: Lab | null): void {
   if (!lab) return void (line.textContent = "Random layout. Your first edit makes it yours.");
   const name = nameInput(lab.lab.name ?? "", "Lab name", (v) => {
     const l = labDraft();
-    if (l) setLab({ ...l, lab: { name: v } }, selection());
+    if (l) setLab({ ...l, lab: { ...l.lab, name: v } }, selection());
   }, "cell lab-name-cell");
   name.placeholder = "Name this lab";
   line.replaceChildren(name, el("span", "muted-text", "Your own lab."), textButton("Discard edits", () => setLab(null)));

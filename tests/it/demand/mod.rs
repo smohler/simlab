@@ -8,6 +8,7 @@ mod complexityrange;
 mod distdegenerate;
 mod distribution_sensitivity;
 mod layoutfloor;
+mod measuretypes;
 mod paramscontract;
 mod periodic;
 mod roundtrip;
