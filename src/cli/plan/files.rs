@@ -8,7 +8,7 @@ use simlab::demand::DemandEvent;
 use simlab::graph::Graph;
 use simlab::parameters::Parameters;
 use simlab::planning::Timetable;
-use simlab::scheduler::{day_problem, Following, Form, Init, Scheduler};
+use simlab::scheduler::{day_problem, Following, Form, Init, Repair, Scheduler};
 use std::path::Path;
 
 /// The day a single run is given: its lab, work and seed.
@@ -29,7 +29,7 @@ pub fn rule(day: &Day, cli: &Cli) -> Option<Box<dyn Scheduler>> {
 
 /// `--save-plan`: the planned form's day, planned, written, and followed as the form follows it.
 fn save(day: &Day, path: &Path) -> Box<dyn Scheduler> {
-    let form = form(&day.params.scheduler_type).unwrap_or_else(|| fail("--save-plan saves a planned day: give --scheduler planned:<planner> or replanned:<planner>"));
+    let form = form(&day.params.scheduler_type).unwrap_or_else(|| fail("--save-plan saves a planned day: give --scheduler planned:<planner>, replanned:<planner> or reinserted:<planner>"));
     let init = Init { seed: day.seed, graph: day.graph, params: day.params, events: day.events, now: 0.0 };
     let plan = form.planner.plan_day(&init);
     plan.save(path).unwrap_or_else(|e: String| fail(&e));
@@ -37,17 +37,17 @@ fn save(day: &Day, path: &Path) -> Box<dyn Scheduler> {
     form.following(plan)
 }
 
-/// `--follow-plan`: the saved plan, if it is one of this day, followed with right-shift repair or
-/// re-planned as `--scheduler replanned:<planner>` says.
+/// `--follow-plan`: the saved plan, if it is one of this day, followed with right-shift repair,
+/// re-planned or repaired by insertion as `--scheduler replanned:<planner>` or `reinserted:<planner>` says.
 fn follow(day: &Day, path: &Path, cli: &Cli) -> Box<dyn Scheduler> {
     let plan = Timetable::load(path).unwrap_or_else(|e: String| fail(&e));
     if let Err(v) = day_problem(day.graph, day.params, day.events, day.seed).check(&plan) {
         fail(&format!("{} is not a plan of this run's day (its lab, work and seed): {v}", path.display()));
     }
     match form(&day.params.scheduler_type) {
-        Some(f) if f.replans => f.following(plan),
+        Some(f) if f.repair != Repair::Shift => f.following(plan),
         _ if cli.scheduler.as_deref().is_some_and(|s| form(s).is_none()) => {
-            fail("--follow-plan follows the saved plan; --scheduler may only say how it is repaired: planned:<planner> or replanned:<planner>")
+            fail("--follow-plan follows the saved plan; --scheduler may only say how it is repaired: planned:<planner>, replanned:<planner> or reinserted:<planner>")
         }
         _ => Box::new(Following::new(plan)),
     }

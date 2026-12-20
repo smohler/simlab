@@ -60,7 +60,9 @@ pub struct Cli {
     /// name is an error listing them all). `planned:<rule>` (e.g. planned:srtf)
     /// plans the day with the rule, then follows that timetable through failures;
     /// `replanned:<rule>` also plans the rest of the day again with it at each failure;
-    /// `planned:cpsat` and `replanned:cpsat` plan with CP-SAT (a build with the cpsat feature)
+    /// `reinserted:<rule>` moves only the failed instrument's work at each failure, each step
+    /// where inserting it costs least (insertion repair); `planned:cpsat`, `replanned:cpsat`
+    /// and `reinserted:cpsat` plan with CP-SAT (a build with the cpsat feature)
     #[arg(long, value_name = "NAME")]
     pub scheduler: Option<String>,
 

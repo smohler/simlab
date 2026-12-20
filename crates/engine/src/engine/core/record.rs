@@ -109,6 +109,11 @@ impl Record {
         book.rerouted = true;
     }
 
+    /// The instruments a failure is recorded at at `t`, among the experiments still under way.
+    pub fn failed_at(&self, t: f64) -> impl Iterator<Item = NodeId> + '_ {
+        self.books.values().flat_map(|b| &b.failures).filter(move |f| f.time == t).map(|f| f.node)
+    }
+
     /// One of `exp`'s entries was moved by a failure (its own or another experiment's).
     pub fn rerouted(&mut self, exp: ExpId) {
         self.book(exp).rerouted = true;

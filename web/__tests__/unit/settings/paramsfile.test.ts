@@ -95,7 +95,7 @@ describe("refusing a params.json", () => {
     expect(error('{ "bpa_num": 2.5 }')).toBe("bpa_num is 2.5, not a whole number of 0 or more");
     expect(error('{ "ipb_num": -1 }')).toBe("ipb_num is -1, not a whole number of 0 or more");
     expect(error('{ "priority_max": 300 }')).toBe("priority_max is 300, more than 255");
-    expect(error('{ "scheduler_type": "fastest" }')).toBe('scheduler_type is "fastest", not one of the 34 rule names, planned:<rule> or replanned:<rule>');
+    expect(error('{ "scheduler_type": "fastest" }')).toBe('scheduler_type is "fastest", not one of the 34 rule names, planned:<rule>, replanned:<rule> or reinserted:<rule>');
     expect(error('{ "node_type_ratios": [0.5, 0.5] }')).toBe("node_type_ratios must be five numbers, one per class");
     expect(error('{ "node_type_ratios": [0.5, 0.5, 0.5, 0, 0] }')).toBe("node_type_ratios must add up to 1, not 1.5");
   });
@@ -111,7 +111,7 @@ describe("refusing a params.json", () => {
   it("changes nothing when any one value is bad", () => {
     const before = allValues();
     const out = loadParamsFile('{ "bpa_num": 8, "fail_rate": 0.3, "scheduler_type": "nope" }');
-    expect(importMessage(out)).toEqual({ text: 'Nothing was imported: scheduler_type is "nope", not one of the 34 rule names, planned:<rule> or replanned:<rule>.', error: true });
+    expect(importMessage(out)).toEqual({ text: 'Nothing was imported: scheduler_type is "nope", not one of the 34 rule names, planned:<rule>, replanned:<rule> or reinserted:<rule>.', error: true });
     expect(allValues()).toEqual(before);
   });
 });

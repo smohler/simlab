@@ -52,3 +52,10 @@ fn the_cp_sat_forms_are_described_and_say_what_the_problem_leaves_out() {
     assert!(scheduler_desc("replanned:cpsat").is_some_and(|d| d.contains("planned again by CP-SAT")));
     assert_eq!(scheduler_desc("cpsat"), None);
 }
+
+#[test]
+fn a_reinserted_rule_is_described_as_insertion_repair_and_an_unknown_one_is_not() {
+    assert!(scheduler_desc("reinserted:srtf").is_some_and(|d| d.contains("repaired by insertion") && d.contains("Nothing else in the plan moves")));
+    assert!(scheduler_desc("reinserted:cpsat").is_some_and(|d| d.contains("CP-SAT") && d.contains("repaired by insertion")));
+    assert_eq!(scheduler_desc("reinserted:nosuchscheduler"), None);
+}

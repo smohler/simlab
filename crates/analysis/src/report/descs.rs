@@ -12,13 +12,13 @@ pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
     match name {
         "planned:cpsat" => return Some(PLANNED_CPSAT_DESC),
         "replanned:cpsat" => return Some(REPLANNED_CPSAT_DESC),
+        "reinserted:cpsat" => return Some(REINSERTED_CPSAT_DESC),
         _ => {}
     }
-    if name.strip_prefix(crate::inputs::PLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
-        return Some(PLANNED_DESC);
-    }
-    if name.strip_prefix(crate::inputs::REPLANNED).is_some_and(|rule| scheduler_desc(rule).is_some()) {
-        return Some(REPLANNED_DESC);
+    let forms = [(crate::inputs::PLANNED, PLANNED_DESC), (crate::inputs::REPLANNED, REPLANNED_DESC), (crate::inputs::REINSERTED, REINSERTED_DESC)];
+    let planned = |(form, desc): &(&str, &'static str)| name.strip_prefix(form).filter(|rule| scheduler_desc(rule).is_some()).map(|_| *desc);
+    if let Some(desc) = forms.iter().find_map(planned) {
+        return Some(desc);
     }
     SCHEDULER_DESCS
         .iter()
@@ -37,6 +37,12 @@ const PLANNED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT (OR-tools' 
 
 /// `replanned:cpsat`.
 const REPLANNED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT, as planned:cpsat plans it, and planned again by CP-SAT at every failure: the rest of the day is posed from the run as it stands (what started is fixed, what waits is bound to its instrument, what the failure moved is free from where it stands, a failed instrument is out until its repair) and solved from the plan it replaces, within plan_budget each time.";
+
+/// `reinserted:<rule>`, any rule above (`scheduler::planned::replan`, `planning::Insertion`).
+const REINSERTED_DESC: &str = "A day planned beforehand, followed as a planned rule follows it, and repaired by insertion at every failure: only the failed instrument's work that has not started moves (the failed step, what waits there or is on its way, and what the plan gives it later), one entry at a time in its planned order, to the instrument that may serve it (the failed one included, from its repair) and the place in that instrument's remaining order where inserting it costs least. The cost is the entry's projected completion plus the delay it gives each later entry there, projected with planned minutes and absorbed by idle gaps, each weighed by the reciprocal of its experiment's priced remaining work (prw's key, as ewr weighs it). A place that would make the plan wait on itself is never taken. Nothing else in the plan moves.";
+
+/// `reinserted:cpsat`.
+const REINSERTED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT, as planned:cpsat plans it, followed, and repaired by insertion at every failure as reinserted:<rule> repairs its plan: only the failed instrument's work moves, each entry to the instrument and place where inserting it costs least, and nothing else in the plan changes.";
 
 const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (

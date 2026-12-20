@@ -100,11 +100,16 @@ pub const PLANNED: &str = "planned:";
 /// its rule at each failure (`replanned:srtf`, `scheduler::planned::replan`).
 pub const REPLANNED: &str = "replanned:";
 
-/// The rule that decides for `rule`: the planning rule of `planned:<rule>` or
-/// `replanned:<rule>`, else `rule` itself. Such a rule reads what its planner reads, since the
-/// planner ranks on it.
+/// The prefix of a rule that follows such a timetable and, at each failure, moves only the failed
+/// instrument's work, each entry to where inserting it costs least (`reinserted:srtf`, insertion
+/// repair, `scheduler::planned::replan`).
+pub const REINSERTED: &str = "reinserted:";
+
+/// The rule that decides for `rule`: the planning rule of `planned:<rule>`, `replanned:<rule>`
+/// or `reinserted:<rule>`, else `rule` itself. Such a rule reads what its planner reads, since
+/// the planner ranks on it.
 pub fn planner_of(rule: &str) -> &str {
-    rule.strip_prefix(PLANNED).or_else(|| rule.strip_prefix(REPLANNED)).unwrap_or(rule)
+    [PLANNED, REPLANNED, REINSERTED].iter().find_map(|f| rule.strip_prefix(f)).unwrap_or(rule)
 }
 
 /// What `rule` reads, by the name `scheduler::from_name` takes. Empty for the rules that rank

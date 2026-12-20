@@ -6,7 +6,9 @@
 //! - [`Planned`] (`planned:<rule>`, e.g. `planned:srtf`): plan the day with the rule, then follow
 //!   that timetable; [`Following`]: follow a timetable made beforehand (a saved one).
 //! - [`replan`]: [`Replanned`] (`replanned:<rule>`): the same, but at each failure the rest of
-//!   the day is planned again from the run as it stands, by the [`Simulation`] planner.
+//!   the day is planned again from the run as it stands, by the [`Simulation`] planner; and
+//!   (`reinserted:<rule>`, [`Repair::Insert`]) only the failed instrument's work is inserted
+//!   again where it costs least (`planning::Insertion`).
 //! - [`planner`]: who plans ([`DayPlanner`]: a rule's simulation, or CP-SAT, `planned:cpsat` and
 //!   `replanned:cpsat`, in `cpsat.rs` with the `cpsat` feature), and a name's [`Form`].
 //! - [`problem`]: the day as a `planning::Problem` ([`day_problem`]), what any timetable of it
@@ -21,7 +23,7 @@ pub mod problem;
 pub mod record;
 pub mod replan;
 
-pub use planner::{ByRule, DayPlanner, Form, CPSAT, NO_CPSAT};
+pub use planner::{ByRule, DayPlanner, Form, Repair, CPSAT, NO_CPSAT};
 pub use problem::day_problem;
 pub use replan::{Replanned, Revision, Simulation};
 pub use record::{key_of, Recorder};

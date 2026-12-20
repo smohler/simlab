@@ -16,7 +16,8 @@
 //!
 //! **Re-planning** (`Follow::replanning`, `replan.rs`): at each failure the plan is REVISED
 //! instead (`Session::replans`): the rest of the day is planned again from the run as it stands,
-//! and followed from there, with what is behind and who was admitted kept (`Book::revise`).
+//! or the failed instrument's work is inserted again (insertion repair), and followed from there,
+//! with what is behind and who was admitted kept (`Book::revise`).
 
 use super::record::key_of;
 use crate::engine::core::{Entry, ExpId, NodeId, Snapshot, MAX_ATTEMPTS};
@@ -44,9 +45,11 @@ impl Follow {
         Self { day: super::figures::day_plan(init, &plan), book: Book::new(plan, init), replan: None }
     }
 
-    /// Follow `plan`, re-planning with `replanner` at each failure.
+    /// Follow `plan`, revising it with `replanner` at each failure.
     pub fn replanning(plan: Arc<Timetable>, init: &Init, replanner: Replanner) -> Self {
-        Self { replan: Some(replanner), ..Self::new(plan, init) }
+        let mut follow = Self::new(plan, init);
+        follow.day.repair = replanner.repair().name().into();
+        Self { replan: Some(replanner), ..follow }
     }
 }
 

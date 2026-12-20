@@ -22,10 +22,11 @@ export function planChip(r: Results): PlanChip | null {
   if (!p) return null;
   const by = p.planner === "cpsat" ? "CP-SAT" : ruleName(p.planner);
   const again = p.replans === 1 ? "once" : `${count(p.replans)} times`;
+  const revised = p.repair === "insertion" ? `repaired by insertion ${again}` : `planned again ${again}`;
   return {
     key: "plan",
     label: "day plan",
-    say: `Planned by ${by} at the start of the day, and planned again ${again} at failures.`,
+    say: `Planned by ${by} at the start of the day, and ${revised} at failures.`,
     table: {
       head: ["", "Planned", "Happened"],
       rows: [
