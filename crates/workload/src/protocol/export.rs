@@ -119,6 +119,9 @@ pub fn caveats(events: &[DemandEvent], at: Facility) -> Vec<&'static str> {
     if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && crate::paths::plan::typed::has_types(graph) {
         out.push("This lab states instrument types. A generated step takes a type when the week runs, drawn from the run's seed, and the file is written before that, so its steps name no type and run anywhere in their class.");
     }
+    if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && !graph.measure_types().is_empty() {
+        out.push("This lab names the types that measure. A generated measurement takes one of them when the week runs, and the file is written before that, so its measurements name no type and run on any Single/Long instrument.");
+    }
     out
 }
 

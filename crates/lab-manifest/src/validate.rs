@@ -21,7 +21,25 @@ fn lab(m: &Manifest) -> Result<(), String> {
     m.operators.as_ref().map_or(Ok(()), crate::ops::Operators::check)?;
     crate::zone::check(m)?;
     crate::carry::check(m)?;
-    m.benches.iter().enumerate().try_for_each(|(i, b)| bench(i, b))
+    m.benches.iter().enumerate().try_for_each(|(i, b)| bench(i, b))?;
+    measure(m)
+}
+
+/// `[lab] measure` names at least one type, none blank, and each a type a single or multi
+/// instrument of the lab states (case and spaces aside, as a step's type is matched).
+fn measure(m: &Manifest) -> Result<(), String> {
+    let Some(types) = &m.lab.measure else { return Ok(()) };
+    if types.is_empty() {
+        return Err("[lab] measure is empty; name the types that measure, or leave it out to measure at any single/long instrument".into());
+    }
+    let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+    let works = |i: &&Instrument| matches!(i.capacity, Capacity::Single | Capacity::Multi);
+    let held = |t: &str| m.instruments().map(|(_, i)| i).filter(works).any(|i| i.instrument_type.as_deref().is_some_and(|u| same(u, t)));
+    match types.iter().find(|t| t.trim().is_empty() || !held(t)) {
+        Some(t) if t.trim().is_empty() => Err("[lab] measure names a blank type".into()),
+        Some(t) => Err(format!("[lab] measure names type \"{t}\", which no single or multi instrument of the lab states")),
+        None => Ok(()),
+    }
 }
 
 fn transit(t: &Transit) -> Result<(), String> {

@@ -108,7 +108,14 @@ impl ExperimentDag {
         (step.duration > 0.0).then_some(step.duration)
     }
 
-    /// The instrument type its measurement requires, if a file names one.
+    /// Its measurement's class: Single/Long, unless the lab's measuring types drew another
+    /// (`plan::measured`).
+    pub fn measurement_class(&self) -> NodeTraits {
+        self.steps.len().checked_sub(2).map_or(MEASUREMENT_TRAITS, |m| self.steps[m].kind)
+    }
+
+    /// The instrument type its measurement requires, if a file names one or the lab's measuring
+    /// types drew one.
     pub fn measurement_type(&self) -> Option<&str> {
         let m = self.steps.len().checked_sub(2)?;
         self.steps[m].instrument_type.as_deref()

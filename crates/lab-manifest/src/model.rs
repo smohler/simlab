@@ -35,6 +35,11 @@ pub struct Manifest {
 pub struct Lab {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// The instrument types that perform a generated experiment's measurement, in the lab's own
+    /// words (`measure = ["Plate reader", "Stacker reader"]`), of any class. Absent: it measures at
+    /// any Single/Long instrument, as it always has (`validate.rs` checks each type is held).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measure: Option<Vec<String>>,
 }
 
 /// Minutes to move a sample between two instruments. `None` leaves the choice to the

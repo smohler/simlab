@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use crate::graph::{Graph, MEASUREMENT_TRAITS, NodeTraits, STORAGE_TRAITS};
+use crate::graph::{Graph, NodeTraits, STORAGE_TRAITS};
 use crate::paths::dag::{DagStep, ExperimentDag};
 use crate::parameters::Parameters;
 
@@ -64,7 +64,8 @@ pub struct PlatePlan {
 
 impl Plan {
     /// The plan a DAG declares (`dag::wrap`/`plan::draw` layout): its processing steps, then a
-    /// Single/Long measurement of the measured plates after its leaves, and each plate's ends.
+    /// measurement of the measured plates after its leaves (Single/Long, or the class of the
+    /// measuring instrument a lab's `measure` drew, `measured.rs`), and each plate's ends.
     /// A file's step of 0 minutes ("the instrument's own") plans the class's mean on `graph`
     /// and is not declared; a DRAWN figure is not declared either, and is carried in the mean
     /// units of what may serve it (its type's instruments if it names one, else its class's:
@@ -74,10 +75,10 @@ impl Plan {
         let mut steps: Vec<PlanStep> = processing_slice(dag).iter().map(|s| planned(dag, s, graph, params)).collect();
         if !measured.is_empty() {
             let deps = (0..steps.len() as u16).filter(|i| !steps.iter().any(|s| s.deps.contains(i))).collect();
-            let wanted = dag.measurement_type();
-            let minutes = figure(dag, dag.measurement_minutes(), (MEASUREMENT_TRAITS, wanted), graph, params);
+            let (class, wanted) = (dag.measurement_class(), dag.measurement_type());
+            let minutes = figure(dag, dag.measurement_minutes(), (class, wanted), graph, params);
             let own_time = dag.measurement_minutes().is_none() && !dag.drawn;
-            steps.push(PlanStep { class: MEASUREMENT_TRAITS, plates: measured.clone(), deps, minutes, declared: false, own_time, max_wait: None, spread: None, instrument_type: wanted.map(Arc::from), window: super::Window::default() });
+            steps.push(PlanStep { class, plates: measured.clone(), deps, minutes, declared: false, own_time, max_wait: None, spread: None, instrument_type: wanted.map(Arc::from), window: super::Window::default() });
         }
         let plates = (0..dag.samples).map(|p| plate(dag, p, &measured, graph, params)).collect();
         Plan { steps, plates }
@@ -213,6 +214,7 @@ fn served_mean(graph: &Graph, class: NodeTraits, wanted: Option<&str>, params: &
 }
 
 pub mod draw;
+pub mod measured;
 pub mod typed;
 
 #[cfg(test)]

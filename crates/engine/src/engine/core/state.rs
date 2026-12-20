@@ -16,7 +16,7 @@ use crate::demand::DemandEvent;
 use crate::engine::TimeSensitive;
 use crate::graph::{Graph, STORAGE_TRAITS};
 use crate::parameters::Parameters;
-use crate::paths::plan::{typed, Plan};
+use crate::paths::plan::{measured, typed, Plan};
 use crate::scheduler::rng::sched_rng;
 use crate::scheduler::{Init, Scheduler, Session};
 use crate::transport::{Clock, Devices, Ticket};
@@ -37,14 +37,18 @@ impl<'a> Setup<'a> {
     /// front end attaches one (`DemandEvent::dag`), so a bare event is a caller's bug.
     ///
     /// On a lab that declares types, each generated step first takes a type of its class
-    /// (`paths::plan::typed`, #60), from its experiment's salted type stream.
+    /// (`paths::plan::typed`, #60), from its experiment's salted type stream, and on a lab that
+    /// names its measuring types its measurement takes one of them (`paths::plan::measured`,
+    /// #122), from its own salted stream.
     pub fn new(graph: &'a Graph, params: &'a Parameters, events: &'a [DemandEvent], seed: u64) -> Self {
         let typed = typed::has_types(graph);
         let plan = |e: &DemandEvent| {
             let dag = e.dag.as_deref().unwrap_or_else(|| panic!("experiment {} carries no plan", e.experiment_id));
-            let stream = crate::engine::helpers::experiment_seed(seed, e.experiment_id) ^ typed::TYPE_SEED_SALT;
-            let named = if typed { typed::name_types(dag, graph, stream) } else { None };
-            Arc::new(Plan::from_dag(named.as_ref().unwrap_or(dag), graph, params))
+            let stream = crate::engine::helpers::experiment_seed(seed, e.experiment_id);
+            let named = if typed { typed::name_types(dag, graph, stream ^ typed::TYPE_SEED_SALT) } else { None };
+            let named = named.as_ref().unwrap_or(dag);
+            let measured = measured::name_measurement(named, graph, params, stream ^ measured::MEASURE_SEED_SALT);
+            Arc::new(Plan::from_dag(measured.as_ref().unwrap_or(named), graph, params))
         };
         Self { graph, params, events, seed, plans: events.iter().map(plan).collect() }
     }

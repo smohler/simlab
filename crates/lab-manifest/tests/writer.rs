@@ -9,6 +9,7 @@ use lab_manifest::{parse, to_toml, validate};
 const EVERYTHING: &str = r#"
 [lab]
 name = "All fields"
+measure = ["Plate reader"]
 
 [transit]
 within_bench = 0.5
@@ -69,4 +70,11 @@ fn operators_and_operating_fields_are_written_where_a_person_looks() {
     assert!(handler.starts_with("  { name = \"Handler\", capacity = \"multi\", duration = \"short\", type = \"Liquid handler\", processing_time = { distribution = \"uniform\""), "{handler}");
     assert!(handler.contains("repair = { distribution = \"exponential\", mean = 90.0 }"), "{handler}");
     assert!(handler.contains("finish_in_hours = true") && handler.contains("batch = 4"), "{handler}");
+}
+
+/// `[lab] measure` is written under the lab's name, as the list it was read from.
+#[test]
+fn the_measuring_types_are_written_in_the_lab_table() {
+    let text = to_toml(&parse(EVERYTHING).unwrap());
+    assert!(text.starts_with("[lab]\nname = \"All fields\"\nmeasure = [\"Plate reader\"]\n"), "{text}");
 }

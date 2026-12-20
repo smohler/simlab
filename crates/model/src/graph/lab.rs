@@ -46,6 +46,10 @@ pub struct LabInfo {
     /// whenever needed, and a move takes only its transit.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub carriers: Vec<super::CarrierPool>,
+    /// The types that perform a generated experiment's measurement (`[lab] measure`, #122); empty:
+    /// any Single/Long instrument measures.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub measure: Vec<String>,
 }
 
 /// Read and validate a manifest, with the file named in any refusal — once: an unreadable
@@ -109,6 +113,7 @@ fn info(m: &Manifest, built: &[copies::Built]) -> LabInfo {
         operators: m.operators.as_ref().map(super::Crew::of),
         zones: m.zones.clone(),
         carriers: m.carriers.iter().map(|c| super::CarrierPool::of(c, built)).collect(),
+        measure: m.lab.measure.clone().unwrap_or_default(),
     }
 }
 

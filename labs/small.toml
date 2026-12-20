@@ -37,6 +37,9 @@
 
 [lab]
 name = "Small Screening Lab"
+# Optional: the instrument types that measure a generated experiment, of any class, e.g.
+#   measure = ["Plate reader"]
+# Absent: any single/long instrument measures.
 
 # Minutes to carry a plate between two instruments. Both are optional; without them
 # the parameters' i2i_time / b2b_time apply.
