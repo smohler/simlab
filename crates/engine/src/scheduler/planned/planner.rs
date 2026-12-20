@@ -7,13 +7,14 @@
 //!   `planning::Problem`, for `Parameters::plan_objective` within `Parameters::plan_budget`. A
 //!   build without the feature refuses it by name ([`NO_CPSAT`]).
 //!
-//! A [`Form`] is a planner and a repair: `planned:<planner>` follows the plan with right-shift
-//! repair, `replanned:<planner>` plans the rest of the day again at each failure. `<planner>` is
-//! any rule's name, or `cpsat`.
+//! A [`Form`] is a planner and a [`Repair`]: `planned:<planner>` follows the plan with right-shift
+//! repair, `replanned:<planner>` plans the rest of the day again at each failure, and
+//! `reinserted:<planner>` moves only the failed instrument's work, each entry to where inserting
+//! it costs least (`planning::Insertion`). `<planner>` is any rule's name, or `cpsat`.
 
 use super::{Following, Planned, Replanned, Simulation};
 use crate::engine::core::Snapshot;
-use crate::inputs::{Input, Need, PLANNED, REPLANNED};
+use crate::inputs::{Input, Need, PLANNED, REINSERTED, REPLANNED};
 use crate::planning::{Budget, Planner, Problem, Timetable};
 use crate::scheduler::{Init, Scheduler};
 use std::sync::Arc;
@@ -63,34 +64,66 @@ impl DayPlanner for ByRule {
     }
 }
 
-/// A planned form: who plans, and whether it plans again at each failure (else right-shift).
+/// How a followed plan meets a failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repair {
+    /// Right-shift (`planned:`): the work waits for its instrument, every sequence keeps its order.
+    Shift,
+    /// Re-planning (`replanned:`): the rest of the day is planned again by the planner.
+    Replan,
+    /// Insertion repair (`reinserted:`): only the failed instrument's work moves.
+    Insert,
+}
+
+impl Repair {
+    /// Its name in a day's figures (`engine::DayPlan::repair`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Repair::Shift => "right-shift",
+            Repair::Replan => "re-plan",
+            Repair::Insert => "insertion",
+        }
+    }
+
+    /// Its prefix in a rule's name.
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Repair::Shift => PLANNED,
+            Repair::Replan => REPLANNED,
+            Repair::Insert => REINSERTED,
+        }
+    }
+}
+
+/// A planned form: who plans, and how a failure is met.
 #[derive(Clone)]
 pub struct Form {
     pub planner: Arc<dyn DayPlanner>,
-    pub replans: bool,
+    pub repair: Repair,
 }
 
 impl Form {
-    /// The form `name` is (`planned:<planner>` or `replanned:<planner>`); `None` for a name that
-    /// is no form. `Err` names what is wrong, fit to print.
+    /// The form `name` is (`planned:`, `replanned:` or `reinserted:`, then a planner); `None` for
+    /// a name that is no form. `Err` names what is wrong, fit to print.
     pub fn of(name: &str) -> Option<Result<Form, String>> {
-        let (form, planner) = [PLANNED, REPLANNED].iter().find_map(|f| name.strip_prefix(f).map(|p| (*f, p)))?;
-        Some(planner_named(planner, form).map(|planner| Form { planner, replans: form == REPLANNED }))
+        let repairs = [Repair::Shift, Repair::Replan, Repair::Insert];
+        let (repair, planner) = repairs.into_iter().find_map(|r| name.strip_prefix(r.prefix()).map(|p| (r, p)))?;
+        Some(planner_named(planner, repair.prefix()).map(|planner| Form { planner, repair }))
     }
 
     /// The rule that plans each run's own day, then follows it.
     pub fn rule(&self) -> Box<dyn Scheduler> {
-        match self.replans {
-            true => Box::new(Replanned::by(self.planner.clone(), None)),
-            false => Box::new(Planned::by(self.planner.clone())),
+        match self.repair {
+            Repair::Shift => Box::new(Planned::by(self.planner.clone())),
+            repair => Box::new(Replanned::with(self.planner.clone(), None, repair)),
         }
     }
 
     /// The rule that follows `plan`, made beforehand, repaired as the form repairs.
     pub fn following(&self, plan: Timetable) -> Box<dyn Scheduler> {
-        match self.replans {
-            true => Box::new(Replanned::by(self.planner.clone(), Some(plan))),
-            false => Box::new(Following::new(plan)),
+        match self.repair {
+            Repair::Shift => Box::new(Following::new(plan)),
+            repair => Box::new(Replanned::with(self.planner.clone(), Some(plan), repair)),
         }
     }
 }

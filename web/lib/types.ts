@@ -159,6 +159,8 @@ export interface PlanFigures {
   result_time: number | null;
   makespan: number | null;
   replans: number;
+  /** How a failure was met: `right-shift`, `re-plan` or `insertion` (absent from an older run). */
+  repair?: string;
 }
 /** One entry of `Results.class_use`: `busy_pct` is 0-100 over the active span. */
 export interface ClassUse {

@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 pub(super) fn day_plan(init: &Init, plan: &Timetable) -> DayPlan {
     let ends = super::day_problem(init.graph, init.params, init.events, init.seed).planned_ends(plan);
     let (result_time, makespan) = ends.map_or((None, None), |ends| figures(init, &ends));
-    DayPlan { planner: plan.source.clone(), result_time, makespan, replans: 0 }
+    DayPlan { planner: plan.source.clone(), result_time, makespan, replans: 0, repair: "right-shift".into() }
 }
 
 /// The mean of each counted experiment's planned end less its submission (submitted from the

@@ -17,8 +17,16 @@ pub fn lines(r: &Results) -> Vec<String> {
         format!("Day plan:        planned by {}, at the start of the day", p.planner),
         format!("  To result:     {}, {:.1} min happened (mean)", planned(p.result_time), r.avg_result_time),
         format!("  Makespan:      {}, {happened}", planned(p.makespan)),
-        format!("  Re-plans:      {}", p.replans),
+        revisions(p),
     ]
+}
+
+/// How many times the plan was revised at a failure, named for how.
+fn revisions(p: &simlab::engine::DayPlan) -> String {
+    match p.repair.as_str() {
+        "insertion" => format!("  Repairs:       {}, by insertion", p.replans),
+        _ => format!("  Re-plans:      {}", p.replans),
+    }
 }
 
 fn planned(minutes: Option<f64>) -> String {
@@ -45,11 +53,13 @@ mod tests {
 
     #[test]
     fn the_plan_is_printed_beside_what_happened() {
-        let plan = DayPlan { planner: "cpsat".into(), result_time: Some(100.0), makespan: Some(300.0), replans: 2 };
-        let text = lines(&results(Some(plan), Some(320.0))).join("\n");
+        let plan = DayPlan { planner: "cpsat".into(), result_time: Some(100.0), makespan: Some(300.0), replans: 2, repair: "re-plan".into() };
+        let text = lines(&results(Some(plan.clone()), Some(320.0))).join("\n");
         for said in ["planned by cpsat", "100.0 min planned, 120.0 min happened (mean)", "300.0 min planned, 320.0 min happened", "Re-plans:      2"] {
             assert!(text.contains(said), "{said}: {text}");
         }
+        let inserted = lines(&results(Some(DayPlan { repair: "insertion".into(), ..plan }), Some(320.0))).join("\n");
+        assert!(inserted.contains("Repairs:       2, by insertion") && !inserted.contains("Re-plans"), "{inserted}");
     }
 
     #[test]

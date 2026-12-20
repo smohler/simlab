@@ -15,6 +15,7 @@ mod planned;
 mod problem;
 mod replanned;
 mod queues;
+mod reinserted;
 mod registry;
 mod roundrobin;
 mod storagegate;

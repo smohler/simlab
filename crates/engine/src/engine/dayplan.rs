@@ -16,6 +16,9 @@ pub struct DayPlan {
     pub result_time: Option<f64>,
     /// The plan's minutes from the first submission to its last planned end; `None` as above.
     pub makespan: Option<f64>,
-    /// How many times the rest of the day was planned again at a failure (`replanned:<planner>`).
+    /// How many times the plan was revised at a failure: the rest of the day planned again
+    /// (`replanned:<planner>`), or the failed instruments' work inserted again (`reinserted:<planner>`).
     pub replans: usize,
+    /// How a failure is met while the plan is followed: `right-shift`, `re-plan` or `insertion`.
+    pub repair: String,
 }

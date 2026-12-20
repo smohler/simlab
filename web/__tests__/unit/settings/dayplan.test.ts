@@ -21,13 +21,14 @@ describe("a planned day's name", () => {
     expect(splitRule("srtf")).toEqual({ rule: "srtf", planner: "none", repair: "shift" });
     expect(splitRule("planned:edf")).toEqual({ rule: "edf", planner: "rule", repair: "shift" });
     expect(splitRule("replanned:cpsat", "heft")).toEqual({ rule: "heft", planner: "cpsat", repair: "replan" });
-    for (const name of ["srtf", "planned:edf", "replanned:heft", "planned:cpsat", "replanned:cpsat"]) expect(ruleOf(splitRule(name))).toBe(name);
+    expect(splitRule("reinserted:ldr")).toEqual({ rule: "ldr", planner: "rule", repair: "insert" });
+    for (const name of ["srtf", "planned:edf", "replanned:heft", "reinserted:prw", "planned:cpsat", "replanned:cpsat", "reinserted:cpsat"]) expect(ruleOf(splitRule(name))).toBe(name);
     expect(ruleOf({ rule: "srtf", planner: "none", repair: "replan" })).toBe("srtf");
   });
 
   it("offers CP-SAT only where the app's server has it, and sends its runs there", () => {
     expect(hasCpSat()).toBe(false);
-    expect([isKnownRule("replanned:srtf"), isKnownRule("planned:cpsat"), isKnownRule("planned:nosuch")]).toEqual([true, false, false]);
+    expect([isKnownRule("replanned:srtf"), isKnownRule("reinserted:srtf"), isKnownRule("planned:cpsat"), isKnownRule("reinserted:nosuch")]).toEqual([true, true, false, false]);
     expect(settingShown("plan_objective") || settingShown("plan_budget")).toBe(false);
     app(true);
     expect(isKnownRule("planned:cpsat") && settingShown("plan_budget")).toBe(true);
@@ -44,14 +45,15 @@ describe("a planned day's name", () => {
   });
 
   it("is named and labelled as the command line labels it", () => {
-    expect([ruleName("planned:srtf"), ruleName("replanned:cpsat"), ruleName("srtf")]).toEqual(["SRTF, planned", "CP-SAT, re-planned", "SRTF"]);
+    expect([ruleName("planned:srtf"), ruleName("replanned:cpsat"), ruleName("reinserted:srtf"), ruleName("srtf")]).toEqual(["SRTF, planned", "CP-SAT, re-planned", "SRTF, repaired by insertion", "SRTF"]);
     const rust = readFileSync(resolve(__dirname, "../../../../crates/analysis/src/report/descs.rs"), "utf8");
     const desc = (c: string) => JSON.parse(`"${rust.match(new RegExp(`const ${c}: &str = "((?:[^"\\\\]|\\\\.)*)";`))![1]}"`);
     expect(FORM_LABELS).toEqual({
       "planned:": desc("PLANNED_DESC"), "replanned:": desc("REPLANNED_DESC"),
       "planned:cpsat": desc("PLANNED_CPSAT_DESC"), "replanned:cpsat": desc("REPLANNED_CPSAT_DESC"),
+      "reinserted:": desc("REINSERTED_DESC"), "reinserted:cpsat": desc("REINSERTED_CPSAT_DESC"),
     });
-    expect([ruleLabel("planned:srtf"), ruleLabel("replanned:cpsat")]).toEqual([desc("PLANNED_DESC"), desc("REPLANNED_CPSAT_DESC")]);
+    expect([ruleLabel("planned:srtf"), ruleLabel("replanned:cpsat"), ruleLabel("reinserted:edf")]).toEqual([desc("PLANNED_DESC"), desc("REPLANNED_CPSAT_DESC"), desc("REINSERTED_DESC")]);
   });
 });
 
@@ -68,6 +70,8 @@ describe("the plan beside what happened", () => {
     const plan = { planner: "srtf", result_time: 619.9, makespan: 1570.5, replans: 3 };
     const chip = strip(results({ plan })).chips.find((c) => c.key === "plan")!;
     expect(chip.say).toBe("Planned by SRTF at the start of the day, and planned again 3 times at failures.");
+    const repaired = strip(results({ plan: { ...plan, repair: "insertion" } })).chips.find((c) => c.key === "plan")!;
+    expect(repaired.say).toBe("Planned by SRTF at the start of the day, and repaired by insertion 3 times at failures.");
     expect(chip.table).toEqual({
       head: ["", "Planned", "Happened"],
       rows: [["Time to result, mean", "10.3 h", "10.7 h"], ["Makespan", "26.2 h", "28.6 h"]],

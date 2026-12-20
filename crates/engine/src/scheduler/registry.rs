@@ -10,7 +10,8 @@
 //!
 //! `planned:<rule>` (any name above, e.g. `planned:srtf`) plans the day with that rule and
 //! follows the timetable (`planned/`); `replanned:<rule>` also plans the rest of the day again
-//! with it at each failure. Each is a form, not a name, so `names()` does not list it; in place
+//! with it at each failure, and `reinserted:<rule>` moves only the failed instrument's work, each
+//! entry where inserting it costs least. Each is a form, not a name, so `names()` does not list it; in place
 //! of a rule either may name `cpsat`, the CP-SAT planner, which only a `cpsat` build has (one
 //! without refuses it, saying so: `planned::Form`).
 //!
@@ -134,7 +135,7 @@ pub fn try_from_name(name: &str) -> Result<Box<dyn Scheduler>, String> {
         .or_else(|| match_timing_aware_scheduler(name))
         .or_else(|| match_advanced_scheduler(name))
         .or_else(|| match_alias(name))
-        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}, or planned:<rule> or replanned:<rule> for any of them (or cpsat)", names().join(", ")))
+        .ok_or_else(|| format!("unknown scheduler '{name}'; valid: {}, or planned:<rule>, replanned:<rule> or reinserted:<rule> for any of them (or cpsat)", names().join(", ")))
 }
 
 /// An alias's factory, after saying (once per alias per process, so a sweep over a

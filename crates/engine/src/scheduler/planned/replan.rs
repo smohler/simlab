@@ -1,4 +1,5 @@
-//! RE-PLANNING at each failure, with the SIMULATION planner.
+//! REVISING a followed plan at each failure: re-planning with the SIMULATION planner, or
+//! insertion repair.
 //!
 //! [`Replanned`] (`replanned:<rule>`, e.g. `replanned:srtf`) plans the day with the rule as
 //! `planned:<rule>` does, and follows it; but at each failure, instead of shifting the rest right,
@@ -9,12 +10,18 @@
 //! at every failure. Everything is drawn from the run's own seed, so one seed gives one day,
 //! every re-plan included. `replanned:cpsat` re-plans with CP-SAT instead (`planner.rs`), from the
 //! plan it replaces, within `Parameters::plan_budget` each time.
+//!
+//! `reinserted:<planner>` ([`Replanned::with`], [`Repair::Insert`]) revises the plan at the same
+//! instants by INSERTION REPAIR (`planning::Insertion`): only the work the plan gives the
+//! instruments that failed at the instant moves, each entry to the place, on an instrument that
+//! may serve it, where inserting it costs least, its experiment weighed by the reciprocal of its
+//! priced remaining work as prw and ewr price it (`priced::weighing`). The rest of the plan stays.
 
-use super::planner::{ByRule, DayPlanner};
+use super::planner::{ByRule, DayPlanner, Repair};
 use super::{intern, Follow, Recorder};
 use crate::engine::core::{Continue, Snapshot};
-use crate::inputs::{Input, Need, REPLANNED};
-use crate::planning::{Budget, Planner, Problem, Timetable, Violation};
+use crate::inputs::{Input, Need};
+use crate::planning::{Budget, Insertion, Planner, Problem, Timetable, Violation};
 use crate::scheduler::{Init, Scheduler, Session};
 use std::sync::{Arc, Mutex};
 
@@ -35,7 +42,7 @@ impl Planner for Simulation<'_, '_> {
     }
 }
 
-/// One re-plan: the instant, the plan made, and whether that plan satisfies the problem of the
+/// One revision: the instant, the plan made, and whether that plan satisfies the problem of the
 /// rest of the day it was made for (`Problem::check`).
 #[derive(Debug, Clone)]
 pub struct Revision {
@@ -44,11 +51,12 @@ pub struct Revision {
     pub check: Result<(), Violation>,
 }
 
-/// The re-planning of one run: who plans, and its revisions (what [`Replanned::revisions`]
+/// The revising of one run: who plans, how, and its revisions (what [`Replanned::revisions`]
 /// reads). A copy (a snapshot's continuation) keeps a log of its own, empty, so a continuation
 /// never writes into the run's.
 pub(super) struct Replanner {
     planner: Arc<dyn DayPlanner>,
+    repair: Repair,
     log: Log,
 }
 
@@ -56,27 +64,44 @@ type Log = Arc<Mutex<Vec<Revision>>>;
 
 impl Clone for Replanner {
     fn clone(&self) -> Self {
-        Self { planner: self.planner.clone(), log: Log::default() }
+        Self { planner: self.planner.clone(), repair: self.repair, log: Log::default() }
     }
 }
 
 impl Replanner {
+    /// How it revises the plan.
+    pub fn repair(&self) -> Repair {
+        self.repair
+    }
+
     /// The plan that replaces `current` at the failure `now` is a snapshot of: the rest of the
-    /// day's problem, answered by the planner (the rule's simulation, or CP-SAT).
+    /// day's problem, answered by the planner (the rule's simulation, or CP-SAT), or `current`
+    /// with the failed instruments' work inserted again.
     pub fn revise(&self, now: &Snapshot, current: &Timetable) -> Timetable {
         let problem = now.problem();
-        let plan = self.planner.replan(now, &problem, current);
+        let plan = match self.repair {
+            Repair::Insert => self.reinsert(now, &problem, current),
+            _ => self.planner.replan(now, &problem, current),
+        };
         let check = problem.check(&plan);
         self.log.lock().expect("the re-plans").push(Revision { at: now.now(), plan: plan.clone(), check });
         plan
     }
+
+    /// `current` repaired by insertion at the instruments that went down at the instant.
+    fn reinsert(&self, now: &Snapshot, problem: &Problem, current: &Timetable) -> Timetable {
+        let (failed, budget) = (now.went_down(), Budget { seconds: 0.0 });
+        now.read(|lab, exps| crate::scheduler::priced::weighing(lab, exps, now.now(), |weight| Insertion { failed, weight }.plan(problem, Some(current), budget)))
+    }
 }
 
-/// `replanned:<planner>`: see the module header (`replanned:cpsat` re-plans with CP-SAT, from the
-/// plan it replaces). It reads what the planning rule reads. Given a plan made beforehand (a
-/// saved one, [`Replanned::by`]), each run starts from that plan instead of planning its day.
+/// `replanned:<planner>` and `reinserted:<planner>`: see the module header (`replanned:cpsat`
+/// re-plans with CP-SAT, from the plan it replaces). It reads what the planning rule reads. Given
+/// a plan made beforehand (a saved one, [`Replanned::with`]), each run starts from that plan
+/// instead of planning its day.
 pub struct Replanned {
     planner: Arc<dyn DayPlanner>,
+    repair: Repair,
     name: &'static str,
     log: Log,
     plan: Option<Arc<Timetable>>,
@@ -88,13 +113,24 @@ impl Replanned {
         Self::by(Arc::new(ByRule(Arc::from(rule))), None)
     }
 
-    /// Re-planned by `planner`, starting from `plan` when given, else from the planner's day.
-    pub fn by(planner: Arc<dyn DayPlanner>, plan: Option<Timetable>) -> Self {
-        let name = intern(format!("{REPLANNED}{}", planner.name()));
-        Self { planner, name, log: Log::default(), plan: plan.map(Arc::new) }
+    /// `reinserted:<rule>`: the rule's plan, repaired by insertion at each failure.
+    pub fn reinserting(rule: Box<dyn Scheduler>) -> Self {
+        Self::with(Arc::new(ByRule(Arc::from(rule))), None, Repair::Insert)
     }
 
-    /// The re-plans the last run made at its failures, in order.
+    /// Re-planned by `planner`, starting from `plan` when given, else from the planner's day.
+    pub fn by(planner: Arc<dyn DayPlanner>, plan: Option<Timetable>) -> Self {
+        Self::with(planner, plan, Repair::Replan)
+    }
+
+    /// Planned by `planner` (or `plan`, when given), revised at each failure by `repair`
+    /// (re-planning or insertion; right-shift revises nothing and is `Planned`).
+    pub fn with(planner: Arc<dyn DayPlanner>, plan: Option<Timetable>, repair: Repair) -> Self {
+        let name = intern(format!("{}{}", repair.prefix(), planner.name()));
+        Self { planner, repair, name, log: Log::default(), plan: plan.map(Arc::new) }
+    }
+
+    /// The revisions the last run made at its failures, in order.
     pub fn revisions(&self) -> Vec<Revision> {
         self.log.lock().expect("the re-plans").clone()
     }
@@ -112,7 +148,7 @@ impl Scheduler for Replanned {
     fn session(&self, init: &Init) -> Box<dyn Session> {
         let plan = self.plan.clone().unwrap_or_else(|| Arc::new(self.planner.plan_day(init)));
         self.log.lock().expect("the re-plans").clear();
-        let replanner = Replanner { planner: self.planner.clone(), log: self.log.clone() };
+        let replanner = Replanner { planner: self.planner.clone(), repair: self.repair, log: self.log.clone() };
         Box::new(Follow::replanning(plan, init, replanner))
     }
 }

@@ -53,11 +53,14 @@ fn only_a_rule_that_follows_a_plan_reports_one() {
     assert_eq!(plan.planner, "heft");
 }
 
-/// A name's form: `planned:` or `replanned:`, a rule or `cpsat`; a build without CP-SAT says so.
+/// A name's form: `planned:`, `replanned:` or `reinserted:`, a rule or `cpsat`; a build without
+/// CP-SAT says so.
 #[test]
 fn a_planned_name_is_a_planner_and_a_repair() {
+    use scheduler::Repair;
     let form = |n: &str| scheduler::Form::of(n).expect("a form").expect("resolves");
-    assert!(!form("planned:srtf").replans && form("replanned:srtf").replans);
+    let repairs = ["planned:srtf", "replanned:srtf", "reinserted:srtf"].map(|n| form(n).repair);
+    assert_eq!(repairs, [Repair::Shift, Repair::Replan, Repair::Insert]);
     assert_eq!(form("replanned:edf").planner.name(), "edf");
     assert!(scheduler::Form::of("srtf").is_none());
     let cpsat = scheduler::Form::of("planned:cpsat").expect("a form");

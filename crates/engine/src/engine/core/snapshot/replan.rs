@@ -13,11 +13,16 @@
 //! - **down**: each instrument down, until its repair.
 //!
 //! Entries a park makes are not in the problem (they are the engine's), nor are they here.
+//!
+//! An insertion repair also reads which instruments went down at the instant
+//! ([`Snapshot::went_down`]) and the run as a rule reads it ([`Snapshot::read`]), to weigh each
+//! experiment as the priced rules do.
 
 use super::super::entry::{Entry, Job, NodeId};
 use super::super::events::Kind;
 use super::super::servers::ServerState;
 use super::super::state::{Core, Ground};
+use super::super::views::{Experiments, LabState};
 use super::Snapshot;
 use crate::parameters::Parameters;
 use crate::planning::{Key, Problem, Status};
@@ -51,6 +56,25 @@ impl<'a> Snapshot<'a> {
         c.events.kinds().for_each(|k| c.travelling(k, &mut rest));
         c.parked.values().for_each(|p| rest.set(job_key(&p.job), c.held(p.job, p.node)));
         rest.problem
+    }
+
+    /// The instruments that went down at the instant (a failure of a service there, or a
+    /// breakdown), by node id.
+    pub fn went_down(&self) -> Vec<NodeId> {
+        let c = &self.core;
+        let broke = c.breakdowns.list.iter().filter(|b| b.start == c.now).map(|b| b.node);
+        let mut nodes: Vec<NodeId> = c.record.failed_at(c.now).chain(broke).collect();
+        nodes.sort_unstable();
+        nodes.dedup();
+        nodes
+    }
+
+    /// `read` the run at the instant as a rule reads it: the lab's state and the experiments.
+    pub fn read<R>(&self, read: impl FnOnce(&LabState, &Experiments) -> R) -> R {
+        let c = &self.core;
+        let carriers = c.carrier_views();
+        let lab = LabState { graph: c.graph, servers: &c.servers, layout: &c.layout, carriers: &carriers };
+        read(&lab, &c.exps)
     }
 }
 

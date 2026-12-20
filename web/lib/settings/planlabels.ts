@@ -1,5 +1,5 @@
 // What a planned day's rule does (lib/settings/dayplan.ts), one line each: the same lines as the
-// command line's (crates/analysis/src/report/descs.rs, PLANNED_DESC and its three siblings);
+// command line's (crates/analysis/src/report/descs.rs, PLANNED_DESC and its five siblings);
 // __tests__/unit/settings/dayplan.test.ts pins the two copies together.
 export const FORM_LABELS: Record<string, string> = {
   "planned:":
@@ -10,11 +10,15 @@ export const FORM_LABELS: Record<string, string> = {
     "A day planned beforehand by CP-SAT (OR-tools' constraint solver), then followed with right-shift repair as planned:<rule> follows its plan: the day's work is posed as a flexible job shop (each operation on one of the instruments that may serve it, one at a time on each, after its predecessors and the transit between benches) and solved for the objective set (plan_objective: total time to result, or makespan) within the budget set (plan_budget, the solver's deterministic time, so one budget gives one plan). The search starts from every operation placed as early as it can go in submission order, and the plan is never worse than that start. The problem leaves out staffed hours, operators and carriers, so where a lab has them the day runs later than planned, in the plan's order.",
   "replanned:cpsat":
     "A day planned beforehand by CP-SAT, as planned:cpsat plans it, and planned again by CP-SAT at every failure: the rest of the day is posed from the run as it stands (what started is fixed, what waits is bound to its instrument, what the failure moved is free from where it stands, a failed instrument is out until its repair) and solved from the plan it replaces, within plan_budget each time.",
+  "reinserted:":
+    "A day planned beforehand, followed as a planned rule follows it, and repaired by insertion at every failure: only the failed instrument's work that has not started moves (the failed step, what waits there or is on its way, and what the plan gives it later), one entry at a time in its planned order, to the instrument that may serve it (the failed one included, from its repair) and the place in that instrument's remaining order where inserting it costs least. The cost is the entry's projected completion plus the delay it gives each later entry there, projected with planned minutes and absorbed by idle gaps, each weighed by the reciprocal of its experiment's priced remaining work (prw's key, as ewr weighs it). A place that would make the plan wait on itself is never taken. Nothing else in the plan moves.",
+  "reinserted:cpsat":
+    "A day planned beforehand by CP-SAT, as planned:cpsat plans it, followed, and repaired by insertion at every failure as reinserted:<rule> repairs its plan: only the failed instrument's work moves, each entry to the instrument and place where inserting it costs least, and nothing else in the plan changes.",
 };
 
 /** The line for a planned rule's name, or null for a rule that is not planned. */
 export function formLabel(name: string): string | null {
   if (name in FORM_LABELS) return FORM_LABELS[name];
-  const form = ["replanned:", "planned:"].find((f) => name.startsWith(f));
+  const form = ["replanned:", "reinserted:", "planned:"].find((f) => name.startsWith(f));
   return form ? FORM_LABELS[form] : null;
 }
