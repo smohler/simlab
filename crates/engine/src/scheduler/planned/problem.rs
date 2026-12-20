@@ -19,7 +19,7 @@
 
 use crate::demand::DemandEvent;
 use crate::engine::core::Setup;
-use crate::graph::{Graph, NodeCapacity, STORAGE_TRAITS};
+use crate::graph::{Graph, NodeCapacity};
 use crate::parameters::Parameters;
 use crate::paths::plan::Plan;
 use crate::planning::{After, Key, Op, Problem, Status, Visit};
@@ -77,7 +77,7 @@ impl Builder<'_> {
 
     /// The storage nodes `x` may keep a plate in, each taking `minutes`.
     fn storage(&self, x: &Exp, minutes: f64) -> Vec<(usize, f64)> {
-        let may = |n: &&crate::graph::Node| n.traits == STORAGE_TRAITS && n.ops.admits(x.zone);
+        let may = |n: &&crate::graph::Node| n.traits.is_storage() && n.ops.admits(x.zone);
         self.graph.nodes.iter().filter(may).map(|n| (n.id, minutes)).collect()
     }
 

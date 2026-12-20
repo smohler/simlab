@@ -16,7 +16,7 @@ hours = "06:00-24:00"
 [[bench]]
 name = "Bay"
 instruments = [
-  { name = "Incubator", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Incubator", capacity = "storage", processing_time = 1.0 },
   { name = "Analyzer A", capacity = "multi", duration = "long", processing_time = 60.0, load = 5.0, unload = 5.0 },
   { name = "Analyzer B", capacity = "multi", duration = "long", processing_time = 60.0, load = 5.0, unload = 5.0 },
   { name = "Imager", capacity = "single", duration = "long", processing_time = 30.0 },

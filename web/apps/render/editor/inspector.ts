@@ -17,6 +17,7 @@ import { classDefault } from "./effective.js";
 import { currentLab, edit, onViewChange, refusal, select, selection, setLab } from "./store.js";
 
 const CLASSES = [
+  { label: "Storage", capacity: "storage", duration: undefined },
   { label: "Single/Short", capacity: "single", duration: "short" },
   { label: "Single/Long", capacity: "single", duration: "long" },
   { label: "Multi/Short", capacity: "multi", duration: "short" },

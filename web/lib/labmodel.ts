@@ -8,7 +8,7 @@ import { instrumentNames } from "./labsheet/classes.js";
 import type { Graph, NodeTraits } from "./types.js";
 import type { DistValue } from "./settings/types.js";
 
-export type Capacity = "single" | "multi" | "trash";
+export type Capacity = "single" | "multi" | "trash" | "storage";
 export type Duration = "short" | "long";
 /** Minutes, or `{ distribution, ...params }` in the manifest's parameterization. */
 export type Timing = number | ({ distribution: string } & Record<string, number | string>);
@@ -56,25 +56,29 @@ export interface Ref {
 }
 export type Edit = { lab: Lab; ref: Ref } | { refused: string };
 
-/** The four timed class keys (Single/Short, Single/Long, Multi/Short, Multi/Long). */
-export type ClassKey = "ss" | "sl" | "ms" | "ml";
+/** The timed class keys: storage, and the four of the 2x2 (Single/Short, Single/Long, Multi/Short, Multi/Long). */
+export type ClassKey = "st" | "ss" | "sl" | "ms" | "ml";
 
-const CAPACITY: Record<string, Capacity> = { singlesample: "single", multisample: "multi", trash: "trash" };
+const CAPACITY: Record<string, Capacity> = { singlesample: "single", multisample: "multi", trash: "trash", storage: "storage" };
+
+/** Storage and trash work on no plate, so neither takes a duration (`lab-manifest` refuses one). */
+const takesNoDuration = (c: Capacity): boolean => c === "trash" || c === "storage";
 
 export function classOf(traits: NodeTraits): Pick<Instrument, "capacity" | "duration"> {
   const capacity = CAPACITY[traits.capacity as string];
-  if (capacity === "trash") return { capacity };
+  if (takesNoDuration(capacity)) return { capacity };
   return { capacity, duration: (traits.duration as string) === "longduration" ? "long" : "short" };
 }
 
-/** "Single/Short", "Trash": the class as the canvas legend writes it. */
+/** "Single/Short", "Storage", "Trash": the class as the canvas legend writes it. */
 export function className(i: Pick<Instrument, "capacity" | "duration">): string {
   const up = (s: string) => s[0].toUpperCase() + s.slice(1);
-  return i.capacity === "trash" ? "Trash" : `${up(i.capacity)}/${up(i.duration ?? "short")}`;
+  return takesNoDuration(i.capacity) ? up(i.capacity) : `${up(i.capacity)}/${up(i.duration ?? "short")}`;
 }
 
 export function classKey(i: Instrument): ClassKey | null {
   if (i.capacity === "trash") return null;
+  if (i.capacity === "storage") return "st";
   return `${i.capacity === "single" ? "s" : "m"}${i.duration === "long" ? "l" : "s"}` as ClassKey;
 }
 
@@ -135,12 +139,13 @@ function copy(lab: Lab): Lab {
   return structuredClone(lab);
 }
 
-/** Every walk starts and ends at a Single/Short instrument, and a lab has trash (`graph/lab.rs`
- * `walkable`); an edit removing the last of either is refused. A Single/Long is not required here:
- * only measured work needs one, and the engine refuses a run whose work does (by the experiment). */
+/** Every walk starts and ends at a storage instrument (`capacity = "storage"`; a Single/Short one is a
+ * processing instrument, not storage), and a lab has trash (`graph/lab.rs` `walkable`); an edit
+ * removing the last of either is refused. A Single/Long is not required here: only measured work
+ * needs one, and the engine refuses a run whose work does (by the experiment). */
 export function walkable(lab: Lab): string | null {
   const all = lab.bench.flatMap((b) => b.instruments);
-  if (!all.some((i) => i.capacity === "single" && i.duration === "short")) return "a lab needs a Single/Short instrument: every experiment starts and ends at one";
+  if (!all.some((i) => i.capacity === "storage")) return "a lab needs a Storage instrument: every experiment starts and ends at one";
   if (!all.some((i) => i.capacity === "trash")) return "a lab needs a Trash instrument";
   return null;
 }
@@ -150,11 +155,11 @@ function commit(lab: Lab, ref: Ref): Edit {
   return why ? { refused: why } : { lab, ref };
 }
 
-/** Change fields of one instrument. Trash takes no duration; a sample capacity always has one. */
+/** Change fields of one instrument. Storage and trash take no duration; a sample capacity always has one. */
 export function update(lab: Lab, ref: Ref, patch: Partial<Instrument>): Edit {
   const next = copy(lab);
   const inst = { ...next.bench[ref.bench].instruments[ref.index], ...patch };
-  if (inst.capacity === "trash") delete inst.duration;
+  if (takesNoDuration(inst.capacity)) delete inst.duration;
   else inst.duration ??= "short";
   if (!inst.type?.trim() || inst.capacity === "trash") delete inst.type;
   if (patch.processing_time === undefined && "processing_time" in patch) delete inst.processing_time;
@@ -164,13 +169,13 @@ export function update(lab: Lab, ref: Ref, patch: Partial<Instrument>): Edit {
 }
 
 /** Fields the instrument's class cannot have, after a change of class: a batch is a multi
- * instrument's, holds a storage (single/short) one's; trash takes none of them. */
+ * instrument's, holds a storage one's; trash takes none of them. */
 function dropInvalid(inst: Instrument): void {
   if (inst.capacity !== "multi") {
     delete inst.batch;
     delete inst.batch_wait;
   }
-  if (inst.capacity !== "single" || inst.duration !== "short") delete inst.holds;
+  if (inst.capacity !== "storage") delete inst.holds;
 }
 
 /** Move to the END of another bench. A bench left empty is removed, since a lab has none. */
@@ -197,21 +202,21 @@ export function duplicate(lab: Lab, ref: Ref): Edit {
   return { lab: next, ref: { bench: ref.bench, index: ref.index + 1 } };
 }
 
-/** A new bench, holding one Single/Short instrument: a bench has at least one, and a new
+/** A new bench, holding one storage instrument: a bench has at least one, and a new
  * one has to be visible on the canvas to be a place anything can be dragged to. */
 export function addBench(lab: Lab): Edit {
   const next = copy(lab);
   const n = next.bench.length + 1;
-  next.bench.push({ name: `Bench ${n}`, instruments: [{ name: `Bench ${n} Hotel`, capacity: "single", duration: "short" }] });
+  next.bench.push({ name: `Bench ${n}`, instruments: [{ name: `Bench ${n} Hotel`, capacity: "storage" }] });
   return { lab: next, ref: { bench: n - 1, index: 0 } };
 }
 
-/** A new Single/Short instrument at the END of `bench`, named after the bench, to be given its
+/** A new storage instrument at the END of `bench`, named after the bench, to be given its
  * class and time once added. Nothing it can do makes a lab unwalkable, so it never refuses. */
 export function addInstrument(lab: Lab, bench: number): Edit {
   const next = copy(lab);
   const list = next.bench[bench].instruments;
-  list.push({ name: `${next.bench[bench].name} instrument ${list.length + 1}`, capacity: "single", duration: "short" });
+  list.push({ name: `${next.bench[bench].name} instrument ${list.length + 1}`, capacity: "storage" });
   return { lab: next, ref: { bench, index: list.length - 1 } };
 }
 

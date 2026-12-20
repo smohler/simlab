@@ -59,8 +59,8 @@ function part(key: string): Node {
   return c.el;
 }
 
-/** The step mix's three weights, each after its class's icon, in the engine's order (class_mix). */
-const MIX: ClassId[] = ["sl", "ms", "ml"];
+/** The step mix's four weights, each after its class's icon, in the engine's order (class_mix). */
+const MIX: ClassId[] = ["sl", "ms", "ml", "ss"];
 function mixIcons(box: HTMLElement): void {
   box.classList.add("random-mix");
   [...box.querySelectorAll("input")].forEach((input, i) => input.before(classIcon(MIX[i])));

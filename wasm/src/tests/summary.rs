@@ -9,7 +9,7 @@ const LAB: &str = r#"{
   "transit": {},
   "bench": [
     { "name": "A", "instruments": [
-      { "name": "Hotel", "capacity": "single", "duration": "short", "processing_time": 2 },
+      { "name": "Hotel", "capacity": "storage", "processing_time": 2 },
       { "name": "Handler", "capacity": "multi", "duration": "short", "processing_time": 9 } ] },
     { "name": "B", "instruments": [
       { "name": "Reader", "capacity": "single", "duration": "long", "processing_time": 6 },

@@ -40,7 +40,7 @@ mod tests {
         let graph = Graph::simple(&Parameters::default());
         let use_ = class_use(&graph, &[50.0, 0.0, 100.0, 25.0, 10.0], 100.0);
         let names: Vec<&str> = use_.iter().map(|c| c.class.as_str()).collect();
-        assert_eq!(names, ["Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash/Short"]);
+        assert_eq!(names, ["Storage", "Single/Long", "Multi/Short", "Multi/Long", "Trash/Short"]);
         let pct: Vec<f64> = use_.iter().map(|c| c.busy_pct).collect();
         assert_eq!(pct, [50.0, 0.0, 100.0, 25.0, 10.0]);
         let mean = use_.iter().map(|c| c.busy_pct * c.instruments as f64).sum::<f64>() / 5.0;

@@ -70,8 +70,7 @@ impl Parameters {
     /// The class weights must be finite, non-negative and not all zero: a step has to name
     /// some class, and a NaN or negative weight would make the draw silently pick one.
     fn check_class_mix(&self) -> Result<(), String> {
-        const NAMES: [&str; 3] = ["Single/Long", "Multi/Short", "Multi/Long"];
-        for (name, &w) in NAMES.iter().zip(&self.class_mix) {
+        for (name, &w) in super::CLASS_MIX_NAMES.iter().zip(&self.class_mix) {
             if !w.is_finite() || w < 0.0 {
                 return Err(format!("class_mix weight for {name} = {w} must be finite and not negative"));
             }

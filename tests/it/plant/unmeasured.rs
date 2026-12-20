@@ -17,7 +17,7 @@ name = "Wash only"
 [[bench]]
 name = "Pod"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 1.0 },
   { name = "Washer", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
@@ -57,7 +57,7 @@ fn one_measured_entry_is_refused_by_name() {
 fn a_generated_week_still_needs_a_single_long_instrument() {
     let lab = lab_manifest::parse(NO_READER).unwrap();
     let mut p = params("fcfs");
-    p.class_mix = [0.0, 1.0, 0.0];
+    p.class_mix = [0.0, 1.0, 0.0, 0.0];
     let e = labweek::scenario(&lab, &mut p, 1).expect_err("every generated experiment is measured");
     assert!(e.contains("single/long") && e.contains(r#""measure": []"#), "the refusal names both remedies: {e}");
 }

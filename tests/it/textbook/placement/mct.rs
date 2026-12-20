@@ -67,7 +67,7 @@ instruments = [ { name = "LiqA", capacity = "multi", duration = "short", process
 [[bench]]
 name = "B"
 instruments = [
-  { name = "Store",  capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Store",  capacity = "storage", processing_time = 2.0 },
   { name = "LiqB",   capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Reader", capacity = "single", duration = "long",  processing_time = 1.0 },
   { name = "Bin", capacity = "trash" },

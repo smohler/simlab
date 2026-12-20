@@ -119,16 +119,18 @@ pub struct Parameters {
     #[serde(default = "crate::parameters::defaults::default_trash_probability")]
     pub trash_probability: f64,
     /// Relative weights of the processing classes a generated step may name, in the order
-    /// [Single/Long, Multi/Short, Multi/Long] (storage and trash are never processing steps).
+    /// [Single/Long, Multi/Short, Multi/Long, Single/Short] (storage and trash are never
+    /// processing steps). A file may give three, the fourth then 0 (`mix.rs`).
     /// A step's class is drawn with probability weight / sum, from these weights ALONE: the
     /// lab's instrument counts never enter, so changing the facility never changes the work an
     /// experiment asks for. Only the ratios matter ([2, 1, 1] = [1, 0.5, 0.5]). A weight of 0
     /// excludes a class; a class with positive weight that the facility lacks is refused by name.
-    /// Default [1, 1, 1].
-    #[serde(default = "crate::parameters::defaults::default_class_mix")]
-    pub class_mix: [f64; 3],
+    /// Default [1, 1, 1, 0].
+    #[serde(default = "crate::parameters::defaults::default_class_mix", with = "crate::parameters::mix")]
+    pub class_mix: [f64; 4],
     /// Ratio of each node type in the facility: [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash].
-    /// Must sum to 1.0. Controls the relative proportion of storage/measurement (Single/Short),
+    /// Must sum to 1.0. Controls the relative proportion of storage (the Single/Short slot; the random
+    /// layout holds no Single/Short processing instrument),
     /// incubators (Single/Long), fast liquid handlers (Multi/Short), slow liquid handlers (Multi/Long),
     /// and disposal units (Trash).
     #[serde(default = "crate::parameters::defaults::default_node_type_ratios")]

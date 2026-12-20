@@ -11,7 +11,7 @@ const lab: Lab = {
   transit: {},
   bench: [
     { name: "Prep", instruments: [
-      { name: "Plate Hotel 1", capacity: "single", duration: "short", processing_time: 2 },
+      { name: "Plate Hotel 1", capacity: "storage", processing_time: 2 },
       { name: "96-Channel Handler", capacity: "multi", duration: "short", processing_time: { distribution: "normal", mean: 12, std_dev: 1.5 } },
     ] },
     { name: "Incubation", instruments: [{ name: "CO2 Incubator A", capacity: "single", duration: "long" }] },
@@ -22,14 +22,17 @@ const lab: Lab = {
 const mean = (k: string) => ({ ss: 5, sl: 30, ms: 15, ml: 45 })[k]!;
 
 describe("approximate, by class", () => {
-  it("lists the five classes as capacity x duration, in class-mix order", () => {
-    expect(CLASS_ROWS.map((c) => c.name)).toEqual(["Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
-    expect(CLASS_ROWS.map((c) => c.timeKey)).toEqual(["single_short_time", "single_long_time", "multi_short_time", "multi_long_time", null]);
+  it("lists storage and the classes as capacity x duration, Single/Short sharing storage's time", () => {
+    expect(CLASS_ROWS.map((c) => c.name)).toEqual(["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
+    expect(CLASS_ROWS.map((c) => c.timeKey)).toEqual(["single_short_time", "single_short_time", "single_long_time", "multi_short_time", "multi_long_time", null]);
   });
 
   it("shows the instrument mix on the random layout and the counted lab once one is declared", () => {
-    expect(classShares([0.2, 0.2, 0.2, 0.2, 0.2], null)).toEqual(["20%", "20%", "20%", "20%", "20%"]);
-    expect(classShares([0.2, 0.2, 0.2, 0.2, 0.2], lab)).toEqual(["25%", "25%", "25%", "0%", "25%"]);
+    expect(classShares([0.2, 0.2, 0.2, 0.2, 0.2], null)).toEqual(["20%", "0%", "20%", "20%", "20%", "20%"]);
+    expect(classShares([0.2, 0.2, 0.2, 0.2, 0.2], lab)).toEqual(["25%", "0%", "25%", "25%", "0%", "25%"]);
+    const reader = { name: "Reader", capacity: "single", duration: "short" } as const;
+    const read = { ...lab, bench: [{ name: "R", instruments: [reader] }, ...lab.bench] };
+    expect(classShares([0.2, 0.2, 0.2, 0.2, 0.2], read)).toEqual(["20%", "20%", "20%", "20%", "0%", "20%"]);
   });
 });
 
@@ -62,7 +65,7 @@ describe("exact, every instrument", () => {
     const out = addInstrument(lab, 1);
     if ("refused" in out) throw new Error(out.refused);
     expect(out.ref).toEqual({ bench: 1, index: 1 });
-    expect(out.lab.bench[1].instruments[1]).toEqual({ name: "Incubation instrument 2", capacity: "single", duration: "short" });
+    expect(out.lab.bench[1].instruments[1]).toEqual({ name: "Incubation instrument 2", capacity: "storage" });
     expect(walkable(out.lab)).toBeNull();
     expect(lab.bench[1].instruments).toHaveLength(1);
     expect(instrumentCount(1)).toBe("1 instrument");

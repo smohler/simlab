@@ -7,7 +7,7 @@
 
 use super::needs::Kind;
 use crate::engine::Results;
-use crate::graph::{Graph, STORAGE_TRAITS};
+use crate::graph::Graph;
 
 type Span = (f64, f64);
 
@@ -21,7 +21,7 @@ pub(super) fn short(kinds: &[Kind], graph: &Graph, r: &Results) -> Vec<bool> {
     let of = |k: &Kind| {
         let nodes: Vec<usize> = graph.nodes.iter().filter(|n| k.holds(n)).map(|n| n.id).collect();
         let full = full(&nodes, &occupied);
-        waits(&nodes, r).iter().any(|w| meets(*w, &full)) || (backlog && k.class == STORAGE_TRAITS)
+        waits(&nodes, r).iter().any(|w| meets(*w, &full)) || (backlog && k.class.is_storage())
     };
     kinds.iter().map(of).collect()
 }

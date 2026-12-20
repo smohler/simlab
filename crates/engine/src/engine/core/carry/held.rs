@@ -12,13 +12,12 @@
 use super::super::entry::{Entry, ExpId, Job, NodeId, Visit};
 use super::super::progress::Ready;
 use super::super::state::Core;
-use crate::graph::STORAGE_TRAITS;
 
 impl Core<'_> {
     /// The run at `node` ended for `batch`: their plates are inside it until carried off.
     pub(in super::super) fn hold_finished(&mut self, node: NodeId, batch: &[Entry]) {
         self.carry.leaving.clear();
-        if !self.carry.on || self.graph.nodes[node].traits == STORAGE_TRAITS {
+        if !self.carry.on || self.graph.nodes[node].traits.is_storage() {
             return self.carry_freed(node);
         }
         if self.servers.list[node].held == 0 {
@@ -60,7 +59,7 @@ impl Core<'_> {
     /// After the plan moved for `batch`: each of its plates that is not leaving `node` waits for a
     /// sibling, and goes home to wait.
     pub(in super::super) fn stow_waiting(&mut self, node: NodeId, batch: &[Entry]) {
-        if !self.carry.on || self.graph.nodes[node].traits == STORAGE_TRAITS {
+        if !self.carry.on || self.graph.nodes[node].traits.is_storage() {
             return;
         }
         let stepped = batch.iter().filter(|e| matches!(e.visit, Visit::Process | Visit::Measure) && self.tracks.contains_key(&e.exp));

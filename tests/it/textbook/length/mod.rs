@@ -42,7 +42,7 @@ between_benches = 0.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 2.0 },
   { name = "Inc",   capacity = "single", duration = "long",  processing_time = 1.0 },
   { name = "LiqA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "LiqB",  capacity = "multi",  duration = "short", processing_time = 10.0 },

@@ -28,10 +28,9 @@ use crate::workflow::{Protocol, Step, Submission};
 /// pinning every round to one kind would pile the whole run onto one instrument class and
 /// misreport facility utilization, which is half of what a distributed run is for.
 ///
-/// Three, not four: the fourth default processing type is Single/Short, which is
-/// trait-identical to `STORAGE_TRAITS`, and `protocol.rs`'s vocabulary has no processing
-/// name for it — the only name mapping to those traits is `storage`, and emitting that
-/// would route a processing round onto a storage device.
+/// Three, not four: the fourth processing class, Single/Short, has no device in the fleet's
+/// facility (laid out from `default_node_types`, whose first slot is storage, its own capacity),
+/// so a round of it would have nowhere to run.
 const PROCESSING_KINDS: [&str; 3] = ["liquid", "liquidslow", "incubate"];
 
 /// One staged demand event. Only the five fields a protocol needs; the scheduler-input

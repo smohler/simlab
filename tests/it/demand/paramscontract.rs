@@ -36,7 +36,7 @@ fn every_scalar_field_lands_non_default() {
     assert_ne!(p.downtime, d.downtime, "downtime");
     assert_ne!(p.storage_capacity, d.storage_capacity, "storage_capacity");
     assert_ne!(p.trash_probability, d.trash_probability, "trash_probability");
-    assert_eq!(p.class_mix, [3.0, 1.0, 2.0], "class_mix order/values");
+    assert_eq!(p.class_mix, [3.0, 1.0, 2.0, 0.0], "class_mix order/values");
 }
 
 #[test]

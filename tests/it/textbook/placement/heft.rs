@@ -30,7 +30,7 @@ between_benches = 1.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store",   capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Store",   capacity = "storage", processing_time = 2.0 },
   { name = "Liquid",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Shaker1", capacity = "multi",  duration = "long",  processing_time = 300.0 },
   { name = "Shaker2", capacity = "multi",  duration = "long",  processing_time = 300.0 },

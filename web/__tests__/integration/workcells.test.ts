@@ -31,7 +31,7 @@ const plain: Lab = {
   transit: { within_bench: 0, between_benches: 0 },
   bench: [
     { name: "Cell", instruments: [
-      { name: "Hotel", capacity: "single", duration: "short", processing_time: 1 },
+      { name: "Hotel", capacity: "storage", processing_time: 1 },
       { name: "Handler", capacity: "multi", duration: "short", processing_time: 10 },
       { name: "Reader", capacity: "single", duration: "long", processing_time: 30 },
     ] },

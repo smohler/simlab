@@ -1,10 +1,14 @@
-/// Node capacity classification: single or multi-sample processing.
+/// Node capacity classification: single or multi-sample processing, or one of the two roles
+/// outside the 2×2 that work on no plate: storage, where every experiment starts and ends, and
+/// trash. Storage is its own capacity, never a stand-in class: a Single/Short instrument (a plate
+/// reader that reads one plate in minutes) is a processing instrument like any other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NodeCapacity {
     SingleSample,
     MultiSample,
     Trash,
+    Storage,
 }
 
 /// Node duration classification: short or long processing time.
@@ -41,6 +45,7 @@ impl NodeTraits {
             NodeCapacity::SingleSample => "Single",
             NodeCapacity::MultiSample => "Multi",
             NodeCapacity::Trash => "Trash",
+            NodeCapacity::Storage => "Storage",
         }
     }
 
@@ -51,16 +56,25 @@ impl NodeTraits {
         }
     }
 
-    /// Display name for this trait combination.
+    /// Display name for this trait combination; storage is named by its role alone.
     pub fn display_name(&self) -> String {
-        format!("{}/{}", self.capacity_name(), self.duration_name())
+        match self.capacity {
+            NodeCapacity::Storage => self.capacity_name().to_string(),
+            _ => format!("{}/{}", self.capacity_name(), self.duration_name()),
+        }
+    }
+
+    /// Whether this is storage, where every experiment starts and ends: stated by the lab
+    /// (`capacity = "storage"`), never read off a Single/Short class.
+    pub const fn is_storage(&self) -> bool {
+        matches!(self.capacity, NodeCapacity::Storage)
     }
 
     /// Get processing duration for this node type.
     pub fn processing_time(&self, params: &crate::parameters::Parameters) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample => self.processing_time_single(params),
+            SingleSample | Storage => self.processing_time_single(params),
             MultiSample => self.processing_time_multi(params),
             Trash => 1.0,
         }
@@ -90,7 +104,7 @@ impl NodeTraits {
     ) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample => self.sample_time_single(params, rng),
+            SingleSample | Storage => self.sample_time_single(params, rng),
             MultiSample => self.sample_time_multi(params, rng),
             Trash => 1.0,
         }
@@ -125,7 +139,7 @@ impl NodeTraits {
         use NodeCapacity::*;
         use NodeDuration::*;
         match (self.capacity, self.duration) {
-            (SingleSample, ShortDuration) => NodeRole::Storage,
+            (Storage, _) => NodeRole::Storage,
             (SingleSample, LongDuration) => NodeRole::Measurement,
             (Trash, _) => NodeRole::Trash,
             _ => NodeRole::Processing,
@@ -133,8 +147,17 @@ impl NodeTraits {
     }
 }
 
-/// Standard storage node traits (experiments start and end here).
+/// Standard storage node traits (experiments start and end here). Its duration is only the
+/// bin its minutes default to: `single_short_time`, the storage bin before Single/Short became a
+/// processing class, so every parameters file times storage as it always did.
 pub const STORAGE_TRAITS: NodeTraits = NodeTraits {
+    capacity: NodeCapacity::Storage,
+    duration: NodeDuration::ShortDuration,
+};
+
+/// Single/Short: a processing class (a plate reader that reads one plate in minutes), not
+/// storage. Its default minutes share the `single_short_time` bin with storage's.
+pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::SingleSample,
     duration: NodeDuration::ShortDuration,
 };
@@ -187,11 +210,12 @@ pub const DEFAULT_PROCESSING_TYPES: [NodeTraits; 4] = [
     },
 ];
 
-/// Full default node type set: storage + measurement/incubators + liquid handlers + trash.
-/// Note: Position must match node_type_ratios array [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash].
+/// Full default node type set: storage + measurement/incubators + liquid handlers + trash: the
+/// random layout's, which holds no Single/Short processing instrument.
+/// Note: Position must match node_type_ratios array [Single/Short (storage), Single/Long, Multi/Short, Multi/Long, Trash].
 pub fn default_node_types() -> Vec<NodeTraits> {
     vec![
-        STORAGE_TRAITS,          // Single/Short - index 0
+        STORAGE_TRAITS,          // Storage - index 0 (the ratio's Single/Short slot)
         MEASUREMENT_TRAITS,       // Single/Long - index 1 (also used as incubators in processing)
         NodeTraits {              // Multi/Short - index 2
             capacity: NodeCapacity::MultiSample,
@@ -207,3 +231,15 @@ pub fn default_node_types() -> Vec<NodeTraits> {
 
 /// Number of distinct node types.
 pub const NODE_TYPE_COUNT: usize = 5;
+
+/// The processing classes `Parameters::class_mix` weights, in its order: Single/Long, Multi/Short,
+/// Multi/Long, Single/Short (`parameters::CLASS_MIX_NAMES` names them).
+pub const MIX_CLASSES: [NodeTraits; 4] = [MEASUREMENT_TRAITS, DEFAULT_PROCESSING_TYPES[0], DEFAULT_PROCESSING_TYPES[1], SINGLE_SHORT_TRAITS];
+
+/// Every class an instrument may have, in the order figures list them: [`default_node_types`]
+/// with Single/Short processing after storage. A row for a class the lab holds none of is
+/// left out, so a lab without Single/Short processing reports exactly what it did before.
+pub fn every_class() -> [NodeTraits; 6] {
+    let d = default_node_types();
+    [d[0], SINGLE_SHORT_TRAITS, d[1], d[2], d[3], d[4]]
+}

@@ -73,11 +73,13 @@ function checkRatios(s: Setting, v: unknown): Value | ParamsError {
   return Math.abs(sum - 1) > 0.001 ? fail(s, `must add up to 1, not ${+sum.toFixed(6)}`) : [...v];
 }
 
-// Three weights (Single/Long, Multi/Short, Multi/Long), none negative, not all zero (`Parameters::validate`).
+// Four weights (Single/Long, Multi/Short, Multi/Long, Single/Short), or the first three with the fourth
+// 0 (`parameters/mix.rs`), none negative, not all zero (`Parameters::validate`).
 function checkMix(s: Setting, v: unknown): Value | ParamsError {
-  if (!Array.isArray(v) || v.length !== 3 || !v.every(isNum)) return fail(s, "must be three numbers: Single/Long, Multi/Short, Multi/Long");
+  const ok = Array.isArray(v) && (v.length === 3 || v.length === 4) && v.every(isNum);
+  if (!ok) return fail(s, "must be three or four numbers: Single/Long, Multi/Short, Multi/Long, then Single/Short (0 if left out)");
   if (v.some((w) => w < 0)) return fail(s, "has a negative weight");
-  return v.every((w) => w === 0) ? fail(s, "is all zero") : [...v];
+  return v.every((w) => w === 0) ? fail(s, "is all zero") : [...v, 0, 0, 0, 0].slice(0, 4);
 }
 
 function checkScheduler(s: Setting, v: unknown): Value | ParamsError {

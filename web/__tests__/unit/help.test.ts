@@ -23,7 +23,7 @@ describe("the help topics", () => {
   });
 
   it("states every class as capacity x duration, never as a kind", () => {
-    expect(helpTopic("classes").items!.map((i) => i.name)).toEqual(["Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
+    expect(helpTopic("classes").items!.map((i) => i.name)).toEqual(["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
     const kinds = helpTopic("exp").tables!.find((t) => t.title === "Step kinds")!.rows;
     expect(kinds.map((k) => [k.name, k.text])).toContainEqual(["liquidslow", "Multi/Long"]);
     expect(kinds.map((k) => [k.name, k.text])).toContainEqual(["incubate, measure", "Single/Long"]);
@@ -79,7 +79,7 @@ describe("the help view", () => {
   it("draws the classes with an icon per entry", () => {
     showHelp("classes");
     const icons = [...document.querySelectorAll("#help-main .class-icon")].map((s) => s.getAttribute("class"));
-    expect(icons).toEqual(["ss", "sl", "ms", "ml", "tr"].map((id) => `class-icon icon-${id}`));
+    expect(icons).toEqual(["st", "ss", "sl", "ms", "ml", "tr"].map((id) => `class-icon icon-${id}`));
     showHelp("results");
     expect(document.querySelectorAll("#help-main .swatch")).toHaveLength(6);
     expect(document.querySelectorAll("#help-main .class-icon")).toHaveLength(0);

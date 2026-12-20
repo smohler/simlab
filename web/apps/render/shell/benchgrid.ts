@@ -31,7 +31,7 @@ import { currentLab, selection } from "../editor/store.js";
 // Spelled out, so every rule in benches.css is findable by its name.
 const STATE: Readonly<Record<NodeState, string>> = { idle: "mark-idle", busy: "mark-busy", queued: "mark-queued", waiting: "mark-wait", down: "mark-down" };
 /** Storage first and trash last, the order a plate meets them. */
-const ORDER: ClassId[] = ["ss", "ms", "ml", "sl", "tr"];
+const ORDER: ClassId[] = ["st", "ss", "ms", "ml", "sl", "tr"];
 
 /** The tile sizes, largest first (benches.css `grid-size-*`). Spelled out, as KIND is. */
 const SIZES = ["grid-size-0", "grid-size-1", "grid-size-2", "grid-size-3", "grid-size-4"];
@@ -225,7 +225,7 @@ export function mountBenchGrid(state: RenderState, focus: (bench: number | null)
     focus(null);
   };
   onFocus = focus;
-  document.querySelectorAll(".mark-key").forEach((m) => m.appendChild(classIcon("ss")));
+  document.querySelectorAll(".mark-key").forEach((m) => m.appendChild(classIcon("st")));
   byId("bench-back")?.addEventListener("click", back);
   // The grid's own box is the stage less the series band, so it resizes with the window, a sheet
   // opening beside it, and a view switch or a back from a drill-in that first gives it a size.

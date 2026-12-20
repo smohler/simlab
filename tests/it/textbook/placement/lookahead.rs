@@ -22,7 +22,7 @@ use crate::harness::{chain, file, run};
 fn lab(a_first: bool) -> String {
     let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"LiqA\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Shaker\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n]\n";
     let b = "[[bench]]\nname = \"B\"\ninstruments = [\n  { name = \"LiqB\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Incub\", capacity = \"single\", duration = \"long\", processing_time = 10.0 },\n]\n";
-    let c = "[[bench]]\nname = \"C\"\ninstruments = [ { name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 2.0 }, { name = \"Bin\", capacity = \"trash\" } ]\n";
+    let c = "[[bench]]\nname = \"C\"\ninstruments = [ { name = \"Store\", capacity = \"storage\", processing_time = 2.0 }, { name = \"Bin\", capacity = \"trash\" } ]\n";
     let (x, y) = if a_first { (a, b) } else { (b, a) };
     format!("[lab]\nname = \"next step decides\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 50.0\n{x}{y}{c}")
 }
@@ -59,7 +59,7 @@ between_benches = 50.0
 [[bench]]
 name = "B"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Store", capacity = "storage", processing_time = 2.0 },
   { name = "LiqB",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Incub", capacity = "single", duration = "long",  processing_time = 10.0 },
 ]

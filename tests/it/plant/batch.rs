@@ -14,7 +14,7 @@ between_benches = 0.0
 [[bench]]
 name = "Bench"
 instruments = [
-  {{ name = "Store", capacity = "single", duration = "short", processing_time = 1.0 }},
+  {{ name = "Store", capacity = "storage", processing_time = 1.0 }},
   {{ name = "Stainer", capacity = "multi", duration = "long", processing_time = 60.0, batch = 2{wait} }},
   {{ name = "Imager", capacity = "single", duration = "long", processing_time = 30.0 }},
   {{ name = "Bin", capacity = "trash" }},

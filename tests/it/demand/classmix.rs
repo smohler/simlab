@@ -2,7 +2,7 @@
 //!
 //! Every generated experiment's plan is drawn at arrival (`paths::plan::draw`), before any
 //! instrument is chosen, and each processing step's class is weighted by `Parameters::class_mix`
-//! over [Single/Long, Multi/Short, Multi/Long], never by the facility's instrument counts. The
+//! over [Single/Long, Multi/Short, Multi/Long, Single/Short], never by the facility's instrument counts. The
 //! counts weighting (the deleted drawn walk's, and this file's first form) made the work depend
 //! on the lab, so a user playing with the lab to find the best setup for one experiment was
 //! changing the experiment too. Two properties are pinned: (a) the observed shares follow the
@@ -14,7 +14,7 @@
 //! for a 10x10 and a 3x6 layout from the same seed; the trash draw was also skipped without a
 //! chute, shifting every later draw of that experiment and the next ones).
 
-use simlab::graph::{DEFAULT_PROCESSING_TYPES, Graph, MEASUREMENT_TRAITS, NodeRole, NodeTraits};
+use simlab::graph::{Graph, MEASUREMENT_TRAITS, MIX_CLASSES, NodeRole, NodeTraits, SINGLE_SHORT_TRAITS};
 use simlab::labweek;
 use simlab::parameters::Parameters;
 use std::collections::HashMap;
@@ -37,10 +37,10 @@ fn step_classes(events: &[simlab::demand::DemandEvent]) -> HashMap<NodeTraits, u
 }
 
 /// Every observed share within [`TOL`] of weight / sum.
-fn assert_follows_mix(mix: &HashMap<NodeTraits, usize>, weights: [f64; 3]) {
+fn assert_follows_mix(mix: &HashMap<NodeTraits, usize>, weights: [f64; 4]) {
     let steps = mix.values().sum::<usize>() as f64;
     assert!(steps > 5000.0, "precondition: enough steps to measure a share, got {steps}");
-    let classes = [MEASUREMENT_TRAITS, DEFAULT_PROCESSING_TYPES[0], DEFAULT_PROCESSING_TYPES[1]];
+    let classes = MIX_CLASSES;
     assert_eq!(mix.keys().filter(|k| !classes.contains(k)).count(), 0, "a step names storage or trash: {mix:?}");
     for (class, w) in classes.iter().zip(weights) {
         let (seen, want) = (*mix.get(class).unwrap_or(&0) as f64 / steps, w / weights.iter().sum::<f64>());
@@ -57,7 +57,7 @@ fn wide(n: usize) -> Parameters {
 /// follow `class_mix` (here 1 : 2 : 1), not the counts.
 #[test]
 fn a_random_layout_draws_step_classes_in_the_class_mix() {
-    let mix = [1.0, 2.0, 1.0];
+    let mix = [1.0, 2.0, 1.0, 0.0];
     let p = Parameters { bpa_num: 10, ipb_num: 10, node_type_ratios: [0.15, 0.1, 0.5, 0.15, 0.1], class_mix: mix, ..wide(2500) };
     let nodes = Graph::build(&p).nodes;
     let (long, all) = (nodes.iter().filter(|n| n.traits == MEASUREMENT_TRAITS).count(), nodes.iter().filter(|n| matches!(n.traits.role(), NodeRole::Measurement | NodeRole::Processing)).count());
@@ -71,7 +71,7 @@ const UNEVEN: &str = r#"
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short" },
+  { name = "Store", capacity = "storage" },
   { name = "Handler", capacity = "multi", duration = "short" },
   { name = "R1", capacity = "single", duration = "long" },
   { name = "R2", capacity = "single", duration = "long" },
@@ -86,7 +86,7 @@ instruments = [
 #[test]
 fn a_declared_lab_draws_step_classes_in_the_class_mix() {
     let m = lab_manifest::parse(UNEVEN).expect("lab");
-    let mix = [1.0, 1.0, 2.0];
+    let mix = [1.0, 1.0, 2.0, 0.0];
     let mut p = Parameters { class_mix: mix, ..wide(2500) };
     simlab::graph::lab::apply(&mut p, &m);
     let g = Graph::from_lab(&m, &p).expect("a walkable lab");
@@ -100,7 +100,7 @@ const EVERY: &str = r#"
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short" },
+  { name = "Store", capacity = "storage" },
   { name = "H1", capacity = "multi", duration = "short" },
   { name = "H2", capacity = "multi", duration = "short" },
   { name = "L1", capacity = "multi", duration = "long" },
@@ -132,4 +132,46 @@ fn the_same_parameters_and_seed_draw_the_same_plans_on_every_lab() {
     for (name, events) in [("3x6", at(3, 6, 1.0)), ("uneven", lab(UNEVEN)), ("every", lab(EVERY))] {
         assert!(fingerprint(&events) == reference, "{name}: the lab changed the work");
     }
+}
+
+/// A lab with a Single/Short plate reader beside its store: one plate at a time, read in minutes.
+const READER: &str = r#"
+[[bench]]
+name = "A"
+instruments = [
+  { name = "Store", capacity = "storage" },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 4 },
+  { name = "Handler", capacity = "multi", duration = "short" },
+  { name = "R1", capacity = "single", duration = "long" },
+  { name = "Bin", capacity = "trash" },
+]
+"#;
+
+/// Single/Short is a processing class with a weight of its own, the mix's fourth: given weight,
+/// the generator draws Single/Short steps in its share (here 1 : 1 : 0 : 2), and a lab that holds a
+/// Single/Short reader is accepted for them. Fails before storage had its own capacity: the mix had
+/// three weights and Single/Short was the store, never a step.
+#[test]
+fn the_generator_draws_single_short_steps_in_their_share_of_the_mix() {
+    let m = lab_manifest::parse(READER).expect("lab");
+    let mix = [1.0, 1.0, 0.0, 2.0];
+    let mut p = Parameters { class_mix: mix, ..wide(2500) };
+    simlab::graph::lab::apply(&mut p, &m);
+    let g = Graph::from_lab(&m, &p).expect("a walkable lab");
+    labweek::check_classes(&p, &g).expect("the lab holds every weighted class");
+    let classes = step_classes(&simlab::demand::generate(&p, 11));
+    assert!(classes.get(&SINGLE_SHORT_TRAITS).is_some_and(|&n| n > 1000), "{classes:?}");
+    assert_follows_mix(&classes, mix);
+}
+
+/// A Single/Short weight on a lab with no Single/Short instrument is refused by name, as any
+/// weighted class the lab lacks is; storage does not stand in for it.
+#[test]
+fn a_single_short_weight_without_a_single_short_instrument_is_refused() {
+    let m = lab_manifest::parse(EVERY).expect("lab");
+    let mut p = Parameters { class_mix: [1.0, 1.0, 1.0, 1.0], ..wide(10) };
+    simlab::graph::lab::apply(&mut p, &m);
+    let g = Graph::from_lab(&m, &p).expect("a walkable lab");
+    let e = labweek::check_classes(&p, &g).expect_err("no Single/Short instrument");
+    assert!(e.contains("no Single/Short instrument"), "{e}");
 }

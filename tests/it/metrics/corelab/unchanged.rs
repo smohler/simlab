@@ -5,6 +5,12 @@
 //! The week is `labs/small.toml` under a generated load with failures, run by five rules, and the
 //! digest covers each run's whole `Results` as JSON (every outcome and its path, every figure), so
 //! a field added to `Results` that a lab without carriers writes out changes it too.
+//!
+//! Storage became its own capacity (`capacity = "storage"`, where it had been read off the
+//! Single/Short class), so the lab file now says `storage` and its busy-by-class row is named
+//! `Storage`. The digest is still the one taken before: the row's name is put back to the
+//! `Single/Short` it was then and nothing else is touched, so every outcome, path and figure of
+//! the run is pinned byte for byte, and only that label moved.
 
 use super::lab::run_local;
 
@@ -25,7 +31,9 @@ fn digest() -> u64 {
         let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 17).unwrap_or_else(|e| panic!("{rule}: {e}"));
         let r = run_local(simlab::scheduler::from_name(rule).as_ref(), (g, p, events));
         assert!(r.results.carriers.is_none(), "{rule}: a lab without carriers reports none");
-        h = fnv(serde_json::to_string(&r.results).expect("results serialize").as_bytes(), h);
+        let json = serde_json::to_string(&r.results).expect("results serialize");
+        assert!(!json.contains(r#""class":"Single/Short""#), "{rule}: a lab with no Single/Short instrument reports none");
+        h = fnv(json.replace(r#""class":"Storage""#, r#""class":"Single/Short""#).as_bytes(), h);
     }
     h
 }

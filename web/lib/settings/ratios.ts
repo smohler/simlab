@@ -1,8 +1,8 @@
-// node_type_ratios: five shares (Single/Short, Single/Long, Multi/Short, Multi/Long, Trash)
+// node_type_ratios: five shares (Storage, Single/Long, Multi/Short, Multi/Long, Trash)
 // that must sum to 1 — the Rust side rejects anything else. After one share moves the whole
 // vector is normalized back to 1. All-zero can't normalize, so it falls back to an even split.
 // Moved from apps/render/panel/ratios.ts with the ribbon; behaviour-preserving.
-export const RATIO_LABELS = ["Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"] as const;
+export const RATIO_LABELS = ["Storage", "Single/Long", "Multi/Short", "Multi/Long", "Trash"] as const;
 
 export function normalizeRatios(raw: number[]): number[] {
   const clamped = raw.map((v) => (v > 0 && Number.isFinite(v) ? v : 0));

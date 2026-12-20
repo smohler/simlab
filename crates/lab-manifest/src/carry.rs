@@ -29,7 +29,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Capacity, Duration, Instrument, Manifest};
+use crate::model::{Capacity, Instrument, Manifest};
 
 /// Minutes one move of a hotel's arm takes when the instrument states no `hotel_arm`.
 pub const DEFAULT_HOTEL_ARM: f64 = 0.5;
@@ -132,13 +132,13 @@ fn table(m: &Manifest, c: &Carrier) -> Result<(), String> {
     }
 }
 
-/// `stack` and `hotel` belong to an instrument that works on plates: not to storage (single,
-/// short), whose own room is `holds`, nor to a disposal point. Then [`hotel`].
+/// `stack` and `hotel` belong to an instrument that works on plates, of any class (a Single/Short
+/// reader as much as a Multi/Long one): not to storage (`capacity = "storage"`), whose own room is
+/// `holds`, nor to a disposal point. Then [`hotel`].
 pub(crate) fn stack(inst: &Instrument) -> Result<(), String> {
-    let storage = inst.capacity == Capacity::Single && inst.duration == Some(Duration::Short);
     let what = if inst.stack.is_some() { "stack" } else { "hotel" };
     match inst.stack.or(inst.hotel) {
-        Some(_) if storage => Err(format!("{what} is for an instrument that works on plates; storage states holds")),
+        Some(_) if inst.capacity == Capacity::Storage => Err(format!("{what} is for an instrument that works on plates; storage states holds")),
         Some(_) if inst.capacity == Capacity::Trash => Err(format!("{what} is for an instrument that works on plates, not a disposal point")),
         _ => hotel(inst),
     }

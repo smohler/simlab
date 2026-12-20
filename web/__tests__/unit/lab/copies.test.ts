@@ -14,14 +14,14 @@ const lab: Lab = {
   transit: {},
   zone: [{ name: "cell", copies: 2 }],
   bench: [
-    { name: "Cell", zone: "cell", instruments: [{ name: "Hotel", capacity: "single", duration: "short" }, { name: "Handler", capacity: "multi", duration: "short" }] },
+    { name: "Cell", zone: "cell", instruments: [{ name: "Hotel", capacity: "storage" }, { name: "Handler", capacity: "multi", duration: "short" }] },
     { name: "Bay", instruments: [{ name: "Reader", capacity: "single", duration: "long" }, { name: "Bin", capacity: "trash" }] },
-    { name: "Extra", instruments: [{ name: "Store", capacity: "single", duration: "short" }] },
+    { name: "Extra", instruments: [{ name: "Store", capacity: "storage" }] },
   ],
 };
 
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
-const SS = traits("singlesample", "shortduration");
+const SS = traits("storage", "shortduration");
 /** `Graph::from_lab`'s numbering: bench by bench, each copy in place. */
 const built: Graph = {
   nodes: [

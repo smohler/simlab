@@ -9,10 +9,10 @@
 //! steps of its class it serves, `Node::serves`).
 //!
 //! The manifest states each instrument's class as `capacity` × `duration`, which IS
-//! `NodeTraits` — nothing is inferred from what an instrument is called. The roles follow
-//! from the class exactly as they do in the statistical facility: Single/Short is where an
-//! experiment starts and ends (storage), Single/Long is where it is measured (and, the same
-//! pool, incubated — S-137), the two Multi bins are batch processing, and trash is disposal.
+//! `NodeTraits` — nothing is inferred from what an instrument is called. Storage, where an
+//! experiment starts and ends, is stated as `capacity = "storage"`, and trash, disposal, as
+//! `capacity = "trash"`; the four classes of the 2×2 are processing (Single/Long is also where a
+//! generated experiment is measured, the same pool as incubation — S-137).
 
 use std::path::Path;
 
@@ -132,12 +132,14 @@ fn zoned(mut node: Node, at: &copies::Built) -> Node {
 
 /// The stated class, one to one. `lab_manifest` refuses a `single`/`multi` instrument with
 /// no `duration` and a `trash` one with any, so the `Short` fallback below is never taken
-/// for a sample capacity — it is only the duration trash always has (`TRASH_TRAITS`).
+/// for a sample capacity — it is only the duration storage and trash always have
+/// (`STORAGE_TRAITS`, `TRASH_TRAITS`).
 pub fn traits_of(inst: &Instrument) -> NodeTraits {
     let capacity = match inst.capacity {
         Capacity::Single => NodeCapacity::SingleSample,
         Capacity::Multi => NodeCapacity::MultiSample,
         Capacity::Trash => NodeCapacity::Trash,
+        Capacity::Storage => NodeCapacity::Storage,
     };
     let duration = match inst.duration {
         Some(Duration::Long) => NodeDuration::LongDuration,
@@ -145,6 +147,10 @@ pub fn traits_of(inst: &Instrument) -> NodeTraits {
     };
     NodeTraits::new(capacity, duration)
 }
+
+/// Why a lab with no storage instrument is refused. A Single/Short instrument is a processing
+/// instrument (a plate reader, say), so a lab that used one as its store is told so.
+pub const NO_STORAGE: &str = "the lab has no storage instrument; every experiment starts and ends at one. State it as capacity = \"storage\" (e.g. { name = \"Hotel\", capacity = \"storage\" }): a single/short instrument is a processing instrument, not storage";
 
 /// Storage, which every walk visits, and trash, without which no lab is run (user ruling,
 /// 2026-11-30). The statistical builder repairs a facility missing one by converting a node
@@ -157,7 +163,7 @@ pub fn traits_of(inst: &Instrument) -> NodeTraits {
 fn walkable(nodes: &[Node]) -> Result<(), String> {
     let has = |t: NodeTraits| nodes.iter().any(|n| n.traits == t);
     if !has(STORAGE_TRAITS) {
-        return Err("the lab has no single/short instrument; every experiment starts and ends at one (storage)".into());
+        return Err(NO_STORAGE.into());
     }
     if !has(TRASH_TRAITS) {
         return Err(super::NO_TRASH.into());
@@ -168,10 +174,10 @@ fn walkable(nodes: &[Node]) -> Result<(), String> {
 /// The parameters' distribution for a bin — what `NodeTraits::sample_processing_time`
 /// draws from, as a value. Trash is the fixed 1.0 minute it is there.
 fn bin(traits: NodeTraits, params: &Parameters) -> TimingDistribution {
-    use NodeCapacity::{MultiSample, SingleSample, Trash};
+    use NodeCapacity::{MultiSample, SingleSample, Storage, Trash};
     use NodeDuration::{LongDuration, ShortDuration};
     match (traits.capacity, traits.duration) {
-        (SingleSample, ShortDuration) => params.single_short_time.clone(),
+        (SingleSample, ShortDuration) | (Storage, _) => params.single_short_time.clone(),
         (SingleSample, LongDuration) => params.single_long_time.clone(),
         (MultiSample, ShortDuration) => params.multi_short_time.clone(),
         (MultiSample, LongDuration) => params.multi_long_time.clone(),

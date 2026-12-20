@@ -1,6 +1,7 @@
 // The Lab sheet's "Approximate": the random layout's benches, instruments per bench
-// and spread, and the five classes it draws instruments from — each with its share and its
-// time. Every control is bound to the params store, the same values All settings edits.
+// and spread, and the classes it draws instruments from — each with its share and its
+// time (Single/Short, which shares storage's time, says so). Every control is bound to
+// the params store, the same values All settings edits.
 //
 // While a declared lab is in force these describe a facility that is not the one running, so
 // the store holds them locked (labsheet.ts) and a notice offers the way back.
@@ -41,6 +42,7 @@ function classRow(i: number, shares: HTMLElement[], syncs: Map<string, Sync>): H
   const row = el("div", "class-row");
   row.append(name, el("span", "class-job", c.example), shares[i]);
   if (!c.timeKey) row.appendChild(el("span", "class-fixed", `${TRASH_MINUTES} min`));
+  else if (syncs.has(c.timeKey)) row.appendChild(el("span", "class-fixed", "Storage's time"));
   else {
     const t = controlFor(setting(c.timeKey)!);
     row.appendChild(t.el);

@@ -17,6 +17,14 @@ const error = (text: string): string => {
 };
 
 describe("reading a params.json", () => {
+  // Single/Short is the step mix's fourth weight (`parameters/mix.rs`): three read with it at 0.
+  it("reads a step mix of three weights with Single/Short at 0, and one of four as written", () => {
+    const mix = (text: string) => (readParamsFile(text) as { patch: Record<string, Value> }).patch.class_mix;
+    expect(mix('{ "class_mix": [1, 2, 3] }')).toEqual([1, 2, 3, 0]);
+    expect(mix('{ "class_mix": [1, 0, 0, 2] }')).toEqual([1, 0, 0, 2]);
+    expect(error('{ "class_mix": [1, 2, 3, 4, 5] }')).toContain("three or four numbers");
+  });
+
   it("applies a partial file and leaves every other value where it was", () => {
     const before = allValues();
     const out = loadParamsFile('{ "bpa_num": 7, "fail_rate": 0.05 }');

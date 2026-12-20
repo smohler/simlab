@@ -120,7 +120,7 @@ fn typed_day(kinds: &[(&str, &str, f64)], submits: &[f64], rate: f64) -> (Graph,
     let row = |(n, t, m): &(&str, &str, f64)| format!("  {{ name = \"{n}\", capacity = \"single\", duration = \"long\", type = \"{t}\", processing_time = {m:?} }},\n");
     let rows: String = kinds.iter().map(row).collect();
     let head = "[lab]\nname = \"typed\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n[[bench]]\nname = \"A\"\ninstruments = [\n";
-    let lab = format!("{head}  {{ name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 1.0 }},\n{rows}  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n");
+    let lab = format!("{head}  {{ name = \"Store\", capacity = \"storage\", processing_time = 1.0 }},\n{rows}  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n");
     let (first, last) = (kinds[0], kinds[kinds.len() - 1]);
     let step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": first.2, "type": first.1 });
     let one = |t: &f64| serde_json::json!({ "samples": 1, "submit_time": t, "steps": [step], "measure_min": last.2, "measure_type": last.1 });

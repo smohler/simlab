@@ -54,8 +54,8 @@ export function arrangementUnavailable(b: Base): string | null {
   return b.lab ? "A declared lab fixes its own arrangement." : null;
 }
 
-/** The five classes in the order the canvas legend lists them. */
-const CLASSES = ["ss", "sl", "ms", "ml", "tr"] as const;
+/** The random layout's five kinds (storage and the classes it holds), in the legend's order. */
+const CLASSES = ["st", "sl", "ms", "ml", "tr"] as const;
 export type ClassTone = (typeof CLASSES)[number];
 
 /** A sketch of the benches: each column a bench, each dot an instrument's class. Mixed benches

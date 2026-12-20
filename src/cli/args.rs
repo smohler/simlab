@@ -35,8 +35,8 @@ pub struct Cli {
     #[arg(short = 'd', long)]
     pub dist_balance: Option<f64>,
 
-    /// Run a minimal 4-instrument lab on one bench, one per class: single/short (the
-    /// store), single/long, multi/short and multi/long
+    /// Run a minimal 4-instrument lab on one bench, one per class: storage, single/long,
+    /// multi/short and multi/long
     #[arg(long)]
     pub simple: bool,
 
@@ -160,7 +160,8 @@ pub struct Cli {
     pub node_ratios: Option<Vec<f64>>,
 
     /// Override the weights of the step classes a generated experiment draws from
-    /// (comma-separated: Single/Long, Multi/Short, Multi/Long). Each is non-negative, not all
+    /// (comma-separated: Single/Long, Multi/Short, Multi/Long, and optionally Single/Short, 0 when
+    /// left out). Each is non-negative, not all
     /// zero; the lab must hold an instrument of every class weighted above 0 or the run is
     /// refused. Ignored for an --experiments file. Example: --class-mix 1,0,0
     #[arg(long, value_delimiter = ',')]

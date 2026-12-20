@@ -144,7 +144,7 @@ describe("a lab to start from for the work", () => {
 describe("a lab given its experiments' instruments", () => {
   it("is taken by the engine, types and all, and refused when it lacks one", async () => {
     const bench = { name: "A", instruments: [
-      { name: "H", capacity: "single", duration: "short" }, { name: "W", capacity: "trash" }, { name: "M", capacity: "multi", duration: "short" },
+      { name: "H", capacity: "storage" }, { name: "W", capacity: "trash" }, { name: "M", capacity: "multi", duration: "short" },
       ...Array.from({ length: 6 }, (_, i) => ({ name: `L${i}`, capacity: "single", duration: "long" })),
     ] } as never;
     const e = { ...EXAMPLES[0], count: 60 };
@@ -160,7 +160,7 @@ describe("a lab given its experiments' instruments", () => {
     for (const c of LABS) {
       if (c.setup.kind !== "list") continue;
       const classes = (cap: string, dur: string | undefined, n: number) => Array.from({ length: n }, (_, i) => ({ name: `${cap}${dur}${i}`, capacity: cap, ...(dur ? { duration: dur } : {}) }));
-      const wide = { name: "B", instruments: [...classes("single", "short", 3), ...classes("single", "long", 6), ...classes("multi", "short", 4), ...classes("multi", "long", 4), ...classes("trash", undefined, 1)] } as never;
+      const wide = { name: "B", instruments: [...classes("storage", undefined, 3), ...classes("single", "long", 6), ...classes("multi", "short", 4), ...classes("multi", "long", 4), ...classes("trash", undefined, 1)] } as never;
       const typed = typeLab({ lab: {}, transit: {}, bench: [wide] }, c.setup.list);
       const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: PAGE_DEFAULTS, seed: 1, lab: typed, experiments: JSON.parse(toSubmission(c.setup.list)) }) });
       expect(res.ok, `${c.id}: ${await res.clone().text()}`).toBe(true);

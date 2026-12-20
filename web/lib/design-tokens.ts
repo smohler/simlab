@@ -10,7 +10,7 @@
  * oklch() lags the CSS support the chrome relies on, and jsdom drops it
  * outright (a swatch set to an oklch string reads back as "").
  *
- * The node ramp separates on lightness as well as hue (0.83 / 0.76 / 0.66 /
+ * The node ramp separates on lightness as well as hue (0.83 / 0.76 / 0.72 / 0.66 /
  * 0.62 / 0.57) and stays off the red-green axis, so it survives deuteranopia.
  * The old set (#ffff00 / #00ffff / #cc00ff / #0066ff / #ff3366) was five
  * full-chroma hues at one lightness, labelled colorblind-friendly, and was not.
@@ -19,7 +19,8 @@
  */
 
 const NODE = {
-  singleShort: "#f3bd5c", // oklch(0.83 0.13 80)  Storage — sand
+  storage: "#f3bd5c", // oklch(0.83 0.13 80)  Storage — sand
+  singleShort: "#dd84af", // oklch(0.72 0.12 350) One plate, short (a plate reader) — rose
   singleLong: "#708ee2", // oklch(0.66 0.13 268) Measurement — indigo
   multiShort: "#30c8cf", // oklch(0.76 0.12 200) Liquid handler — cyan
   multiLong: "#9858b3", // oklch(0.57 0.15 315) Incubator — violet
@@ -37,6 +38,7 @@ export const DESIGN = {
     warning: "#f0a646", // oklch(0.78 0.14 70)
 
     // Node type colors (simulation)
+    nodeStorage: NODE.storage,
     nodeSingleShort: NODE.singleShort,
     nodeSingleLong: NODE.singleLong,
     nodeMultiShort: NODE.multiShort,
@@ -128,10 +130,12 @@ const NODE_COLOR_MAP: Record<string, string> = {
   "multisample-longduration": NODE.multiLong,
   "singlesample-longduration": NODE.singleLong,
   "singlesample-shortduration": NODE.singleShort,
+  "storage-shortduration": NODE.storage,
+  "storage-longduration": NODE.storage,
   "trash-shortduration": NODE.trash,
   "trash-longduration": NODE.trash,
 };
 
 export function getNodeColor(capacity: string, duration: string): string {
-  return NODE_COLOR_MAP[`${capacity}-${duration}`] || NODE.singleShort;
+  return NODE_COLOR_MAP[`${capacity}-${duration}`] || NODE.storage;
 }

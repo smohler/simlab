@@ -97,7 +97,7 @@ fn a_widened_config_declares_one_dag_per_event() {
 /// drawn, whatever the facility holds.
 #[test]
 fn a_step_never_names_storage_or_a_class_weighted_zero() {
-    let params = Parameters { class_mix: [1.0, 3.0, 0.0], samples_max: 4, steps_max: 6, ..Default::default() };
+    let params = Parameters { class_mix: [1.0, 3.0, 0.0, 0.0], samples_max: 4, steps_max: 6, ..Default::default() };
     let mut rng = rand::rngs::StdRng::seed_from_u64(5);
     for _ in 0..200 {
         let d = draw(4, 6, &params, &mut rng);

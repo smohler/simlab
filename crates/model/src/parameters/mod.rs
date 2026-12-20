@@ -7,6 +7,7 @@ mod caps;
 mod deprecated;
 mod derived;
 mod hours;
+pub mod mix;
 mod plan;
 mod serde;
 
@@ -17,6 +18,7 @@ pub use caps::*;
 pub use defaults::*;
 pub use facility::FacilitySize;
 pub use hours::Hours;
+pub use mix::CLASS_MIX_NAMES;
 pub use plan::PLAN_OBJECTIVES;
 pub use types::*;
 

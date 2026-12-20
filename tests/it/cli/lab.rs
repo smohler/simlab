@@ -22,7 +22,7 @@ name = "Timed"
 [[bench]]
 name = "One"
 instruments = [
-  { name = "Hotel",  capacity = "single", duration = "short", processing_time = 3 },
+  { name = "Hotel",  capacity = "storage", processing_time = 3 },
   { name = "Fast",   capacity = "multi",  duration = "short", processing_time = 11 },
   { name = "Batch",  capacity = "multi",  duration = "long",  processing_time = 47 },
 ]
@@ -167,7 +167,7 @@ fn a_bad_manifest_is_refused_naming_the_file_and_the_instrument() {
 #[test]
 fn a_lab_without_multi_instruments_runs_a_generated_workload() {
     let bare = scratch("bare.toml", "[[bench]]\nname = \"B\"\ninstruments = [\
-        { name = \"H\", capacity = \"single\", duration = \"short\" }, { name = \"R\", capacity = \"single\", duration = \"long\" }, { name = \"B\", capacity = \"trash\" }]");
+        { name = \"H\", capacity = \"storage\" }, { name = \"R\", capacity = \"single\", duration = \"long\" }, { name = \"B\", capacity = \"trash\" }]");
     let mix = scratch("bare-mix.json", r#"{"class_mix": [1, 0, 0]}"#);
     let run = simlab(&["--lab", bare.to_str().unwrap(), "--params", mix.to_str().unwrap(), "--samples-max", "3", "--steps-max", "3"]);
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
@@ -179,7 +179,7 @@ fn a_lab_without_multi_instruments_runs_a_generated_workload() {
 #[test]
 fn an_experiment_step_on_a_class_the_lab_lacks_is_refused_not_a_panic() {
     let lab = scratch("nomultilong.toml", "[[bench]]\nname = \"B\"\ninstruments = [\
-        { name = \"H\", capacity = \"single\", duration = \"short\" }, { name = \"R\", capacity = \"single\", duration = \"long\" }, \
+        { name = \"H\", capacity = \"storage\" }, { name = \"R\", capacity = \"single\", duration = \"long\" }, \
         { name = \"L\", capacity = \"multi\", duration = \"short\" }, { name = \"B\", capacity = \"trash\" }]");
     let file = |kind: &str| format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"{kind}","samples":[0],"deps":[]}}]}}]}}"#);
     let bad = scratch("needs-multilong.json", &file("liquidslow"));

@@ -36,8 +36,6 @@ pub fn scenario(m: &Manifest, params: &mut Parameters, seed: u64) -> Result<(Gra
     Ok((graph, events))
 }
 
-const CLASS_NAMES: [&str; 3] = ["Single/Long", "Multi/Short", "Multi/Long"];
-
 /// Refuse by name a facility that cannot do the work the parameters ask for: every class
 /// `class_mix` weights above 0 needs at least one instrument, or a step drawn for it would have
 /// nowhere to run (the engine panics in routing). Both remedies are named. A facility with no
@@ -70,8 +68,8 @@ pub fn check_layout(params: &Parameters) -> Result<(), String> {
     refuse_missing(params, crate::graph::held_classes(params))
 }
 
-fn refuse_missing(params: &Parameters, held: [bool; 3]) -> Result<(), String> {
-    for (i, name) in CLASS_NAMES.iter().enumerate() {
+fn refuse_missing(params: &Parameters, held: [bool; 4]) -> Result<(), String> {
+    for (i, name) in crate::parameters::CLASS_MIX_NAMES.iter().enumerate() {
         if params.class_mix[i] > 0.0 && !held[i] {
             return Err(format!(
                 "the lab has no {name} instrument, but the step mix (class_mix) gives it weight {}; \
@@ -94,12 +92,12 @@ mod tests {
     /// The refusal names the class and both remedies, and a zero weight lifts it.
     #[test]
     fn a_class_the_mix_weights_but_the_lab_lacks_is_refused_by_name() {
-        let two = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, \
+        let two = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"storage\" }, \
             { name = \"r\", capacity = \"single\", duration = \"long\" }, { name = \"b\", capacity = \"trash\" }]");
         let mut p = Parameters::default();
         let e = scenario(&two, &mut p, 4).expect_err("default mix weights Multi/Short");
         assert!(e.contains("Multi/Short") && e.contains("add a") && e.contains("weight to 0"), "{e}");
-        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0], ..Default::default() };
+        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0, 0.0], ..Default::default() };
         assert!(scenario(&two, &mut p, 4).is_ok());
     }
 
@@ -109,9 +107,9 @@ mod tests {
     /// remap test (rebuild slice 4).
     #[test]
     fn a_plan_drawn_for_a_lab_names_only_classes_it_holds() {
-        let two = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, \
+        let two = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"storage\" }, \
             { name = \"r\", capacity = \"single\", duration = \"long\" }, { name = \"b\", capacity = \"trash\" }]");
-        let mut p = Parameters { total_experiments: 40, samples_max: 3, steps_max: 4, class_mix: [1.0, 0.0, 0.0], ..Default::default() };
+        let mut p = Parameters { total_experiments: 40, samples_max: 3, steps_max: 4, class_mix: [1.0, 0.0, 0.0, 0.0], ..Default::default() };
         let (g, events) = scenario(&two, &mut p, 4).expect("a walkable lab");
         for e in &events {
             let d = e.dag.as_ref().expect("a plan");

@@ -13,7 +13,7 @@ between_benches = 0.5
 [[bench]]
 name = "Only"
 instruments = [
-  { name = "Hotel",  capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel",  capacity = "storage", processing_time = 1.0 },
   { name = "Inc",    capacity = "single", duration = "long",  processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]

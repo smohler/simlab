@@ -81,7 +81,7 @@ function ranges(syncs: Map<string, Sync>): HTMLElement {
     f.appendChild(pair);
     row.appendChild(f);
   }
-  const mix = el("span", "sheet-field", "Single/Long, Multi/Short, Multi/Long mix");
+  const mix = el("span", "sheet-field", "Single/Long, Multi/Short, Multi/Long, Single/Short mix");
   mix.appendChild(bound("class_mix", syncs));
   row.appendChild(mix);
   return row;

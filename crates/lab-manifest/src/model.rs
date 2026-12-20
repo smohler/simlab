@@ -62,14 +62,16 @@ pub struct Bench {
 
 /// One instrument. Its class is the cross product `capacity` × `duration` — the same four
 /// bins the statistical facility uses (Single/Short, Single/Long, Multi/Short, Multi/Long) —
-/// plus trash, stated outright rather than inferred from what the instrument is called.
+/// plus the two roles that work on no plate, storage and trash, stated outright rather than
+/// inferred from what the instrument is called. Storage is `capacity = "storage"`, never a
+/// Single/Short instrument: Single/Short is a processing class like the other three.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Instrument {
     /// A label. Nothing reads it but a person.
     pub name: String,
     pub capacity: Capacity,
-    /// Required for `single` and `multi`, refused for `trash` (see `validate.rs`). It names
+    /// Required for `single` and `multi`, refused for `storage` and `trash` (see `validate.rs`). It names
     /// the BIN, not the time: a `short` instrument may take as long as `processing_time` says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<Duration>,
@@ -124,7 +126,7 @@ pub struct Instrument {
     pub load: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unload: Option<f64>,
-    /// Plates a STORAGE instrument (single/short) holds, in place of the run's
+    /// Plates a STORAGE instrument (`capacity = "storage"`) holds, in place of the run's
     /// `storage_capacity` (issue #37): a 20-plate incubator beside a 200-tube fridge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holds: Option<usize>,
@@ -153,6 +155,8 @@ pub enum Capacity {
     Multi,
     /// Disposal: outside the 2×2, and takes no `duration`.
     Trash,
+    /// Where every experiment starts and ends: outside the 2×2, and takes no `duration`.
+    Storage,
 }
 
 /// Which duration bin an instrument belongs to.
@@ -169,6 +173,7 @@ impl Capacity {
             Capacity::Single => "single",
             Capacity::Multi => "multi",
             Capacity::Trash => "trash",
+            Capacity::Storage => "storage",
         }
     }
 }

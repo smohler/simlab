@@ -2,7 +2,7 @@
 
 use super::Week;
 use crate::demand::{self, DemandEvent};
-use crate::graph::{default_node_types, lab::traits_of, same_type, Node, NodeCapacity, NodeDuration, NodeTraits, STORAGE_TRAITS, TRASH_TRAITS};
+use crate::graph::{every_class, lab::traits_of, same_type, Node, NodeCapacity, NodeDuration, NodeTraits, MIX_CLASSES, STORAGE_TRAITS, TRASH_TRAITS};
 use crate::{protocol, scheduler};
 use lab_manifest::{Bench, Capacity, Duration, Instrument, Lab, Manifest, Transit};
 
@@ -18,7 +18,6 @@ impl Kind {
     pub fn name(&self) -> &str {
         match &self.instrument_type {
             Some(t) => t,
-            None if self.class == STORAGE_TRAITS => "Storage",
             None => protocol::class_label(self.class),
         }
     }
@@ -55,6 +54,7 @@ fn stated(class: NodeTraits) -> (Capacity, Option<Duration>) {
         NodeCapacity::SingleSample => (Capacity::Single, Some(duration)),
         NodeCapacity::MultiSample => (Capacity::Multi, Some(duration)),
         NodeCapacity::Trash => (Capacity::Trash, None),
+        NodeCapacity::Storage => (Capacity::Storage, None),
     }
 }
 
@@ -74,7 +74,7 @@ pub(super) fn kinds(week: &Week) -> Result<Vec<Kind>, String> {
     }
     let whole = [STORAGE_TRAITS, TRASH_TRAITS].into_iter().chain(weighted(week));
     found.extend(whole.map(|class| Kind { class, instrument_type: None }));
-    Ok(default_node_types().into_iter().flat_map(|c| of_class(&found, c)).collect())
+    Ok(every_class().into_iter().flat_map(|c| of_class(&found, c)).collect())
 }
 
 fn of_class(found: &[Kind], class: NodeTraits) -> Vec<Kind> {
@@ -88,8 +88,7 @@ fn weighted(week: &Week) -> Vec<NodeTraits> {
     if week.experiments.is_some() {
         return Vec::new();
     }
-    let classes = &default_node_types()[1..4];
-    classes.iter().zip(week.params.class_mix).filter(|(_, w)| *w > 0.0).map(|(c, _)| *c).collect()
+    MIX_CLASSES.iter().zip(week.params.class_mix).filter(|(_, w)| *w > 0.0).map(|(c, _)| *c).collect()
 }
 
 fn events(week: &Week) -> Result<Vec<DemandEvent>, String> {

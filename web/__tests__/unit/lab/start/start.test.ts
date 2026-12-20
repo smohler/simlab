@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import type { Instrument, Lab } from "../../../../lib/labmodel.js";
 import { BRANCHES, labSketch, levelAt, moreText, TOP, type At } from "../../../../lib/week/start.js";
 
-const ss: Instrument = { name: "Hotel", capacity: "single", duration: "short" };
+const ss: Instrument = { name: "Hotel", capacity: "storage" };
 const sl: Instrument = { name: "Reader", capacity: "single", duration: "long" };
 const ms: Instrument = { name: "Handler", capacity: "multi", duration: "short" };
 const tr: Instrument = { name: "Waste", capacity: "trash" };
@@ -80,7 +80,7 @@ describe("the lab drawn on the Start card", () => {
   it("groups each bench's instruments by class, in the class table's order, dropping empty classes", () => {
     const s = labSketch(lab([[tr, sl, ss, ss], [ms]]));
     expect(s.benches).toEqual([
-      { name: "Bench 1", lines: [["ss", "ss"], ["sl"], ["tr"]] },
+      { name: "Bench 1", lines: [["st", "st"], ["sl"], ["tr"]] },
       { name: "Bench 2", lines: [["ms"]] },
     ]);
     expect(s.more).toBe(0);
@@ -90,10 +90,10 @@ describe("the lab drawn on the Start card", () => {
     const named = (name: string) => ({ ...ss, name });
     const key = (benches: Instrument[][]) => labSketch(lab(benches)).key;
     expect(key([[named("Hotel 1"), sl], [named("Hotel 2"), tr]])).toEqual([
-      { id: "ss", name: "Hotel", count: 2 }, { id: "sl", name: "Reader", count: 1 }, { id: "tr", name: "Waste", count: 1 },
+      { id: "st", name: "Hotel", count: 2 }, { id: "sl", name: "Reader", count: 1 }, { id: "tr", name: "Waste", count: 1 },
     ]);
-    expect(key([[named("Hotel 1"), named("Fridge"), named("Hotel 2")]])).toEqual([{ id: "ss", name: "Hotel", count: 2 }, { id: "ss", name: "Fridge", count: 1 }]);
-    expect(key([["A", "B", "C", "D", "E"].map(named)])).toEqual([{ id: "ss", name: "Plate hotel", count: 5 }]);
+    expect(key([[named("Hotel 1"), named("Fridge"), named("Hotel 2")]])).toEqual([{ id: "st", name: "Hotel", count: 2 }, { id: "st", name: "Fridge", count: 1 }]);
+    expect(key([["A", "B", "C", "D", "E"].map(named)])).toEqual([{ id: "st", name: "Plate hotel", count: 5 }]);
     expect(key([[named("7")]])[0].name).toBe("Plate hotel");
   });
 

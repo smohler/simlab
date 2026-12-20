@@ -67,7 +67,7 @@ batches = 1
 name = "Cell"
 zone = "cell"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 1.0 },
   { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
 ]

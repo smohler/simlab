@@ -18,7 +18,7 @@ const lab = (): Lab => ({
     {
       name: "Pod A", zone: "A",
       instruments: [
-        { name: "Incubator", capacity: "single", duration: "short", processing_time: 1, holds: 60 },
+        { name: "Incubator", capacity: "storage", processing_time: 1, holds: 60 },
         { name: "Imager", capacity: "single", duration: "long", processing_time: 35, hours: "00:00-24:00", finish_in_hours: true, mtbf: 43200, repair: 1440 },
       ],
     },
@@ -55,9 +55,11 @@ describe("the plant fields survive the page's edits", () => {
     const single = ok(update(lab(), { bench: 1, index: 1 }, { capacity: "single" }));
     expect(single.bench[1].instruments[1]).not.toHaveProperty("batch");
     expect(single.bench[1].instruments[1]).not.toHaveProperty("batch_wait");
-    // A copy of the incubator made long: the lab keeps its storage, the copy loses its holds.
-    const long = ok(update(ok(duplicate(lab(), { bench: 0, index: 0 })), { bench: 0, index: 1 }, { duration: "long" }));
-    expect(long.bench[0].instruments[0].holds).toBe(60);
-    expect(long.bench[0].instruments[1]).not.toHaveProperty("holds");
+    // A copy of the incubator made Single/Short, a processing class: the lab keeps its storage, the
+    // copy loses its holds (storage's alone) and takes a duration.
+    const reader = ok(update(ok(duplicate(lab(), { bench: 0, index: 0 })), { bench: 0, index: 1 }, { capacity: "single" }));
+    expect(reader.bench[0].instruments[0].holds).toBe(60);
+    expect(reader.bench[0].instruments[1]).not.toHaveProperty("holds");
+    expect(reader.bench[0].instruments[1].duration).toBe("short");
   });
 });

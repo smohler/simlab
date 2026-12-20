@@ -96,11 +96,12 @@ Long-lived work is supported too: steps released on a schedule (`release_at`), s
 
 ## How it works
 
-**The lab** is benches of instruments. An instrument's class is how many plates it takes and how long it takes:
+**The lab** is benches of instruments. An instrument's class is how many plates it takes and how long it takes, or one of the two roles that work on no plate, storage and trash:
 
 | Class | Default minutes | Typical use |
 |---|---|---|
-| Single/Short | 5 | storage, where every plate starts and ends |
+| Storage | 5 | where every plate starts and ends; every lab needs one (`capacity = "storage"`) |
+| Single/Short | 5 | a short single-plate process, such as a plate read |
 | Single/Long | 30 | measurement, incubation |
 | Multi/Short | 15 | batch processing, such as liquid handling |
 | Multi/Long | 45 | long batch processing |

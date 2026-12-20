@@ -109,7 +109,7 @@ fn the_repair_never_gives_work_to_an_instrument_of_another_type() {
     let typed = |n: &str, t: &str, m: f64| format!("  {{ name = \"{n}\", capacity = \"single\", duration = \"long\", type = \"{t}\", processing_time = {m:?} }},\n");
     let rows = [typed("Cyt1", "Incubator", 60.0), typed("Cyt2", "Incubator", 60.0), typed("Spark1", "Reader", 10.0), typed("Spark2", "Reader", 10.0)].concat();
     let head = "[lab]\nname = \"typed\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n[[bench]]\nname = \"A\"\ninstruments = [\n";
-    let lab = format!("{head}  {{ name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 1.0 }},\n{rows}  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n");
+    let lab = format!("{head}  {{ name = \"Store\", capacity = \"storage\", processing_time = 1.0 }},\n{rows}  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n");
     let step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": 60.0, "type": "Incubator" });
     let one = serde_json::json!({ "samples": 1, "submit_time": 0.0, "steps": [step], "measure_min": 10.0, "measure_type": "Reader" });
     let mut p = harness::params("fcfs");

@@ -23,7 +23,7 @@ name = "one of each"
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short" },
+  { name = "Store", capacity = "storage" },
   { name = "Read",  capacity = "single", duration = "long" },
   { name = "Batch", capacity = "multi",  duration = "short" },
   { name = "Hold",  capacity = "multi",  duration = "long" },

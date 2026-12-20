@@ -38,13 +38,13 @@ const EPS: f64 = 1e-6;
 pub fn lab(instruments: &[(&str, &str, &str, f64)]) -> String {
     let rows: Vec<String> = instruments
         .iter()
-        .map(|(n, c, d, t)| format!("  {{ name = \"{n}\", capacity = \"{c}\", duration = \"{d}\", processing_time = {t:?} }},"))
+        .map(|(n, c, d, t)| format!("  {{ name = \"{n}\", capacity = \"{c}\", {}processing_time = {t:?} }},", if d.is_empty() { String::new() } else { format!("duration = \"{d}\", ") }))
         .collect();
     let head = "[lab]\nname = \"basic\"\n[transit]\nwithin_bench = 0.0\nbetween_benches = 0.0\n";
     format!("{head}[[bench]]\nname = \"A\"\ninstruments = [\n{}\n  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n", rows.join("\n"))
 }
 
-const STORE: (&str, &str, &str, f64) = ("Store", "single", "short", 1.0);
+const STORE: (&str, &str, &str, f64) = ("Store", "storage", "", 1.0);
 const LIQUID: (&str, &str, &str, f64) = ("Liquid", "multi", "short", 1.0);
 
 /// One Store, one Liquid handler, ONE incubator `Inc` (also the only measurement instrument).

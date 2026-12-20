@@ -19,7 +19,7 @@ between_benches = 0.0
 name = "Cell"
 zone = "cell"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 1.0 },
   { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
 ]
@@ -171,9 +171,9 @@ fn a_uniform_router_places_in_either_copy() {
 #[test]
 fn a_zone_whose_copies_hold_nothing_used_is_refused() {
     let only_handler = lab("[[zone]]\nname = \"cell\"\ncopies = 2").replace(
-        "  { name = \"Hotel\", capacity = \"single\", duration = \"short\", processing_time = 1.0 },\n  { name = \"Handler\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Reader\", capacity = \"single\", duration = \"long\", processing_time = 30.0 },\n",
+        "  { name = \"Hotel\", capacity = \"storage\", processing_time = 1.0 },\n  { name = \"Handler\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Reader\", capacity = \"single\", duration = \"long\", processing_time = 30.0 },\n",
         "  { name = \"Washer\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n",
-    ).replace("instruments = [{ name = \"Bin\", capacity = \"trash\" }]", "instruments = [{ name = \"Bin\", capacity = \"trash\" }, { name = \"Hotel\", capacity = \"single\", duration = \"short\" }, { name = \"Handler\", capacity = \"multi\", duration = \"short\" }, { name = \"Reader\", capacity = \"single\", duration = \"long\" }]");
+    ).replace("instruments = [{ name = \"Bin\", capacity = \"trash\" }]", "instruments = [{ name = \"Bin\", capacity = \"trash\" }, { name = \"Hotel\", capacity = \"storage\" }, { name = \"Handler\", capacity = \"multi\", duration = \"short\" }, { name = \"Reader\", capacity = \"single\", duration = \"long\" }]");
     let m = lab_manifest::parse(&only_handler).unwrap();
     let why = simlab::protocol::scenario(&mut simlab::parameters::Parameters::default(), &together(1), Some(&m), 1).unwrap_err();
     assert!(why.contains("names zone \"cell\", whose copies hold no instrument it uses"), "{why}");

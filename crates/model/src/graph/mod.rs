@@ -24,8 +24,8 @@ pub mod traits;
 use layout::{assign_traits, edge_weight, simple_nodes};
 
 pub use traits::{
-    DEFAULT_PROCESSING_TYPES, MEASUREMENT_TRAITS, NODE_TYPE_COUNT, STORAGE_TRAITS, TRASH_TRAITS,
-    default_node_types,
+    DEFAULT_PROCESSING_TYPES, MEASUREMENT_TRAITS, NODE_TYPE_COUNT, SINGLE_SHORT_TRAITS, STORAGE_TRAITS, TRASH_TRAITS,
+    MIX_CLASSES, default_node_types, every_class,
 };
 pub use traits::{NodeCapacity, NodeDuration, NodeRole, NodeTraits};
 pub use carriers::CarrierPool;

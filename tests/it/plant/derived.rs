@@ -12,7 +12,7 @@ between_benches = 0.0
 [[bench]]
 name = "Bay"
 instruments = [
-  { name = "Incubator", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Incubator", capacity = "storage", processing_time = 1.0 },
   { name = "Imager", capacity = "single", duration = "long", processing_time = 30.0 },
   { name = "Feeder", capacity = "multi", duration = "short", processing_time = 20.0 },
   { name = "Analyzer", capacity = "multi", duration = "long", processing_time = 60.0 },

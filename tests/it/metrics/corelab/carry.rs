@@ -9,7 +9,7 @@ use simlab::scheduler::Fcfs;
 /// The lab, with the given carrier tables.
 pub fn lab(carriers: &str) -> String {
     let head = "[lab]\nname = \"carry\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 3.0\n";
-    let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 1.0 },\n  { name = \"Bin\", capacity = \"trash\" },\n]\n";
+    let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"Store\", capacity = \"storage\", processing_time = 1.0 },\n  { name = \"Bin\", capacity = \"trash\" },\n]\n";
     let b = "[[bench]]\nname = \"B\"\ninstruments = [{ name = \"Inc\", capacity = \"single\", duration = \"long\", processing_time = 5.0 }]\n";
     format!("{head}{carriers}\n{a}{b}")
 }

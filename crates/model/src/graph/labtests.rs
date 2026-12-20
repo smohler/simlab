@@ -15,7 +15,7 @@ between_benches = 7
 [[bench]]
 name = "Prep"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 2 },
+  { name = "Hotel", capacity = "storage", processing_time = 2 },
   { name = "Fast LH", capacity = "multi", duration = "short", processing_time = 10 },
   { name = "Slow LH", capacity = "multi", duration = "long" },
 ]
@@ -53,7 +53,8 @@ fn every_stated_class_is_exactly_the_node_traits_it_names() {
     use NodeCapacity::*;
     use NodeDuration::*;
     let want = [
-        ("single", Some("short"), STORAGE_TRAITS),
+        ("single", Some("short"), NodeTraits::new(SingleSample, ShortDuration)),
+        ("storage", None, STORAGE_TRAITS),
         ("single", Some("long"), MEASUREMENT_TRAITS),
         ("multi", Some("short"), NodeTraits::new(MultiSample, ShortDuration)),
         ("multi", Some("long"), NodeTraits::new(MultiSample, LongDuration)),
@@ -66,13 +67,18 @@ fn every_stated_class_is_exactly_the_node_traits_it_names() {
     }
 }
 
+/// Storage is stated (`capacity = "storage"`): a lab without it is refused by name, and a
+/// Single/Short instrument does not stand in for it, since it is a processing class (fails before
+/// storage had its own capacity, when single/short WAS storage).
 #[test]
-fn a_lab_without_a_single_short_instrument_is_refused_and_one_without_a_single_long_is_not() {
+fn a_lab_without_a_storage_instrument_is_refused_and_one_without_a_single_long_is_not() {
     let p = Parameters::default();
     let no_storage = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"r\", capacity = \"single\", duration = \"long\" }]");
-    assert!(Graph::from_lab(&no_storage, &p).unwrap_err().contains("single/short"));
+    assert_eq!(Graph::from_lab(&no_storage, &p).unwrap_err(), super::NO_STORAGE);
+    let reader_only = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"r\", capacity = \"single\", duration = \"short\" }, { name = \"b\", capacity = \"trash\" }]");
+    assert!(Graph::from_lab(&reader_only, &p).unwrap_err().contains("capacity = \"storage\""));
     // Only measured work needs a Single/Long; the work decides (`labweek`, `protocol::scenario`).
-    let no_reader = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }, { name = \"l\", capacity = \"multi\", duration = \"short\" }, { name = \"b\", capacity = \"trash\" }]");
+    let no_reader = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"storage\" }, { name = \"l\", capacity = \"multi\", duration = \"short\" }, { name = \"b\", capacity = \"trash\" }]");
     assert!(!Graph::from_lab(&no_reader, &p).expect("storage and trash are enough to build").measures());
 }
 
@@ -113,7 +119,7 @@ fn transit_and_scale_land_on_the_parameters_and_the_edges() {
 
 #[test]
 fn an_unstated_transit_keeps_the_parameters_own() {
-    let m = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"single\", duration = \"short\" }]");
+    let m = manifest("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"h\", capacity = \"storage\" }]");
     let mut p = Parameters { i2i_time: 1.5, b2b_time: 4.0, ..Default::default() };
     apply(&mut p, &m);
     assert_eq!((p.i2i_time, p.b2b_time), (1.5, 4.0));

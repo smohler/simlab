@@ -6,7 +6,7 @@ import { balanceOf, benchFor, kindsOf, labForWork, withKinds } from "../../../li
 import { EXAMPLES } from "../../../lib/work/explist.js";
 import { ADHERENT } from "../../../lib/workflows/culture.js";
 
-const hotel: Instrument = { name: "Hotel", capacity: "single", duration: "short", holds: 40 };
+const hotel: Instrument = { name: "Hotel", capacity: "storage", holds: 40 };
 const lh: Instrument = { name: "Star", capacity: "multi", duration: "short", type: "Liquid handler", processing_time: 7 };
 const reader: Instrument = { name: "Reader", capacity: "single", duration: "long" };
 const bin: Instrument = { name: "Bin", capacity: "trash" };
@@ -17,14 +17,14 @@ const names = (l: Lab) => l.bench.map((b) => b.instruments.map((i) => i.name));
 
 describe("a lab as kinds", () => {
   it("counts each kind: its type, else its class's everyday name, in the class table's order", () => {
-    expect(kindsOf(lab).map((k) => [k.name, k.id, k.n])).toEqual([["Plate hotel", "ss", 1], ["Incubator / reader", "sl", 1], ["Liquid handler", "ms", 2], ["Waste", "tr", 1]]);
+    expect(kindsOf(lab).map((k) => [k.name, k.id, k.n])).toEqual([["Plate hotel", "st", 1], ["Incubator / reader", "sl", 1], ["Liquid handler", "ms", 2], ["Waste", "tr", 1]]);
   });
 
   it("rebuilds it with other counts, each a copy of the kind's instrument, keeping the lab's own fields", () => {
     const kinds = kindsOf(lab).map((k) => (k.id === "ms" ? { ...k, n: 3 } : k));
     const next = withKinds(lab, kinds, 2, 0);
     expect(next.bench.flatMap((b) => b.instruments).filter((i) => i.type === "Liquid handler").map((i) => [i.name, i.processing_time]).sort()).toEqual([["Liquid handler 1", 7], ["Liquid handler 2", 7], ["Liquid handler 3", 7]]);
-    expect(next.bench.flatMap((b) => b.instruments).find((i) => i.capacity === "single" && i.duration === "short")?.holds).toBe(40);
+    expect(next.bench.flatMap((b) => b.instruments).find((i) => i.capacity === "storage")?.holds).toBe(40);
     expect([next.lab, next.transit, next.bench.map((b) => b.name)]).toEqual([{ name: "Mine" }, { within_bench: 1 }, ["A", "B"]]);
   });
 

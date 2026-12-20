@@ -49,7 +49,7 @@ export function lanesSvg(e: ListExperiment, m: LaneMetrics = MINI): SVGSVGElemen
   const d = layoutLanes(e, m), size = Math.min(m.row - 2, 20);
   const svg = svgEl("svg", { viewBox: `0 0 ${d.w} ${d.h}`, width: d.w, height: d.h, "aria-hidden": "true" }, "lanes");
   svg.append(...d.paths.map((p) => svgEl("path", { d: p }, "lane-line")));
-  for (const l of d.lanes) svg.append(plate(d.startX, l.y, size), icon(l.trash ? "tr" : "ss", d.endX, l.y, size, l.trash ? "Trash" : "Storage"));
+  for (const l of d.lanes) svg.append(plate(d.startX, l.y, size), icon(l.trash ? "tr" : "st", d.endX, l.y, size, l.trash ? "Trash" : "Storage"));
   for (const n of d.nodes) svg.append(icon(n.tone as ClassId, n.x, n.y, size, n.type ? `${n.name}: ${n.type}` : n.name));
   if (m.labels) svg.append(...labels(d));
   return svg;

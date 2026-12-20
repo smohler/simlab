@@ -2,7 +2,7 @@
 //! each class. The per-run shares (`classuse.rs`) and the hourly ones (`timeline.rs`) both read
 //! these, so their rows are the same instruments in the same order.
 
-use crate::graph::{default_node_types, same_type, Graph, NodeTraits};
+use crate::graph::{every_class, same_type, Graph, NodeTraits};
 
 /// Instruments reported as one row.
 #[derive(Debug, PartialEq)]
@@ -13,10 +13,10 @@ pub(super) struct Group {
     pub members: Vec<usize>,
 }
 
-/// The classes the facility holds, in `default_node_types` order.
+/// The classes the facility holds, in `every_class` order.
 pub(super) fn classes(graph: &Graph) -> Vec<Group> {
     let of = |class: NodeTraits| graph.nodes.iter().filter(|n| n.traits == class).map(|n| n.id).collect();
-    let all = default_node_types().into_iter().map(|class| Group { class, instrument_type: None, members: of(class) });
+    let all = every_class().into_iter().map(|class| Group { class, instrument_type: None, members: of(class) });
     all.filter(|g| !g.members.is_empty()).collect()
 }
 
