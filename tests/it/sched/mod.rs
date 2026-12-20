@@ -10,6 +10,7 @@
 #[cfg(feature = "cpsat")]
 mod cpsat;
 mod dayplan;
+mod nondelay;
 mod placement;
 mod planned;
 mod problem;

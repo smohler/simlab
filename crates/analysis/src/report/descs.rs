@@ -15,8 +15,11 @@ pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
         "reinserted:cpsat" => return Some(REINSERTED_CPSAT_DESC),
         _ => {}
     }
-    let forms = [(crate::inputs::PLANNED, PLANNED_DESC), (crate::inputs::REPLANNED, REPLANNED_DESC), (crate::inputs::REINSERTED, REINSERTED_DESC)];
-    let planned = |(form, desc): &(&str, &'static str)| name.strip_prefix(form).filter(|rule| scheduler_desc(rule).is_some()).map(|_| *desc);
+    use crate::inputs::{PLANNED, PLANNED_ND, REINSERTED, REINSERTED_ND, REPLANNED};
+    let forms = [(PLANNED, PLANNED_DESC), (REPLANNED, REPLANNED_DESC), (REINSERTED, REINSERTED_DESC), (PLANNED_ND, PLANNED_ND_DESC), (REINSERTED_ND, REINSERTED_ND_DESC)];
+    let nondelay = |form: &str| form == PLANNED_ND || form == REINSERTED_ND;
+    let planner = |form: &str, rule: &str| scheduler_desc(rule).is_some() || (nondelay(form) && rule == "cpsat");
+    let planned = |(form, desc): &(&str, &'static str)| name.strip_prefix(form).filter(|rule| planner(form, rule)).map(|_| *desc);
     if let Some(desc) = forms.iter().find_map(planned) {
         return Some(desc);
     }
@@ -43,6 +46,12 @@ const REINSERTED_DESC: &str = "A day planned beforehand, followed as a planned r
 
 /// `reinserted:cpsat`.
 const REINSERTED_CPSAT_DESC: &str = "A day planned beforehand by CP-SAT, as planned:cpsat plans it, followed, and repaired by insertion at every failure as reinserted:<rule> repairs its plan: only the failed instrument's work moves, each entry to the instrument and place where inserting it costs least, and nothing else in the plan changes.";
+
+/// `planned-nd:<planner>`, a rule above or cpsat (`scheduler::planned::follow`, non-delay).
+const PLANNED_ND_DESC: &str = "A day planned beforehand (by the named rule's run of the day with no failures, or by CP-SAT) and followed with right-shift repair as planned:<planner> follows it, but non-delay: no instrument stays idle while a plate waits in its queue. A free instrument serves the step its plan serves next if it is there; else a step the plan does not give it; else, of the steps waiting, the one that comes first in its planned order. Each step still goes where the plan sent it and experiments are admitted in the plan's order. With no failures it is the planning rule's own day.";
+
+/// `reinserted-nd:<planner>`, a rule above or cpsat.
+const REINSERTED_ND_DESC: &str = "A day planned beforehand (by the named rule's run of the day with no failures, or by CP-SAT), repaired by insertion at every failure as reinserted:<planner> repairs it, and followed non-delay: no instrument stays idle while a plate waits in its queue. A free instrument serves the step its plan serves next if it is there; else a step the plan does not give it; else, of the steps waiting, the one that comes first in its planned order. Each step still goes where the latest plan sent it and experiments are admitted in the plan's order.";
 
 const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (

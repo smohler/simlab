@@ -53,6 +53,19 @@ fn a_reinserted_rule_runs_a_day_from_the_cli() {
     assert!(String::from_utf8_lossy(&bogus.stderr).contains("unknown scheduler 'reinserted:bogus'"));
 }
 
+/// The non-delay forms run a day from the CLI, through the default run's failures, and differ
+/// from the forms that wait for the planned entry; re-planning has no non-delay form.
+#[test]
+fn a_non_delay_rule_runs_a_day_from_the_cli() {
+    for (nondelay, waiting) in [("planned-nd:srtf", "planned:srtf"), ("reinserted-nd:srtf", "reinserted:srtf")] {
+        let text = ok(&["--day-batch", "--scheduler", nondelay]);
+        assert!(text.contains("Completed:       900") && text.contains("Day plan:        planned by srtf"), "{text}");
+        assert_ne!(figures(&text), figures(&ok(&["--day-batch", "--scheduler", waiting])), "{nondelay}");
+    }
+    assert!(refused(&["--scheduler", "replanned-nd:srtf"]).contains("unknown scheduler 'replanned-nd:srtf'"));
+    assert!(refused(&["--scheduler", "planned-nd:bogus"]).contains("unknown scheduler 'planned-nd:bogus'"));
+}
+
 // Issue #83: the planner, the objective, the repair and the budget chosen on the command line, a
 // day's plan saved and followed, and the plan's figures printed beside what happened.
 
@@ -95,11 +108,11 @@ fn a_planned_day_prints_its_plan_beside_what_happened() {
 #[test]
 fn a_saved_plan_is_followed_as_the_planned_rule_follows_its_own() {
     let path = scratch("saved.json");
-    for form in ["planned:srtf", "replanned:srtf", "reinserted:srtf"] {
+    for form in ["planned:srtf", "replanned:srtf", "reinserted:srtf", "planned-nd:srtf", "reinserted-nd:srtf"] {
         let own = ok(&["--day-batch", "--scheduler", form]);
         let saved = ok(&["--day-batch", "--scheduler", form, "--save-plan", &path]);
         assert!(saved.contains("entries planned by srtf, written to"), "{saved}");
-        let repair = if form.starts_with("re") { vec!["--scheduler", form] } else { vec![] };
+        let repair = if form != "planned:srtf" { vec!["--scheduler", form] } else { vec![] };
         let followed = ok(&[&["--day-batch", "--follow-plan", &path][..], &repair].concat());
         assert_eq!(figures(&saved), figures(&own), "{form}: saving changed the run");
         assert_eq!(followed, own, "{form}: following the saved plan is not the planned rule's run");

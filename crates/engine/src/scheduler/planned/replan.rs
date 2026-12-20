@@ -16,6 +16,7 @@
 //! instruments that failed at the instant moves, each entry to the place, on an instrument that
 //! may serve it, where inserting it costs least, its experiment weighed by the reciprocal of its
 //! priced remaining work as prw and ewr price it (`priced::weighing`). The rest of the plan stays.
+//! `reinserted-nd:<planner>` ([`Replanned::nondelay`]) follows each plan non-delay.
 
 use super::planner::{ByRule, DayPlanner, Repair};
 use super::{intern, Follow, Recorder};
@@ -105,6 +106,7 @@ pub struct Replanned {
     name: &'static str,
     log: Log,
     plan: Option<Arc<Timetable>>,
+    nondelay: bool,
 }
 
 impl Replanned {
@@ -127,7 +129,15 @@ impl Replanned {
     /// (re-planning or insertion; right-shift revises nothing and is `Planned`).
     pub fn with(planner: Arc<dyn DayPlanner>, plan: Option<Timetable>, repair: Repair) -> Self {
         let name = intern(format!("{}{}", repair.prefix(), planner.name()));
-        Self { planner, repair, name, log: Log::default(), plan: plan.map(Arc::new) }
+        Self { planner, repair, name, log: Log::default(), plan: plan.map(Arc::new), nondelay: false }
+    }
+
+    /// Each plan followed non-delay when `on` (`Form::nondelay`): `reinserted-nd:<planner>`.
+    /// Re-planning has no non-delay form (`Repair::nondelay_prefix`), and asking for one panics.
+    pub fn nondelay(self, on: bool) -> Self {
+        let prefix = || self.repair.nondelay_prefix().expect("re-planning has no non-delay form");
+        let name = if on { intern(format!("{}{}", prefix(), self.planner.name())) } else { self.name };
+        Self { name, nondelay: on, ..self }
     }
 
     /// The revisions the last run made at its failures, in order.
@@ -149,6 +159,6 @@ impl Scheduler for Replanned {
         let plan = self.plan.clone().unwrap_or_else(|| Arc::new(self.planner.plan_day(init)));
         self.log.lock().expect("the re-plans").clear();
         let replanner = Replanner { planner: self.planner.clone(), repair: self.repair, log: self.log.clone() };
-        Box::new(Follow::replanning(plan, init, replanner))
+        Box::new(Follow::replanning(plan, init, replanner).nondelay(self.nondelay))
     }
 }
