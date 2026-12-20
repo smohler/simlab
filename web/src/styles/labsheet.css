@@ -57,7 +57,7 @@
   color: var(--color-ink);
 }
 
-/* Approximate: the layout's three figures, then the five classes. */
+/* Approximate: the layout's three figures, then storage, the four processing classes and trash. */
 .sheet-fields {
   display: flex;
   flex-wrap: wrap;

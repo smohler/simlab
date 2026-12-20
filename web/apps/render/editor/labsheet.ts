@@ -1,5 +1,5 @@
 // The Lab sheet, as the approved prototype has it: "Approximate" (the random layout
-// and its five classes, approx.ts) or "Exact" (the lab bench by bench, with
+// and its class table, approx.ts) or "Exact" (the lab bench by bench, with
 // the inspector, exact.ts), and in its header the ways a lab comes and goes — import a file,
 // save one, every lab setting in All settings.
 //

@@ -50,8 +50,8 @@ const TONES: Readonly<Record<string, string>> = {
   Storage: "st", "Single/Short": "ss", "Single/Long": "sl", "Multi/Short": "ms", "Multi/Long": "ml", Trash: "tr",
 };
 
-/** A class's tone. The engine names only the five classes, so any other is refused by name
- * rather than drawn in a colour that means nothing. */
+/** A class's tone. The engine names only storage, the four processing classes and trash, so any
+ * other is refused by name rather than drawn in a colour that means nothing. */
 export function toneOf(cls: string): string {
   const tone = TONES[cls];
   if (tone === undefined) throw new Error(`unknown instrument class "${cls}"`);

@@ -56,6 +56,18 @@ describe("what the 2D canvas lays out", () => {
     expect(pts.every((p) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h)).toBe(true);
   });
 
+  // Clockwise from the top in the order a plate meets them: storage, the four processing classes,
+  // trash. Declared here in the reverse order, so the ring's order is its own.
+  it("goes round a drilled-into bench from storage, through the processing classes, to trash", () => {
+    const t = (capacity: string, duration = "shortduration") => ({ capacity, duration }) as NodeTraits;
+    const kinds = [t("trash"), t("singlesample", "longduration"), t("multisample", "longduration"), t("multisample"), t("singlesample"), t("storage")];
+    const lab: Graph = { nodes: [...kinds, ...Array(4).fill(t("storage"))].map((traits, id) => ({ id, bench: id < 6 ? 0 : id - 5, traits })), edges: [] };
+    const pos = computeLayout(lab, 1000, 600, 0).pos;
+    const angle = (id: number) => (Math.atan2(pos.get(id)!.y - 300, pos.get(id)!.x - 500) + Math.PI * 2.5) % (Math.PI * 2);
+    const round = [0, 1, 2, 3, 4, 5].sort((a, b) => angle(a) - angle(b));
+    expect(round).toEqual([5, 4, 3, 2, 1, 0]);
+  });
+
   it("breaks a drawn walk where it leaves the bench on screen, never joining across", () => {
     const pos = new Map([[1, { x: 0, y: 0 }], [2, { x: 1, y: 0 }], [5, { x: 2, y: 0 }]]);
     expect(pathRuns([1, 2, 9, 5], pos)).toEqual([[{ x: 0, y: 0 }, { x: 1, y: 0 }], [{ x: 2, y: 0 }]]);

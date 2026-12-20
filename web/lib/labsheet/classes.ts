@@ -14,8 +14,8 @@ export interface ClassRow {
   id: ClassId;
   name: string;
   /** What people would call an instrument of it. A name for the whole class, never for part of it:
-   * the engine serves every step of a class at any instrument of it, so an "Incubator" and a "Plate
-   * reader" named apart would be seen doing each other's work. */
+   * on a lab whose instruments state no type, any instrument of a class serves every step of it, so
+   * an "Incubator" and a "Washer" (both Single/Long) named apart would be seen doing each other's work. */
   example: string;
   /** The params store's class time; `null` for Trash, which takes a fixed minute. */
   timeKey: string | null;
