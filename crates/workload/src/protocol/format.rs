@@ -85,6 +85,10 @@ pub struct Protocol {
     /// The instrument type the measurement requires, as a step's `type`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub measure_type: Option<String>,
+    /// The measurement's class, named as a step's `kind` (`Single/Short` for a single-plate reader,
+    /// `Multi/Long` for a stacker reader); absent: Single/Long, as it always was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measure_kind: Option<String>,
     /// The steps again, `times` times in all, each copy's releases `every` minutes after the
     /// last's (`repeat.rs`): a plate read once a day for 10 days is ONE experiment (issue #24).
     #[serde(default, skip_serializing_if = "Option::is_none")]

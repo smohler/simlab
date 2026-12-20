@@ -69,6 +69,6 @@ describe("a step's minutes", () => {
   it("counts a range by its mean where one figure is read", () => {
     const e = { ...copyOf(EXAMPLES[0]), count: 1 };
     e.stages[0][0].minutes = { distribution: "uniform", min: 10, max: 30 };
-    expect(asked([e]).get("ms")).toEqual([{ type: "Liquid handler", minutes: 20 }]);
+    expect(asked([e]).get("ml")).toEqual([{ type: "Liquid handler", minutes: 20 }]);
   });
 });

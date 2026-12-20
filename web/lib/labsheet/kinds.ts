@@ -7,7 +7,7 @@
 // random layout's `dist_balance` does. A lab of workcells is left to the Lab sheet.
 import { classKey, type Instrument, type Lab } from "../labmodel.js";
 import { CLASS_ROWS, exampleName, type ClassId } from "./classes.js";
-import type { ListExperiment, StepClass } from "../work/explist.js";
+import { readClass, type ListExperiment, type ReadClass } from "../work/explist.js";
 
 /** The name of the lab `labForWork` starts from, until someone changes it. */
 export const WORK_LAB = "A lab for this work";
@@ -64,12 +64,12 @@ export function withKinds(lab: Lab, kinds: readonly Kind[], benches: number, bal
   return { ...rest, bench: bench.filter((b) => b.instruments.length > 0) };
 }
 
-const CLASS: Record<StepClass, Pick<Instrument, "capacity" | "duration">> = {
-  ms: { capacity: "multi", duration: "short" }, ml: { capacity: "multi", duration: "long" }, sl: { capacity: "single", duration: "long" },
+const CLASS: Record<ReadClass, Pick<Instrument, "capacity" | "duration">> = {
+  ss: { capacity: "single", duration: "short" }, ms: { capacity: "multi", duration: "short" }, ml: { capacity: "multi", duration: "long" }, sl: { capacity: "single", duration: "long" },
 };
 
-/** A kind for a step's instrument: typed when the step names one. */
-function asked(cls: StepClass, type: string): Kind {
+/** A kind for a step's or a measurement's instrument: typed when it names one. */
+function asked(cls: ReadClass, type: string): Kind {
   const like: Instrument = { name: "", ...CLASS[cls], ...(type.trim() ? { type: type.trim() } : {}) };
   return { name: nameOf(like), id: idOf(like), n: 1, like };
 }
@@ -79,7 +79,7 @@ function asked(cls: StepClass, type: string): Kind {
 export function labForWork(list: readonly ListExperiment[]): Lab {
   const want = new Map<string, Kind>();
   for (const e of list.filter((x) => !x.off)) {
-    for (const k of [...e.stages.flat().map((s) => asked(s.cls, s.type)), asked("sl", e.read.type)]) want.set(`${k.id}|${k.name}`, k);
+    for (const k of [...e.stages.flat().map((s) => asked(s.cls, s.type)), asked(readClass(e.read), e.read.type)]) want.set(`${k.id}|${k.name}`, k);
   }
   const hotel: Kind = { name: exampleName("st"), id: "st", n: 2, like: { name: "", capacity: "storage" } };
   const trash: Kind = { name: exampleName("tr"), id: "tr", n: 1, like: { name: "", capacity: "trash" } };

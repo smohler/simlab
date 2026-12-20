@@ -25,7 +25,7 @@ fn carried(rule: &str) -> Option<(Graph, Parameters, Vec<DemandEvent>)> {
     let small = std::fs::read_to_string("labs/small.toml").expect("the example lab");
     let small = small.replace("{ name = \"CO2 Incubator A\",", "{ name = \"CO2 Incubator A\", mtbf = 1440.0, repair = 90.0,");
     let manifest = lab_manifest::parse(&format!("{arms}[[carrier]]\nname = \"Tech\"\nkind = \"person\"\ncount = 1\n{small}")).expect("valid lab");
-    let mut p = Parameters { total_experiments: 60, day_batch: Some(0.0), samples_max: 3, steps_max: 3, fail_rate: 0.1, scheduler_type: rule.into(), ..crate::harness::round_the_clock() };
+    let mut p = Parameters { total_experiments: 120, day_batch: Some(0.0), samples_max: 3, steps_max: 3, fail_rate: 0.1, scheduler_type: rule.into(), ..crate::harness::round_the_clock() };
     // rms and dms rank recurring tasks, which a generated week has none of: they refuse it.
     let (g, events) = simlab::labweek::scenario(&manifest, &mut p, SEED).ok()?;
     Some((g, p, events))

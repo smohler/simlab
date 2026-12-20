@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type { Instrument, Lab } from "../../../lib/labmodel.js";
 import { getValue, resetStore, setValues } from "../../../lib/settings/store.js";
 import { BRANCHES } from "../../../lib/week/start.js";
-import { EXAMPLES, toSubmission } from "../../../lib/work/explist.js";
+import { EXAMPLES, readClass, toSubmission } from "../../../lib/work/explist.js";
 import { typeLab } from "../../../lib/work/typelab.js";
 import type { Choice } from "../../../lib/workflows/choice.js";
 import { BLANK, LABS, ONE, addable } from "../../../lib/workflows/index.js";
@@ -42,8 +42,15 @@ describe("the choices after what the lab runs", () => {
     for (const c of LABS) if (c.setup.kind === "list") expect(new Set(c.setup.list.map((e) => e.name)).size, c.id).toBe(c.setup.list.length);
   });
 
+  // The random layout holds no Single/Short instrument (its first slot is storage), so a workflow
+  // read on a Single/Short plate reader cannot be given it there, and says so; the Start view gives
+  // such work a lab of its own (`labForWork`).
   it("asks of no class more types than the default lab has instruments of it, so the lab can be given them", () => {
-    for (const [id, list] of lists) expect("refused" in typeLab(defaultLab(), list), id).toBe(false);
+    for (const [id, list] of lists) {
+      const typed = typeLab(defaultLab(), list);
+      if (list.some((e) => readClass(e.read) === "ss")) expect("refused" in typed && typed.refused, id).toMatch(/needs .*Plate reader.*the lab has 0 plate reader instruments/);
+      else expect("refused" in typed, id).toBe(false);
+    }
   });
 });
 

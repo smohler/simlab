@@ -91,11 +91,22 @@ fn plates(p: &Protocol) -> Result<(), String> {
     if p.measure_type.as_deref().is_some_and(|t| t.trim().is_empty()) {
         return Err("measure_type is blank".to_string());
     }
+    measure_kind(p)?;
     minutes("retrieve_min", p.retrieve_min.as_deref(), p.samples)?;
     minutes("return_min", p.return_min.as_deref(), p.samples)?;
     match p.measure_min {
         Some(m) if !(m >= 0.0 && m.is_finite()) => Err(format!("measure_min {m} must be 0 or more minutes")),
         _ => Ok(()),
+    }
+}
+
+/// A measurement's `kind` is a class that works on plates: single or multi, never storage or trash.
+fn measure_kind(p: &Protocol) -> Result<(), String> {
+    let Some(k) = p.measure_kind.as_deref() else { return Ok(()) };
+    let class = super::kind_from_name(k).map_err(|e| format!("measure_kind: {e}"))?;
+    match class.capacity {
+        crate::graph::NodeCapacity::SingleSample | crate::graph::NodeCapacity::MultiSample => Ok(()),
+        _ => Err(format!("measure_kind '{k}' is not a class that measures; name a single or multi class")),
     }
 }
 

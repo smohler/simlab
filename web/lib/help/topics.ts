@@ -125,6 +125,7 @@ const EXPERIMENTS: HelpTopic = {
         { name: "trash", text: "plates discarded after their last step, never measured or returned; needs a trash instrument" },
         { name: "retrieve_min, return_min", text: "minutes per plate; 0 is 0" },
         { name: "measure_min", text: "minutes; 0 is the instrument's own" },
+        { name: "measure_kind", text: "the measurement's class, as a step's kind, such as Single/Short for a plate reader; default Single/Long" },
         { name: "left out", text: "the instrument's own time" },
       ],
     },

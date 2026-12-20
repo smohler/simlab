@@ -4,7 +4,7 @@
 // them, so the lines join at it. Each line starts at a plate and ends in storage, or in the trash
 // for a plate the experiment discards; the measurement is the last stop of every plate it reads.
 // Pure numbers and strings, like daglayout.ts: apps/render/widgets/lanes.ts draws them as SVG.
-import { platesOf, type ListExperiment, type StepClass } from "./explist.js";
+import { platesOf, readClass, type ListExperiment, type ReadClass, type StepClass } from "./explist.js";
 import { levels, toneOf, type DagJson } from "./daglayout.js";
 import { minutesText } from "./stepmins.js";
 
@@ -80,7 +80,7 @@ export function stopsOf(e: ListExperiment): Stop[][] {
   const trash = trashOf(e);
   const stages = e.stages.map((g) => g.map((s) => ({ name: s.name, type: s.type, tone: s.cls, minutes: minutesOf(s.minutes), plates: platesOf(s, e.plates) })));
   const read = Array.from({ length: e.plates }, (_, p) => p).filter((p) => !trash.has(p));
-  return read.length ? [...stages, [{ name: e.read.name, type: e.read.type, tone: "sl", minutes: minutesOf(e.read.minutes), plates: read }]] : stages;
+  return read.length ? [...stages, [{ name: e.read.name, type: e.read.type, tone: readClass(e.read), minutes: minutesOf(e.read.minutes), plates: read }]] : stages;
 }
 
 /** Plates grouped by what they do: the same stop in every stage, and the same end. */
@@ -127,6 +127,6 @@ export function fromDag(dag: DagJson): ListExperiment {
   const stages: ListExperiment["stages"] = [];
   inner.forEach((s, i) => (stages[lvl[i]] ??= []).push({ name: s.class, type: "", cls: toneOf(s.class) as StepClass, minutes: Math.round(s.minutes ?? 0), plates: s.samples }));
   const read = dag.steps[dag.steps.length - 2];
-  return { name: "", count: 1, plates: dag.samples, dueHours: 0, stages, trash: dag.trash ?? [], read: { name: read.class, type: "", minutes: Math.round(read.minutes ?? 0) } };
+  return { name: "", count: 1, plates: dag.samples, dueHours: 0, stages, trash: dag.trash ?? [], read: { name: read.class, type: "", minutes: Math.round(read.minutes ?? 0), cls: toneOf(read.class) as ReadClass } };
 }
 

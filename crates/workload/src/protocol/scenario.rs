@@ -11,7 +11,7 @@
 
 use super::{Submission, class_label, from_submission, kind_from_name, parse};
 use crate::demand::DemandEvent;
-use crate::graph::{self, Graph, MEASUREMENT_TRAITS, NodeTraits};
+use crate::graph::{self, Graph, NodeTraits};
 use crate::parameters::Parameters;
 use lab_manifest::Manifest;
 
@@ -72,7 +72,7 @@ fn protocol(p: &super::Protocol, graph: &Graph) -> Result<(), String> {
     if !measures(p) {
         return Ok(());
     }
-    needed(graph, (MEASUREMENT_TRAITS, zone), p.measure_type.as_deref()).map_err(|why| format!("the measurement {why}"))
+    needed(graph, (super::measure_class(p), zone), p.measure_type.as_deref()).map_err(|why| format!("the measurement {why}"))
 }
 
 /// Whether an entry is measured at all, as `ExperimentDag::measured` decides it: `"measure": []`,
@@ -107,7 +107,7 @@ fn placeable(p: &super::Protocol, graph: &Graph) -> Result<(), String> {
         return Ok(());
     }
     let steps = p.steps.iter().filter_map(|s| Some((kind_from_name(&s.kind).ok()?, s.instrument_type.as_deref())));
-    let measure = (!p.measure.as_ref().is_some_and(Vec::is_empty)).then_some((MEASUREMENT_TRAITS, p.measure_type.as_deref()));
+    let measure = (!p.measure.as_ref().is_some_and(Vec::is_empty)).then_some((super::measure_class(p), p.measure_type.as_deref()));
     let mut uses = steps.chain(measure).chain([(graph::STORAGE_TRAITS, None)]);
     if uses.any(|(k, t)| copied.iter().any(|n| n.traits == k && n.serves(t))) {
         return Ok(());

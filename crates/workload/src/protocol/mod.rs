@@ -201,9 +201,15 @@ fn plan(declared: Vec<crate::paths::DagStep>, p: &mut Protocol, params: &Paramet
     let m = dag.steps.len() - 2;
     dag.steps[m].duration = p.measure_min.unwrap_or(0.0);
     dag.steps[m].instrument_type = p.measure_type.take();
+    dag.steps[m].kind = measure_class(p);
     (dag.measure, dag.trash, dag.retrieve, dag.returns) = (p.measure.take(), p.trash.take().unwrap_or_default(), p.retrieve_min.take(), p.return_min.take());
     dag.zone = p.zone.take();
     dag
+}
+
+/// The class an entry's measurement runs on: its `measure_kind`, else Single/Long.
+pub(crate) fn measure_class(p: &Protocol) -> crate::graph::NodeTraits {
+    p.measure_kind.as_deref().and_then(|k| kind_from_name(k).ok()).unwrap_or(crate::graph::MEASUREMENT_TRAITS)
 }
 
 mod validate;

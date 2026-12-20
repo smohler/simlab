@@ -1,4 +1,4 @@
-# A small, fully declared lab: 3 benches, 13 instruments.
+# A small, fully declared lab: 3 benches, 14 instruments.
 #
 #   simlab --lab labs/small.toml            # one run on this lab
 #   simlab --lab labs/small.toml -v         # ... and list every bench and instrument
@@ -7,11 +7,15 @@
 # `processing_time` in minutes. The class is `capacity` x `duration`, stated outright:
 #
 #                     duration = "short"            duration = "long"
-#   capacity "single"   Single/Short: one plate,      Single/Long: measurement and
-#                       a short process (a plate      incubation — every experiment
-#                       reader that reads in minutes) is measured at one
-#   capacity "multi"    Multi/Short: batch            Multi/Long: a second batch pool,
-#                       processing (liquid handlers)  not interchangeable with Multi/Short
+#   capacity "single"   Single/Short: one plate,      Single/Long: one plate held
+#                       a short process (a plate      long (an incubator, a plate
+#                       reader that reads in minutes) washer, an imager)
+#   capacity "multi"    Multi/Short: several plates   Multi/Long: several plates
+#                       briefly (a centrifuge spin)   through a long run (a liquid
+#                                                     handler's deck, a bulk dispenser)
+#
+# The class says how the instrument takes plates: a multi instrument takes all of a step's
+# plates as one entry, a single one a plate at a time.
 #
 #   capacity "storage"  storage: every experiment starts and ends at one; takes no duration
 #   capacity "trash"    disposal; takes no duration
@@ -37,9 +41,9 @@
 
 [lab]
 name = "Small Screening Lab"
-# Optional: the instrument types that measure a generated experiment, of any class, e.g.
-#   measure = ["Plate reader"]
-# Absent: any single/long instrument measures.
+# The instrument types that measure a generated experiment, of any class. Absent: any
+# single/long instrument measures, an incubator included.
+measure = ["Plate reader", "Imager"]
 
 # Minutes to carry a plate between two instruments. Both are optional; without them
 # the parameters' i2i_time / b2b_time apply.
@@ -52,9 +56,10 @@ name = "Prep"
 instruments = [
   { name = "Plate Hotel 1",      capacity = "storage", processing_time = 2.0 },
   { name = "Plate Hotel 2",      capacity = "storage", processing_time = 2.0 },
-  { name = "96-Channel Handler", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
-  { name = "8-Channel Pipettor", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 18.0, std_dev = 3.0 } },
+  { name = "96-Channel Handler", capacity = "multi",  duration = "long",  type = "Liquid handler", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
+  { name = "8-Channel Pipettor", capacity = "multi",  duration = "long",  type = "Liquid handler", processing_time = { distribution = "normal", mean = 18.0, std_dev = 3.0 } },
   { name = "Reagent Dispenser",  capacity = "multi",  duration = "long", type = "Dispenser",  processing_time = { distribution = "uniform", min = 35.0, max = 50.0 } },
+  { name = "Centrifuge",         capacity = "multi",  duration = "short", type = "Centrifuge", processing_time = 3.0 },
 ]
 
 [[bench]]
@@ -69,8 +74,8 @@ instruments = [
 [[bench]]
 name = "Readout"
 instruments = [
-  { name = "Absorbance Reader",   capacity = "single", duration = "long", type = "Plate reader", processing_time = 6 },
-  { name = "Fluorescence Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = { distribution = "normal", mean = 9.0, std_dev = 1.0 } },
+  { name = "Absorbance Reader",   capacity = "single", duration = "short", type = "Plate reader", processing_time = 6 },
+  { name = "Fluorescence Reader", capacity = "single", duration = "short", type = "Plate reader", processing_time = { distribution = "normal", mean = 9.0, std_dev = 1.0 } },
   { name = "Imager",              capacity = "single", duration = "long", type = "Imager", processing_time = { distribution = "lognormal", mu = 3.0, sigma = 0.25 } },
   { name = "Waste",               capacity = "trash" },
 ]

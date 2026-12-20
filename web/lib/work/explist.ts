@@ -16,6 +16,15 @@ export const CLASS_NAME: Readonly<Record<StepClass, string>> = { ms: "Multi/Shor
 /** The file format's name for each (crates/workload/src/protocol/kinds.rs). */
 const KIND: Readonly<Record<StepClass, string>> = { ms: "liquid", sl: "incubate", ml: "liquidslow" };
 
+/** The classes a measurement may run on: a reader of one plate at a time (Single/Short, or Single/Long
+ * for a long read), or one loaded with several plates before its read (a stacker reader, Multi). */
+export const READ_CLASSES = ["ss", "sl", "ms", "ml"] as const;
+export type ReadClass = (typeof READ_CLASSES)[number];
+export const READ_NAME: Readonly<Record<ReadClass, string>> = { ss: "Single/Short", sl: "Single/Long", ms: "Multi/Short", ml: "Multi/Long" };
+
+/** A measurement's class: Single/Long unless it says otherwise, as the engine's own default. */
+export const readClass = (r: ListExperiment["read"]): ReadClass => r.cls ?? "sl";
+
 export interface ListStep {
   name: string;
   type: string;
@@ -34,8 +43,9 @@ export interface ListExperiment {
   dueHours: number;
   /** In order; the steps of one stage run side by side. Never empty, nor is a stage. */
   stages: ListStep[][];
-  /** The measurement every experiment ends on, at a Single/Long instrument. */
-  read: { name: string; type: string; minutes: number };
+  /** The measurement every experiment ends on: on an instrument of its type and class (`cls`,
+   * Single/Long when absent; the file's `measure_kind`). */
+  read: { name: string; type: string; minutes: number; cls?: ReadClass };
   /** The workcell zone it runs in (a lab bench's `zone`); absent: any bench. */
   zone?: string;
   /** The plates discarded after their last step, from 0: never measured or returned. The lab
@@ -46,18 +56,18 @@ export interface ListExperiment {
 }
 
 export const step = (name: string, type: string, cls: StepClass, minutes: Timing, plates: number[] | null = null): ListStep => ({ name, type, cls, minutes, plates });
-const read = (): ListExperiment["read"] => ({ name: "Read", type: "Plate reader", minutes: 10 });
+const read = (): ListExperiment["read"] => ({ name: "Read", type: "Plate reader", minutes: 10, cls: "ss" });
 
 /** Concrete starting points, in the order "Add an experiment" offers them. */
 export const EXAMPLES: readonly ListExperiment[] = [
   { name: "Viability assay", count: 400, plates: 1, dueHours: 8, read: read(),
-    stages: [[step("Dispense", "Liquid handler", "ms", 15)], [step("Incubate", "Incubator", "sl", 60)]] },
+    stages: [[step("Dispense", "Liquid handler", "ml", 15)], [step("Incubate", "Incubator", "sl", 60)]] },
   { name: "Time course", count: 100, plates: 2, dueHours: 8, read: read(),
-    stages: [[step("Dispense", "Liquid handler", "ms", 15)],
+    stages: [[step("Dispense", "Liquid handler", "ml", 15)],
       [step("Incubate 1 h", "Incubator", "sl", 60, [0]), step("Incubate 2 h", "Incubator", "sl", 120, [1])],
-      [step("Stain", "Liquid handler", "ms", 10)]] },
+      [step("Stain", "Liquid handler", "ml", 10)]] },
   { name: "Sample prep", count: 100, plates: 2, dueHours: 12, read: read(),
-    stages: [[step("Lyse", "Liquid handler", "ms", 15)], [step("Extract", "Extraction robot", "ml", 45)], [step("Elute", "Liquid handler", "ms", 15)]] },
+    stages: [[step("Lyse", "Liquid handler", "ml", 15)], [step("Extract", "Extraction robot", "ml", 45)], [step("Elute", "Liquid handler", "ml", 15)]] },
 ];
 
 const copyStep = (s: ListStep): ListStep => ({ ...s, minutes: structuredClone(s.minutes), plates: s.plates && [...s.plates] });
@@ -139,6 +149,9 @@ export function chained(e: ListExperiment): Chained[] {
 /** A type, when one is named: the engine refuses a blank one. */
 const named = (field: string, type: string): Record<string, string> => (type.trim() ? { [field]: type.trim() } : {});
 
+/** `measure_kind` when the measurement is not on the engine's default class, Single/Long. */
+const measureKind = (e: ListExperiment): { measure_kind?: string } => (readClass(e.read) === "sl" ? {} : { measure_kind: READ_NAME[readClass(e.read)] });
+
 /** `trash` as the file states it: the plates that exist, once each, in order; nothing when none is. */
 function trashOf(e: ListExperiment): { trash?: number[] } {
   const ps = [...new Set((e.trash ?? []).filter((p) => p >= 0 && p < e.plates))].sort((a, b) => a - b);
@@ -150,7 +163,7 @@ export function toSubmission(list: readonly ListExperiment[]): string {
   const experiments = list.filter((e) => !e.off).map((e) => ({
     name: e.name, count: e.count, samples: e.plates, ...(e.dueHours > 0 ? { due_in: e.dueHours * 60 } : {}), ...(e.zone ? { zone: e.zone } : {}),
     steps: chained(e).map(({ step: s, samples, deps }) => ({ name: s.name, ...named("type", s.type), kind: KIND[s.cls], samples, deps, duration: s.minutes })),
-    measure_min: e.read.minutes, ...named("measure_type", e.read.type), ...trashOf(e),
+    measure_min: e.read.minutes, ...named("measure_type", e.read.type), ...measureKind(e), ...trashOf(e),
   }));
   return `${JSON.stringify({ experiments }, null, 1)}\n`;
 }
