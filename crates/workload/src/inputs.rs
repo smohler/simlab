@@ -95,21 +95,21 @@ fn own_due(e: &DemandEvent) -> bool {
 /// The prefix of a rule that follows the timetable another rule plans for the day
 /// (`planned:srtf`, `scheduler::planned`).
 pub const PLANNED: &str = "planned:";
-
-/// The prefix of a rule that follows such a timetable and plans the rest of the day again with
-/// its rule at each failure (`replanned:srtf`, `scheduler::planned::replan`).
+/// The same, and at each failure the rest of the day planned again with its rule (`replanned:srtf`).
 pub const REPLANNED: &str = "replanned:";
-
-/// The prefix of a rule that follows such a timetable and, at each failure, moves only the failed
-/// instrument's work, each entry to where inserting it costs least (`reinserted:srtf`, insertion
-/// repair, `scheduler::planned::replan`).
+/// The same, and at each failure only the failed instrument's work moved, each entry to where
+/// inserting it costs least (`reinserted:srtf`, insertion repair, `scheduler::planned::replan`).
 pub const REINSERTED: &str = "reinserted:";
+/// `planned:` and `reinserted:` followed NON-DELAY: no instrument idles while a plate waits in
+/// its queue, even when the entry its plan serves next is not there (`planned-nd:srtf`).
+pub const PLANNED_ND: &str = "planned-nd:";
+pub const REINSERTED_ND: &str = "reinserted-nd:";
 
-/// The rule that decides for `rule`: the planning rule of `planned:<rule>`, `replanned:<rule>`
-/// or `reinserted:<rule>`, else `rule` itself. Such a rule reads what its planner reads, since
-/// the planner ranks on it.
+/// The rule that decides for `rule`: the planning rule of `planned:<rule>` or another of the
+/// forms above, else `rule` itself. Such a rule reads what its planner reads, since the planner
+/// ranks on it.
 pub fn planner_of(rule: &str) -> &str {
-    [PLANNED, REPLANNED, REINSERTED].iter().find_map(|f| rule.strip_prefix(f)).unwrap_or(rule)
+    [PLANNED, REPLANNED, REINSERTED, PLANNED_ND, REINSERTED_ND].iter().find_map(|f| rule.strip_prefix(f)).unwrap_or(rule)
 }
 
 /// What `rule` reads, by the name `scheduler::from_name` takes. Empty for the rules that rank
