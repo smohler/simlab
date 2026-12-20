@@ -1,6 +1,7 @@
 // All settings' day-plan picker (issue #83), beside the rule picker: who plans the day before it
 // runs (no one, the rule's own run, or CP-SAT where the desktop app has it) and how a failure is
-// met (right-shift, the rest of the day planned again, or insertion repair). Both write the one
+// met (right-shift, the rest of the day planned again, or insertion repair; right-shift and
+// insertion repair also non-delay, never idle while a plate waits). Both write the one
 // `scheduler_type` the engine is given (lib/settings/dayplan.ts); what each choice does opens from
 // the rule's note and the Scheduler entry in Help, not from text here.
 import { hasCpSat, type Planner, type Repair } from "../../../lib/settings/dayplan.js";
@@ -8,7 +9,10 @@ import { lockReason, onStoreChange } from "../../../lib/settings/store.js";
 import { heldPlan, option, setPlan } from "./rulepicker.js";
 
 const PLANNERS: [Planner, string][] = [["none", "Not planned"], ["rule", "Planned by the rule"], ["cpsat", "Planned by CP-SAT"]];
-const REPAIRS: [Repair, string][] = [["shift", "Right-shift at failures"], ["replan", "Re-plan at failures"], ["insert", "Insertion repair at failures"]];
+const REPAIRS: [Repair, string][] = [
+  ["shift", "Right-shift at failures"], ["replan", "Re-plan at failures"], ["insert", "Insertion repair at failures"],
+  ["shift-nd", "Right-shift, non-delay"], ["insert-nd", "Insertion repair, non-delay"],
+];
 
 function select(label: string, choices: [string, string][]): HTMLSelectElement {
   const sel = document.createElement("select");

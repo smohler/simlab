@@ -2,7 +2,9 @@
 //!
 //! - [`record`]: any rule, run as itself, with the timetable its run produced written down;
 //!   [`plan_day`] is "plan the day with rule X": a run of X with no failures, recorded.
-//! - `follow`: a timetable followed with right-shift repair.
+//! - `follow`: a timetable followed with right-shift repair; or NON-DELAY (`planned-nd:<rule>`,
+//!   `reinserted-nd:<rule>`, `nondelay` on each rule here), where no instrument idles while a
+//!   plate waits in its queue.
 //! - [`Planned`] (`planned:<rule>`, e.g. `planned:srtf`): plan the day with the rule, then follow
 //!   that timetable; [`Following`]: follow a timetable made beforehand (a saved one).
 //! - [`replan`]: [`Replanned`] (`replanned:<rule>`): the same, but at each failure the rest of
@@ -14,6 +16,7 @@
 //! - [`problem`]: the day as a `planning::Problem` ([`day_problem`]), what any timetable of it
 //!   must satisfy (`Problem::check`); `figures`: the plan's own figures (`engine::DayPlan`).
 
+mod book;
 #[cfg(feature = "cpsat")]
 mod cpsat;
 mod figures;
@@ -31,7 +34,7 @@ pub use record::{key_of, Recorder};
 use super::{Init, Scheduler, Session};
 use crate::demand::DemandEvent;
 use crate::graph::Graph;
-use crate::inputs::{Input, Need, PLANNED};
+use crate::inputs::{Input, Need, PLANNED, PLANNED_ND};
 use crate::parameters::Parameters;
 use crate::planning::Timetable;
 use follow::Follow;
@@ -63,6 +66,7 @@ pub(crate) fn failure_free(graph: &Graph, params: &Parameters) -> (Graph, Parame
 pub struct Planned {
     planner: Arc<dyn DayPlanner>,
     name: &'static str,
+    nondelay: bool,
 }
 
 impl Planned {
@@ -73,7 +77,13 @@ impl Planned {
 
     pub fn by(planner: Arc<dyn DayPlanner>) -> Self {
         let name = intern(format!("{PLANNED}{}", planner.name()));
-        Self { planner, name }
+        Self { planner, name, nondelay: false }
+    }
+
+    /// `planned-nd:<planner>` when `on`: the plan followed non-delay (`Form::nondelay`).
+    pub fn nondelay(self, on: bool) -> Self {
+        let name = if on { intern(format!("{PLANNED_ND}{}", self.planner.name())) } else { self.name };
+        Self { name, nondelay: on, ..self }
     }
 }
 
@@ -87,20 +97,28 @@ impl Scheduler for Planned {
     }
 
     fn session(&self, init: &Init) -> Box<dyn Session> {
-        Box::new(Follow::new(Arc::new(self.planner.plan_day(init)), init))
+        Box::new(Follow::new(Arc::new(self.planner.plan_day(init)), init).nondelay(self.nondelay))
     }
 }
 
-/// A timetable made beforehand, followed with right-shift repair; named `planned:<its source>`.
+/// A timetable made beforehand, followed with right-shift repair; named `planned:<its source>`,
+/// or `planned-nd:<its source>` followed non-delay.
 pub struct Following {
     plan: Arc<Timetable>,
     name: &'static str,
+    nondelay: bool,
 }
 
 impl Following {
     pub fn new(plan: Timetable) -> Self {
         let name = intern(format!("{PLANNED}{}", plan.source));
-        Self { plan: Arc::new(plan), name }
+        Self { plan: Arc::new(plan), name, nondelay: false }
+    }
+
+    /// Followed non-delay when `on` (`Form::nondelay`).
+    pub fn nondelay(self, on: bool) -> Self {
+        let name = if on { intern(format!("{PLANNED_ND}{}", self.plan.source)) } else { self.name };
+        Self { name, nondelay: on, ..self }
     }
 }
 
@@ -110,7 +128,7 @@ impl Scheduler for Following {
     }
 
     fn session(&self, init: &Init) -> Box<dyn Session> {
-        Box::new(Follow::new(self.plan.clone(), init))
+        Box::new(Follow::new(self.plan.clone(), init).nondelay(self.nondelay))
     }
 }
 

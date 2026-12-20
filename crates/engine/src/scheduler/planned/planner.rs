@@ -11,10 +11,16 @@
 //! repair, `replanned:<planner>` plans the rest of the day again at each failure, and
 //! `reinserted:<planner>` moves only the failed instrument's work, each entry to where inserting
 //! it costs least (`planning::Insertion`). `<planner>` is any rule's name, or `cpsat`.
+//!
+//! Right-shift and insertion repair each have a NON-DELAY form (`planned-nd:<planner>`,
+//! `reinserted-nd:<planner>`, [`Form::nondelay`]): the plan is followed as it is (its routing,
+//! its admission order, each instrument's order of what it serves), but no instrument idles while
+//! a plate waits in its queue. The suffix goes on the repair's prefix because the prefix is what
+//! says how the plan is followed; the planner after the colon is unchanged.
 
 use super::{Following, Planned, Replanned, Simulation};
 use crate::engine::core::Snapshot;
-use crate::inputs::{Input, Need, PLANNED, REINSERTED, REPLANNED};
+use crate::inputs::{Input, Need, PLANNED, PLANNED_ND, REINSERTED, REINSERTED_ND, REPLANNED};
 use crate::planning::{Budget, Planner, Problem, Timetable};
 use crate::scheduler::{Init, Scheduler};
 use std::sync::Arc;
@@ -93,6 +99,15 @@ impl Repair {
             Repair::Insert => REINSERTED,
         }
     }
+
+    /// Its prefix in the name of its non-delay form, where it has one: re-planning has none.
+    pub fn nondelay_prefix(self) -> Option<&'static str> {
+        match self {
+            Repair::Shift => Some(PLANNED_ND),
+            Repair::Replan => None,
+            Repair::Insert => Some(REINSERTED_ND),
+        }
+    }
 }
 
 /// A planned form: who plans, and how a failure is met.
@@ -100,32 +115,43 @@ impl Repair {
 pub struct Form {
     pub planner: Arc<dyn DayPlanner>,
     pub repair: Repair,
+    /// Followed non-delay: an instrument never idles while a plate waits in its queue
+    /// (`Session::wait` is never yes). Its next planned entry is served if there; else an entry
+    /// its plan does not hold there; else the waiting entry its sequence comes to first.
+    pub nondelay: bool,
 }
 
 impl Form {
-    /// The form `name` is (`planned:`, `replanned:` or `reinserted:`, then a planner); `None` for
-    /// a name that is no form. `Err` names what is wrong, fit to print.
+    /// The form `name` is (`planned:`, `replanned:`, `reinserted:`, `planned-nd:` or
+    /// `reinserted-nd:`, then a planner); `None` for a name that is no form. `Err` names what is
+    /// wrong, fit to print.
     pub fn of(name: &str) -> Option<Result<Form, String>> {
-        let repairs = [Repair::Shift, Repair::Replan, Repair::Insert];
-        let (repair, planner) = repairs.into_iter().find_map(|r| name.strip_prefix(r.prefix()).map(|p| (r, p)))?;
-        Some(planner_named(planner, repair.prefix()).map(|planner| Form { planner, repair }))
+        let (repair, nondelay, prefix) = forms().find(|(.., prefix)| name.starts_with(prefix))?;
+        Some(planner_named(&name[prefix.len()..], prefix).map(|planner| Form { planner, repair, nondelay }))
     }
 
     /// The rule that plans each run's own day, then follows it.
     pub fn rule(&self) -> Box<dyn Scheduler> {
         match self.repair {
-            Repair::Shift => Box::new(Planned::by(self.planner.clone())),
-            repair => Box::new(Replanned::with(self.planner.clone(), None, repair)),
+            Repair::Shift => Box::new(Planned::by(self.planner.clone()).nondelay(self.nondelay)),
+            repair => Box::new(Replanned::with(self.planner.clone(), None, repair).nondelay(self.nondelay)),
         }
     }
 
     /// The rule that follows `plan`, made beforehand, repaired as the form repairs.
     pub fn following(&self, plan: Timetable) -> Box<dyn Scheduler> {
         match self.repair {
-            Repair::Shift => Box::new(Following::new(plan)),
-            repair => Box::new(Replanned::with(self.planner.clone(), Some(plan), repair)),
+            Repair::Shift => Box::new(Following::new(plan).nondelay(self.nondelay)),
+            repair => Box::new(Replanned::with(self.planner.clone(), Some(plan), repair).nondelay(self.nondelay)),
         }
     }
+}
+
+/// Every form: its repair, whether it is non-delay, and its prefix.
+fn forms() -> impl Iterator<Item = (Repair, bool, &'static str)> {
+    let repairs = [Repair::Shift, Repair::Replan, Repair::Insert];
+    let nondelay = repairs.into_iter().filter_map(|r| r.nondelay_prefix().map(|p| (r, true, p)));
+    repairs.into_iter().map(|r| (r, false, r.prefix())).chain(nondelay)
 }
 
 /// The planner `name` names in `<form><name>`: CP-SAT for `cpsat` (where built), else the

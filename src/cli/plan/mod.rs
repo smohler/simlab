@@ -3,8 +3,9 @@
 //! The planner and the repair are in the rule's name, as `--scheduler` takes it:
 //! `planned:<planner>` follows the day's plan with right-shift repair, `replanned:<planner>` plans
 //! the rest of the day again at each failure, `reinserted:<planner>` moves only the failed
-//! instrument's work, each entry where inserting it costs least (insertion repair), and
-//! `<planner>` is any rule (its failure-free run,
+//! instrument's work, each entry where inserting it costs least (insertion repair),
+//! `planned-nd:<planner>` and `reinserted-nd:<planner>` follow those two non-delay (no instrument
+//! idles while a plate waits in its queue), and `<planner>` is any rule (its failure-free run,
 //! recorded) or `cpsat` (CP-SAT, in a build with the `cpsat` feature; a plain build refuses it by
 //! name). How CP-SAT plans is set here: `--plan-objective` and `--plan-budget`, over the params
 //! file's `plan_objective` and `plan_budget`. A day's plan can be saved (`--save-plan`) and a
@@ -36,14 +37,15 @@ pub struct PlanArgs {
     pub plan_budget: Option<f64>,
 
     /// Write the day's plan as JSON before the run follows it. Needs --scheduler
-    /// planned:<planner>, replanned:<planner> or reinserted:<planner>
+    /// planned:<planner>, replanned:<planner>, reinserted:<planner>, planned-nd:<planner> or
+    /// reinserted-nd:<planner>
     #[arg(long, value_name = "FILE", conflicts_with = "follow_plan")]
     pub save_plan: Option<PathBuf>,
 
     /// Follow the plan saved in this file (--save-plan) instead of planning the day: with
     /// right-shift repair, or planned again at each failure under --scheduler
-    /// replanned:<planner>, or repaired by insertion under --scheduler reinserted:<planner>.
-    /// Refused unless it is a plan of this run's day (its lab, work and seed)
+    /// replanned:<planner>, or repaired by insertion under --scheduler reinserted:<planner>;
+    /// non-delay under planned-nd:<planner> or reinserted-nd:<planner>. Refused unless it is a plan of this run's day (its lab, work and seed)
     #[arg(long, value_name = "FILE")]
     pub follow_plan: Option<PathBuf>,
 }

@@ -38,7 +38,10 @@ export function ruleName(name: string): string {
 }
 
 /** How a planned day's name is shown after its planner's: "SRTF, planned". */
-const PLANNED_AS: Record<string, string> = { planned: "planned", replanned: "re-planned", reinserted: "repaired by insertion" };
+const PLANNED_AS: Record<string, string> = {
+  planned: "planned", replanned: "re-planned", reinserted: "repaired by insertion",
+  "planned-nd": "planned, non-delay", "reinserted-nd": "repaired by insertion, non-delay",
+};
 
 /** Said once wherever a rule is chosen or ranked: every rule is the algorithm its name says,
  * except adaptive, benchaware and momentum, which are simlab's own heuristics and say so. */

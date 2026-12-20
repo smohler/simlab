@@ -1,5 +1,5 @@
 // What a planned day's rule does (lib/settings/dayplan.ts), one line each: the same lines as the
-// command line's (crates/analysis/src/report/descs.rs, PLANNED_DESC and its five siblings);
+// command line's (crates/analysis/src/report/descs.rs, PLANNED_DESC and its seven siblings);
 // __tests__/unit/settings/dayplan.test.ts pins the two copies together.
 export const FORM_LABELS: Record<string, string> = {
   "planned:":
@@ -14,11 +14,15 @@ export const FORM_LABELS: Record<string, string> = {
     "A day planned beforehand, followed as a planned rule follows it, and repaired by insertion at every failure: only the failed instrument's work that has not started moves (the failed step, what waits there or is on its way, and what the plan gives it later), one entry at a time in its planned order, to the instrument that may serve it (the failed one included, from its repair) and the place in that instrument's remaining order where inserting it costs least. The cost is the entry's projected completion plus the delay it gives each later entry there, projected with planned minutes and absorbed by idle gaps, each weighed by the reciprocal of its experiment's priced remaining work (prw's key, as ewr weighs it). A place that would make the plan wait on itself is never taken. Nothing else in the plan moves.",
   "reinserted:cpsat":
     "A day planned beforehand by CP-SAT, as planned:cpsat plans it, followed, and repaired by insertion at every failure as reinserted:<rule> repairs its plan: only the failed instrument's work moves, each entry to the instrument and place where inserting it costs least, and nothing else in the plan changes.",
+  "planned-nd:":
+    "A day planned beforehand (by the named rule's run of the day with no failures, or by CP-SAT) and followed with right-shift repair as planned:<planner> follows it, but non-delay: no instrument stays idle while a plate waits in its queue. A free instrument serves the step its plan serves next if it is there; else a step the plan does not give it; else, of the steps waiting, the one that comes first in its planned order. Each step still goes where the plan sent it and experiments are admitted in the plan's order. With no failures it is the planning rule's own day.",
+  "reinserted-nd:":
+    "A day planned beforehand (by the named rule's run of the day with no failures, or by CP-SAT), repaired by insertion at every failure as reinserted:<planner> repairs it, and followed non-delay: no instrument stays idle while a plate waits in its queue. A free instrument serves the step its plan serves next if it is there; else a step the plan does not give it; else, of the steps waiting, the one that comes first in its planned order. Each step still goes where the latest plan sent it and experiments are admitted in the plan's order.",
 };
 
 /** The line for a planned rule's name, or null for a rule that is not planned. */
 export function formLabel(name: string): string | null {
   if (name in FORM_LABELS) return FORM_LABELS[name];
-  const form = ["replanned:", "reinserted:", "planned:"].find((f) => name.startsWith(f));
+  const form = ["replanned:", "reinserted:", "planned:", "planned-nd:", "reinserted-nd:"].find((f) => name.startsWith(f));
   return form ? FORM_LABELS[form] : null;
 }

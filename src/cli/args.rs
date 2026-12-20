@@ -61,8 +61,8 @@ pub struct Cli {
     /// plans the day with the rule, then follows that timetable through failures;
     /// `replanned:<rule>` also plans the rest of the day again with it at each failure;
     /// `reinserted:<rule>` moves only the failed instrument's work at each failure, each step
-    /// where inserting it costs least (insertion repair); `planned:cpsat`, `replanned:cpsat`
-    /// and `reinserted:cpsat` plan with CP-SAT (a build with the cpsat feature)
+    /// where inserting it costs least; `planned-nd:` and `reinserted-nd:` follow those two plans
+    /// non-delay (never idle while a plate waits); `<form>cpsat` plans with CP-SAT (cpsat feature)
     #[arg(long, value_name = "NAME")]
     pub scheduler: Option<String>,
 
