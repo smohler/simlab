@@ -1,6 +1,12 @@
 // The week as a list of experiments with counts: it becomes the file `--experiments` runs.
 import { describe, it, expect } from "vitest";
-import { EXAMPLES, addBeside, chained, copyOf, listSummary, nextExample, platesText, readPlates, removeStep, toSubmission } from "../../../lib/work/explist.js";
+import { CLASS_NAME, EXAMPLES, STEP_CLASSES, addBeside, chained, copyOf, listSummary, nextExample, platesText, readPlates, removeStep, step, toSubmission } from "../../../lib/work/explist.js";
+import { stages } from "../../../apps/render/work/stages.js";
+
+// happy-dom has no `Option` constructor; the class picker builds its choices with one (as stepmins.test.ts).
+(globalThis as { Option?: unknown }).Option ??= function (text: string, value: string, _d: boolean, selected: boolean) {
+  return Object.assign(document.createElement("option"), { text, value, selected });
+};
 import { activeExperimentFile, listInForce, onWorkChange, resetWorkFile, setListFile, setWorkSource } from "../../../lib/work/expfile.js";
 
 const one = () => ({ ...copyOf(EXAMPLES[0]), count: 800, plates: 2 });
@@ -24,6 +30,22 @@ describe("a list of experiments", () => {
     const at = (cls?: "ss" | "sl" | "ml") => JSON.parse(toSubmission([{ ...one(), read: { name: "Read", type: "Reader", minutes: 5, ...(cls ? { cls } : {}) } }])).experiments[0];
     expect([at(), at("sl")].map((e) => "measure_kind" in e)).toEqual([false, false]);
     expect([at("ss").measure_kind, at("ml").measure_kind]).toEqual(["Single/Short", "Multi/Long"]);
+  });
+
+  // A step may be on any of the four processing classes, a single-plate reader's (Single/Short) too:
+  // the file names each in a word the engine reads as that class, and the editor's picker offers all four.
+  it("makes a step of each of the four processing classes, and offers all four in the picker", () => {
+    const e = copyOf(EXAMPLES[0]);
+    e.stages = STEP_CLASSES.map((c) => [step(CLASS_NAME[c], "", c, 5)]);
+    const kinds = JSON.parse(toSubmission([e])).experiments[0].steps.map((s: { kind: string }) => s.kind);
+    expect([kinds.length, new Set(kinds).size, kinds[0]]).toEqual([4, 4, "Single/Short"]);
+    expect(STEP_CLASSES.map((c) => CLASS_NAME[c])).toEqual(["Single/Short", "Single/Long", "Multi/Short", "Multi/Long"]);
+    const [row] = stages(e, { value: () => {}, shape: (act) => act() });
+    const pick = row.querySelector<HTMLSelectElement>('select[aria-label="Single/Short: class"]')!;
+    expect([...pick.options].map((o) => o.text)).toEqual(["Single/Short", "Single/Long", "Multi/Short", "Multi/Long"]);
+    pick.value = "ms";
+    pick.dispatchEvent(new Event("change"));
+    expect(e.stages[0][0].cls).toBe("ms");
   });
 
   // A passage discards its old flask after seeding: the file names that plate in `trash`, which the

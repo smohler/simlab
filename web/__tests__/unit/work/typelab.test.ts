@@ -1,7 +1,7 @@
 // A lab given the instruments its experiments name.
 import { describe, it, expect } from "vitest";
 import type { Instrument, Lab } from "../../../lib/labmodel.js";
-import { EXAMPLES, copyOf } from "../../../lib/work/explist.js";
+import { EXAMPLES, copyOf, step } from "../../../lib/work/explist.js";
 import { asked, mismatch, share, typeLab } from "../../../lib/work/typelab.js";
 
 const sl = (n: number): Instrument[] => Array.from({ length: n }, (_, i) => ({ name: `L${i}`, capacity: "single", duration: "long" }));
@@ -22,6 +22,15 @@ describe("a lab given its experiments' instruments", () => {
     ]);
     const stacked = [{ ...one()[0], count: 100, plates: 3, read: { name: "Read", type: "Stacker reader", minutes: 20, cls: "ml" as const } }];
     expect(asked(stacked).get("ml")).toContainEqual({ type: "Stacker reader", minutes: 100 * 20 });
+  });
+
+  // A single-plate instrument takes a step's plates one at a time, whichever its duration: a
+  // Single/Short step on two plates is asked for twice its minutes, as a Single/Long one is.
+  it("counts a single-plate step's minutes per plate, Single/Short as Single/Long", () => {
+    const e = { ...copyOf(EXAMPLES[0]), count: 10, plates: 2 };
+    e.stages = [[step("Scan", "Barcode reader", "ss", 3)], [step("Hold", "Incubator", "sl", 3)], [step("Spin", "Centrifuge", "ms", 3)]];
+    const per = (cls: string) => asked([e]).get(cls as never)?.find((a) => a.type !== "Plate reader")?.minutes;
+    expect(["ss", "sl", "ms"].map(per)).toEqual([10 * 3 * 2, 10 * 3 * 2, 10 * 3]);
   });
 
   it("shares a class out by the minutes asked, one each at least, all of it given", () => {
