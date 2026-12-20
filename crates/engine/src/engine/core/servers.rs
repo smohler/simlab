@@ -44,11 +44,14 @@ pub struct Server {
     /// Finished plates still inside it, waiting for a carrier (`carry/held.rs`): it starts
     /// nothing while any is. Always 0 without `[[carrier]]`.
     pub held: u16,
+    /// Finished plates in its hotel, waiting for a carrier (`carry/hotel.rs`): they block
+    /// nothing, and each takes a slot. Always 0 without a `hotel`.
+    pub shelved: u16,
 }
 
 impl Default for Server {
     fn default() -> Self {
-        Self { state: ServerState::Idle, queue: Vec::new(), queued_minutes: 0.0, jobs: 0, plates: 0, slots: 1, inbound_minutes: 0.0, inbound_jobs: 0, inbound_plates: 0, riders: Vec::new(), held: 0 }
+        Self { state: ServerState::Idle, queue: Vec::new(), queued_minutes: 0.0, jobs: 0, plates: 0, slots: 1, inbound_minutes: 0.0, inbound_jobs: 0, inbound_plates: 0, riders: Vec::new(), held: 0, shelved: 0 }
     }
 }
 

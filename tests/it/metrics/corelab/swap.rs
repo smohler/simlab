@@ -35,7 +35,7 @@ fn two_units_holding_at_one_door_swap_in_turn() {
 /// A small lab drawn from `rng`: one to three benches, each with a Store and one to two of each
 /// processing class, every one with no room beside it (`stack = 0`); a chute on the first; an
 /// arm or two per bench, and one or two people for the whole lab, on a shift or not.
-fn small_lab(rng: &mut StdRng) -> String {
+pub fn small_lab(rng: &mut StdRng) -> String {
     let n = rng.gen_range(1..=3);
     let mut text = format!("[lab]\nname = \"tight\"\n[transit]\nwithin_bench = {:.1}\nbetween_benches = {:.1}\n", rng.gen_range(0.5..2.0), rng.gen_range(2.0..6.0));
     for b in 0..n {

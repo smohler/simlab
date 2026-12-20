@@ -193,3 +193,12 @@ fn carrier_kinds_reach_the_graph_with_their_benches_and_hours() {
     assert_eq!(carried(&cell).lab.as_ref().unwrap().carriers[0].benches, Some(vec![0, 1]));
 }
 
+
+/// A hotel reaches the graph with its slots and its arm's minutes, 0.5 when the file states none.
+#[test]
+fn a_hotel_reaches_the_graph_with_its_arm() {
+    let hotel = |more: &str| carried(&LAB.replace("processing_time = 5 }", &format!("processing_time = 5, hotel = 3{more} }}")).replace(", stack = 0", ""));
+    assert_eq!(hotel("").nodes[4].ops.hotel, Some(crate::graph::Hotel { slots: 3, arm: 0.5 }));
+    assert_eq!(hotel(", hotel_arm = 2.0").nodes[4].ops.hotel, Some(crate::graph::Hotel { slots: 3, arm: 2.0 }));
+    assert_eq!(hotel("").nodes[4].ops.stack, None);
+}

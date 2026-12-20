@@ -3,7 +3,7 @@
 //!
 //! Device completions are not in this heap: they come from the `Devices` port
 //! (`next_completion_by`) and are applied before every internal event of the same instant.
-//! Within one instant the internal events then apply in [`Order`] (`Replan`, `Up`, `Breakdown`, `Unloaded`, `Pickup`, `Arrive`,
+//! Within one instant the internal events then apply in [`Order`] (`Replan`, `Up`, `Breakdown`, `Unloaded`, `Pickup`, `Shelved`, `Arrive`,
 //! `Join`, `Deliver`, `Release`, `Expire`, `Crew`, `Carriers`, `Timer`, `Open`) and, inside each group, in the order they were pushed (`seq`). Times compare with
 //! `total_cmp`, and `-0.0` is stored as `0.0`, so one instant is one key.
 //!
@@ -24,6 +24,7 @@ pub enum Order {
     Breakdown,
     Unloaded,
     Pickup,
+    Shelved,
     Arrive,
     Join,
     Deliver,
@@ -55,6 +56,8 @@ pub enum Kind {
     Join { job: Job, node: NodeId, minutes: f64 },
     /// A carrier reaches `node` and takes `exp`'s finished plate `plate` out (`carry/held.rs`).
     Pickup { node: NodeId, exp: ExpId, plate: u16 },
+    /// `node`'s arm has put its finished plates into its hotel: it is free (`carry/hotel.rs`).
+    Shelved(NodeId),
     /// Carrier unit `unit` brings `job` to `node`, taking `minutes` there; the move was asked
     /// for at `asked` (`carry`).
     Deliver { job: Job, node: NodeId, minutes: f64, unit: usize, asked: f64 },
@@ -82,6 +85,7 @@ impl Kind {
             Kind::Arrive(_) => Order::Arrive,
             Kind::Join { .. } => Order::Join,
             Kind::Pickup { .. } => Order::Pickup,
+            Kind::Shelved(_) => Order::Shelved,
             Kind::Deliver { .. } => Order::Deliver,
             Kind::Carriers => Order::Carriers,
             Kind::Release(_) => Order::Release,

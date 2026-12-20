@@ -51,6 +51,22 @@ pub struct NodeOps {
     /// Plates that may wait beside it (`stack`, `lab_manifest::carry`); `None`: any number.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stack: Option<usize>,
+    /// Its plate hotel (`hotel`, `lab_manifest::carry`); `None`: it has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hotel: Option<Hotel>,
+}
+
+/// A plate hotel beside an instrument: its slots, and the minutes one move of its arm takes.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct Hotel {
+    pub slots: usize,
+    pub arm: f64,
+}
+
+impl Hotel {
+    fn of(inst: &Instrument) -> Option<Self> {
+        Some(Self { slots: inst.hotel?, arm: inst.hotel_arm.unwrap_or(lab_manifest::DEFAULT_HOTEL_ARM) })
+    }
 }
 
 impl NodeOps {
@@ -94,7 +110,7 @@ pub(super) fn hours_of(text: &str) -> Hours {
 impl NodeOps {
     pub fn is_default(&self) -> bool {
         let plain = self.hours.is_none() && !self.finish_in_hours && self.repair.is_none() && self.setup.is_none();
-        plain && self.fail_rate.is_none() && self.mtbf.is_none() && self.batch.is_none() && self.batch_wait.is_none() && self.load == 0.0 && self.unload == 0.0 && self.zone.is_none() && self.copy.is_none() && self.holds.is_none() && self.stack.is_none()
+        plain && self.fail_rate.is_none() && self.mtbf.is_none() && self.batch.is_none() && self.batch_wait.is_none() && self.load == 0.0 && self.unload == 0.0 && self.zone.is_none() && self.copy.is_none() && self.holds.is_none() && self.stack.is_none() && self.hotel.is_none()
     }
 
     /// The instrument's manifest entry, already validated (`lab_manifest::parse`).
@@ -102,7 +118,7 @@ impl NodeOps {
         let hours = inst.hours.as_deref().map(hours_of);
         let repair = inst.repair.as_ref().map(super::lab::distribution);
         let (setup, batch, load, unload) = (inst.setup.clone(), inst.batch, inst.load.unwrap_or(0.0), inst.unload.unwrap_or(0.0));
-        Self { hours, finish_in_hours: inst.finish_in_hours, fail_rate: inst.fail_rate, mtbf: inst.mtbf, repair, setup, batch, batch_wait: inst.batch_wait, load, unload, zone: None, copy: None, holds: inst.holds, stack: inst.stack }
+        Self { hours, finish_in_hours: inst.finish_in_hours, fail_rate: inst.fail_rate, mtbf: inst.mtbf, repair, setup, batch, batch_wait: inst.batch_wait, load, unload, zone: None, copy: None, holds: inst.holds, stack: inst.stack, hotel: Hotel::of(inst) }
     }
 
     /// May an experiment of `zone` use this instrument? Every one may use an instrument in no

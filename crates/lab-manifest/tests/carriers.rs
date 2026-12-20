@@ -1,4 +1,4 @@
-//! `[[carrier]]` and an instrument's `stack`: parsed, refused by name, and written back.
+//! `[[carrier]]` and an instrument's `stack` and `hotel`: parsed, refused by name, and written back.
 
 use lab_manifest::{parse, to_toml, CarrierKind, Error};
 
@@ -89,4 +89,34 @@ fn a_stack_on_storage_or_a_chute_or_without_carriers_is_refused() {
     assert!(alone.contains("bench 'A', instrument 'R': stack needs a [[carrier]]"), "{alone}");
     let chute = lab(ARM_AND_TECH, "").replace("capacity = \"trash\"", "capacity = \"trash\", stack = 1");
     assert!(invalid(&chute).contains("instrument 'T': stack is for an instrument that works on plates, not a disposal point"));
+}
+
+/// A hotel of 2 slots with the arm's minutes stated, and one with them left out: read as stated
+/// and written back after `stack`, the arm's minutes only where the file states them.
+#[test]
+fn a_hotel_reads_and_writes_back_as_stated() {
+    let m = parse(&lab(ARM_AND_TECH, ", hotel = 2, hotel_arm = 0.25")).expect("valid");
+    let r = &m.benches[0].instruments[1];
+    assert_eq!((r.hotel, r.hotel_arm, r.stack), (Some(2), Some(0.25), None));
+    let text = to_toml(&m);
+    assert!(text.contains("{ name = \"R\", capacity = \"single\", duration = \"long\", hotel = 2, hotel_arm = 0.25 }"), "{text}");
+    assert_eq!(parse(&text).expect(&text), m);
+    let plain = parse(&lab(ARM_AND_TECH, ", hotel = 1")).expect("valid");
+    assert_eq!((plain.benches[0].instruments[1].hotel_arm, lab_manifest::DEFAULT_HOTEL_ARM), (None, 0.5));
+}
+
+/// A hotel is refused by name: with no slot, beside a stack, on storage or a chute, without
+/// carriers; and its arm's minutes without a hotel or below 0.
+#[test]
+fn a_wrong_hotel_is_refused_by_name() {
+    let refused = |more: &str| invalid(&lab(ARM_AND_TECH, more));
+    assert!(refused(", hotel = 0").contains("instrument 'R': hotel needs 1 slot or more"));
+    assert!(refused(", hotel = 2, stack = 1").contains("instrument 'R': states both stack and hotel"));
+    assert!(refused(", hotel_arm = 1.0").contains("instrument 'R': hotel_arm is the minutes of a hotel's arm; it needs a hotel"));
+    assert!(refused(", hotel = 1, hotel_arm = -1.0").contains("instrument 'R': hotel_arm must be 0 or more minutes, got -1"));
+    let storage = lab(ARM_AND_TECH, "").replace("duration = \"short\" }", "duration = \"short\", hotel = 2 }");
+    assert!(invalid(&storage).contains("instrument 'S': hotel is for an instrument that works on plates; storage states holds"));
+    let chute = lab(ARM_AND_TECH, "").replace("capacity = \"trash\"", "capacity = \"trash\", hotel = 1");
+    assert!(invalid(&chute).contains("instrument 'T': hotel is for an instrument that works on plates, not a disposal point"));
+    assert!(invalid(&lab("", ", hotel = 2")).contains("bench 'A', instrument 'R': hotel needs a [[carrier]]"));
 }

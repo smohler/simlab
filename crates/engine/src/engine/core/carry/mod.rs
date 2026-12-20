@@ -20,10 +20,12 @@
 //! deliveries; `held.rs`: a finished plate waits inside its instrument for its carrier
 //! (blocking), and a plate waiting for a sibling goes home (stowing); `swap.rs`: a unit holding
 //! at a blocked door swaps with the finished plate, and the stack invariant; `order.rs`: the
-//! rule's carrier order, and the units as a rule sees them.
+//! rule's carrier order, and the units as a rule sees them; `hotel.rs`: a plate hotel beside an
+//! instrument, whose own arm takes the finished plate out.
 
 mod door;
 mod held;
+mod hotel;
 mod order;
 mod swap;
 
@@ -88,6 +90,8 @@ pub(super) struct Carry {
     deferred: Vec<(ExpId, Ready)>,
     /// The instruments that state a `stack`, whose invariant `swap.rs` asserts.
     stacked: Vec<NodeId>,
+    /// The plate hotels (`hotel.rs`).
+    hotels: hotel::Hotels,
 }
 
 impl Carry {
@@ -98,7 +102,7 @@ impl Carry {
         let units = pools.iter().enumerate().flat_map(|(pool, p)| (0..p.count).map(move |_| Unit { pool, at: start(p), busy: None, load: None, arrives: None })).collect();
         let tally = pools.iter().map(|p| CarrierUse { name: p.name.clone(), kind: p.kind.name().to_string(), count: p.count, ..CarrierUse::default() }).collect();
         let stacked = graph.nodes.iter().filter(|n| n.ops.stack.is_some()).map(|n| n.id).collect();
-        Self { on: !pools.is_empty(), pools, units, tally, stacked, waking: f64::NEG_INFINITY, ..Self::default() }
+        Self { on: !pools.is_empty(), pools, units, tally, stacked, hotels: hotel::Hotels::of(graph), waking: f64::NEG_INFINITY, ..Self::default() }
     }
 }
 
@@ -123,6 +127,7 @@ impl Core<'_> {
             Kind::Deliver { job, node, minutes, unit, asked } => self.deliver(job, node, (minutes, asked), unit),
             Kind::Carriers => self.assign_carriers(),
             Kind::Pickup { node, exp, plate } => self.unhold(node, exp, plate),
+            Kind::Shelved(node) => self.shelved_now(node),
             _ => unreachable!("not a carrier's event: {kind:?}"),
         }
     }
@@ -165,8 +170,8 @@ impl Core<'_> {
         (unit.busy, unit.load, unit.arrives) = (Some(self.now), Some(view(&mv)), Some(self.now + empty + mv.loaded));
         let t = &mut self.carry.tally[self.carry.units[u].pool];
         (t.moves, t.waited_minutes) = (t.moves + 1, t.waited_minutes + self.now - mv.asked);
-        let inside = |&(at, plate): &(NodeId, u16)| self.carry.inside.get(&at).is_some_and(|v| v.contains(&(mv.job.exp, plate)));
-        let taken: Vec<Kind> = mv.pickups.iter().filter(|p| inside(p)).map(|&(node, plate)| Kind::Pickup { node, exp: mv.job.exp, plate }).collect();
+        let waits = |&(at, plate): &(NodeId, u16)| self.awaits_pickup(at, mv.job.exp, plate);
+        let taken: Vec<Kind> = mv.pickups.iter().filter(|p| waits(p)).map(|&(node, plate)| Kind::Pickup { node, exp: mv.job.exp, plate }).collect();
         taken.into_iter().for_each(|k| self.events.push(self.now + empty, k));
         let (job, node, minutes, asked) = (mv.job, mv.node, mv.minutes, mv.asked);
         self.events.push(self.now + empty + mv.loaded, Kind::Deliver { job, node, minutes, unit: u, asked });
@@ -222,6 +227,6 @@ impl Core<'_> {
             c.busy_pct = if c.working_minutes > 0.0 { 100.0 * c.busy_minutes / c.working_minutes } else { 0.0 };
         }
         let (late_deliveries, late_minutes) = self.carry.late;
-        Some(Carriers { kinds, late_deliveries, late_minutes, blocked_minutes: self.carry.blocked_minutes, ..Carriers::default() })
+        Some(Carriers { kinds, late_deliveries, late_minutes, blocked_minutes: self.carry.blocked_minutes, hotels: self.hotel_report(), ..Carriers::default() })
     }
 }

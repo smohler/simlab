@@ -45,9 +45,11 @@ impl Core<'_> {
         self.servers.list[node].queue.iter().filter(|e| stacked(&e.id)).map(|e| usize::from(e.plates)).sum()
     }
 
-    /// Plates `node` may keep waiting beside it (`stack`); any number when it states none.
+    /// Plates `node` may keep waiting beside it: its `stack`, or its hotel's slots that no
+    /// finished plate takes (`hotel.rs`); any number when it states neither.
     pub(super) fn stack(&self, node: NodeId) -> usize {
-        self.graph.nodes[node].ops.stack.unwrap_or(usize::MAX)
+        let ops = &self.graph.nodes[node].ops;
+        ops.hotel.map_or(ops.stack.unwrap_or(usize::MAX), |h| h.slots.saturating_sub(self.shelved(node)))
     }
 
     /// Can `node` take plates in now: idle, nothing finished inside, nothing handed in.
@@ -64,8 +66,9 @@ impl Core<'_> {
         nodes.sort_unstable();
         nodes.dedup();
         let freed = nodes.into_iter().fold(false, |freed, node| self.settle_door(node) | freed);
+        let shelved = self.settle_hotels();
         self.assert_stacks();
-        freed
+        freed || shelved
     }
 
     fn settle_door(&mut self, node: NodeId) -> bool {

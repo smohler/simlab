@@ -62,14 +62,15 @@ impl Core<'_> {
         out
     }
 
-    /// The run's minutes as served and as planned: its longest entry, plus the setup it pays and
-    /// its attended load (`operators.rs`).
+    /// The run's minutes as served and as planned: its longest entry, plus the setup it pays, its
+    /// attended load (`operators.rs`) and the move of a hotel's arm that brings it in
+    /// (`carry/hotel.rs`).
     pub(in super::super) fn run_minutes(&mut self, node: NodeId, head: &Entry, riders: &[Entry]) -> (f64, f64) {
         let batch = || std::iter::once(head).chain(riders);
         let served = batch().map(|e| self.served_minutes(e, node)).fold(0.0, f64::max);
         let planned = batch().map(|e| e.minutes).fold(0.0, f64::max);
         let plates = batch().map(|e| usize::from(e.plates)).sum();
-        let extra = if head.pinned() { 0.0 } else { self.prepare(node, plates) + self.load(node) };
+        let extra = if head.pinned() { 0.0 } else { self.prepare(node, plates) + self.load(node) + self.arm_in(node, head, riders) };
         (served + extra, planned + extra)
     }
 

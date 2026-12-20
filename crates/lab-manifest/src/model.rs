@@ -132,6 +132,15 @@ pub struct Instrument {
     /// instrument with no room beside it. Absent: any number may wait.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<usize>,
+    /// A plate HOTEL beside it of this many slots (`carry.rs`), served by the instrument's own
+    /// arm and shared by the plates waiting to go in and the finished ones waiting for a carrier.
+    /// Absent: none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotel: Option<usize>,
+    /// Minutes one move of the hotel's arm takes, a load between a slot and the instrument.
+    /// Absent: [`crate::DEFAULT_HOTEL_ARM`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotel_arm: Option<f64>,
 }
 
 /// How many plates an instrument works on at once.
@@ -177,7 +186,7 @@ impl Instrument {
     /// An instrument with no name, class or time yet and every operational field at its default:
     /// what a literal fills in with `..Instrument::plain()`.
     pub fn plain() -> Self {
-        Self { name: String::new(), capacity: Capacity::Single, duration: None, instrument_type: None, processing_time: None, hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: None, unload: None, holds: None, stack: None }
+        Self { name: String::new(), capacity: Capacity::Single, duration: None, instrument_type: None, processing_time: None, hours: None, finish_in_hours: false, fail_rate: None, mtbf: None, repair: None, setup: None, batch: None, batch_wait: None, load: None, unload: None, holds: None, stack: None, hotel: None, hotel_arm: None }
     }
 }
 
