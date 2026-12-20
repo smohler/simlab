@@ -138,3 +138,33 @@ fn the_repair_never_gives_work_to_an_instrument_of_another_type() {
         assert_eq!(v.end - v.start, minutes, "{:?}: a visit of another type", v.instrument);
     }
 }
+
+/// A day of 200 experiments of up to 4 plates and 4 steps, each step's minutes drawn uniform at
+/// arrival, all submitted at minute 0, round the clock.
+fn busy_day(rule: &str, seed: u64) -> (simlab::graph::Graph, simlab::parameters::Parameters, Vec<simlab::demand::DemandEvent>) {
+    use simlab::distributions::{DistributionParams as P, DistributionType as T, TimingDistribution as D};
+    let mut p = simlab::parameters::Parameters { scheduler_type: rule.into(), total_experiments: 200, samples_max: 4, steps_max: 4, ..harness::round_the_clock() };
+    let spread = |m: f64| D::Full { dist_type: T::Uniform, params: P::Uniform { min: m / 25.0, max: 49.0 * m / 25.0 } };
+    let m = [p.single_long_time.mean(), p.multi_short_time.mean(), p.multi_long_time.mean()];
+    (p.single_long_time, p.multi_short_time, p.multi_long_time) = (spread(m[0]), spread(m[1]), spread(m[2]));
+    let mut events = simlab::demand::generate(&p, seed);
+    events.iter_mut().for_each(|e| e.time = 0.0);
+    (simlab::graph::Graph::build(&p), p, events)
+}
+
+/// Regression: under a revised plan an entry can start away from where the latest plan puts it
+/// (work on its way to the failed instrument that arrives after the repair is served there), and
+/// the instrument the plan gave it moves on to its next entry, which may already wait there. With
+/// nothing arriving to ask that instrument again it stayed idle beside it, and on these days the
+/// whole lab stalled with 85 to 137 experiments unfinished. Every instrument is now asked again.
+#[test]
+fn no_instrument_stays_idle_beside_the_entry_its_revised_plan_serves_next() {
+    for (rule, seed, q, down) in [("shortestqueue", 1009, 0.01, 30.0), ("sjf", 1003, 0.2, 30.0), ("balanced", 1002, 0.05, 30.0)] {
+        let (g, mut p, events) = busy_day(rule, seed);
+        let plan = scheduler::plan_day(&g, &p, &events, seed, &*scheduler::from_name(rule));
+        (p.fail_rate, p.downtime) = (q, down);
+        let form = scheduler::Form::of(&format!("reinserted:{rule}")).expect("a form").expect("resolves");
+        let r = engine::run(&g, &p, &events, seed, &*form.following(plan));
+        assert_eq!(r.completed, 200, "{rule} seed {seed} q {q} D {down}");
+    }
+}

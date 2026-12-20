@@ -130,6 +130,17 @@ impl Core<'_> {
             self.record.answered(entry.exp, self.now);
         }
         self.session.on_start(&entry, node, self.now);
+        self.wake_plan();
+    }
+
+    /// Under a plan revised at failures (`Session::timetable` and `replans`), a revision, or work
+    /// starting away from where the latest plan puts it, can move an instrument on to an entry
+    /// already waiting there, with nothing arriving to ask it again: every instrument is asked
+    /// again, so none stays idle beside the entry it serves next.
+    pub(super) fn wake_plan(&mut self) {
+        if self.session.timetable() && self.session.replans() {
+            (0..self.servers.list.len()).for_each(|n| self.servers.touch(n));
+        }
     }
 
     /// The run started at `start` on `node` came back done: it ends now, unless it waits to be

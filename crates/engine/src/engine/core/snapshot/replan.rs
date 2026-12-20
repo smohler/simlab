@@ -37,6 +37,7 @@ impl Core<'_> {
         let ground = Ground { graph: self.graph, params: self.params, events: self.week };
         let snapshot = self.snapshot(ground, "replan");
         self.session.on_replan(snapshot.as_ref());
+        self.wake_plan();
     }
 }
 
