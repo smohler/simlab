@@ -24,6 +24,7 @@ macro_rules! class_weight {
 class_weight!(MixSingleLong, 0, "mix_single_long", "weight of Single/Long steps in the work");
 class_weight!(MixMultiShort, 1, "mix_multi_short", "weight of Multi/Short steps in the work");
 class_weight!(MixMultiLong, 2, "mix_multi_long", "weight of Multi/Long steps in the work");
+class_weight!(MixSingleShort, 3, "mix_single_short", "weight of Single/Short steps in the work");
 
 #[cfg(test)]
 mod tests {
@@ -35,7 +36,8 @@ mod tests {
         MixSingleLong.apply(&mut p, 3.0);
         MixMultiShort.apply(&mut p, 0.0);
         MixMultiLong.apply(&mut p, 0.5);
-        assert_eq!(p.class_mix, [3.0, 0.0, 0.5]);
+        MixSingleShort.apply(&mut p, 2.0);
+        assert_eq!(p.class_mix, [3.0, 0.0, 0.5, 2.0]);
     }
 
     #[test]

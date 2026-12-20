@@ -16,10 +16,10 @@ import { startList } from "../../../../apps/render/work/listpane.js";
 
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
 const graph: Graph = { edges: [], nodes: [
-  { id: 0, bench: 0, traits: traits("singlesample", "shortduration") }, { id: 1, bench: 0, traits: traits("multisample", "shortduration") },
+  { id: 0, bench: 0, traits: traits("storage", "shortduration") }, { id: 1, bench: 0, traits: traits("multisample", "shortduration") },
   { id: 2, bench: 1, traits: traits("singlesample", "longduration") }, { id: 3, bench: 1, traits: traits("trash", "shortduration") }] };
 const mine: Lab = { lab: { name: "Mine" }, transit: {}, bench: [{ name: "A", instruments: [
-  { name: "Hotel", capacity: "single", duration: "short" }, { name: "Star", capacity: "multi", duration: "short", type: "Liquid handler" },
+  { name: "Hotel", capacity: "storage" }, { name: "Star", capacity: "multi", duration: "short", type: "Liquid handler" },
   { name: "Reader", capacity: "single", duration: "long" }, { name: "Bin", capacity: "trash" }] }] };
 
 function change(el: HTMLInputElement | HTMLSelectElement, value: string): void {
@@ -56,7 +56,7 @@ describe("the Start view's lab editor", () => {
     setLab(structuredClone(mine));
     const box = labEditor();
     change(field(box, "Plate hotel: how many"), "0");
-    expect(box.querySelector(".sheet-notice")?.textContent).toMatch(/^Not changed: a lab needs a Single\/Short instrument/);
+    expect(box.querySelector(".sheet-notice")?.textContent).toMatch(/^Not changed: a lab needs a Storage instrument/);
     expect(kindsOf(currentLab()!).find((k) => k.name === "Plate hotel")?.n).toBe(1);
   });
 

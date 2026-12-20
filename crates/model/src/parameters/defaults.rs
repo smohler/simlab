@@ -122,9 +122,10 @@ pub fn default_day_batch() -> Option<f64> {
     None
 }
 
-/// Equal weight on [Single/Long, Multi/Short, Multi/Long].
-pub fn default_class_mix() -> [f64; 3] {
-    [1.0, 1.0, 1.0]
+/// Equal weight on [Single/Long, Multi/Short, Multi/Long], none on Single/Short: the random
+/// layout holds no Single/Short processing instrument, and a run that weights none draws as before.
+pub fn default_class_mix() -> [f64; 4] {
+    [1.0, 1.0, 1.0, 0.0]
 }
 
 pub fn default_node_type_ratios() -> [f64; 5] {

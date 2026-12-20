@@ -12,7 +12,7 @@ use std::process::{Command, Output};
 const TWO: &str = r#"
 [[bench]]
 name = "B"
-instruments = [{ name = "h", capacity = "single", duration = "short" }, { name = "r", capacity = "single", duration = "long" }, { name = "Bin", capacity = "trash" },
+instruments = [{ name = "h", capacity = "storage" }, { name = "r", capacity = "single", duration = "long" }, { name = "Bin", capacity = "trash" },
 ]
 "#;
 

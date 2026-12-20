@@ -34,9 +34,9 @@ export const TIMING_DOCS: ParamDoc[] = [
     group: "Timing",
     fields: ["single_short_time"],
     default: "constant 5 min",
-    tip: "Processing time (min) on single-sample, short-duration instruments.",
+    tip: "Minutes at storage, and on single-sample, short-duration instruments.",
     body:
-      "A constant or a distribution (uniform, normal, gamma, beta, ...) drawn per step when the experiment arrives. The instrument serves one plate at a time; the next waits.",
+      "A constant or a distribution (uniform, normal, gamma, beta, ...) drawn when the experiment arrives: each plate's retrieval from and return to storage, and each Single/Short step (a plate reader, say). A Single/Short instrument serves one plate at a time; the next waits. An instrument's own processing time overrides it.",
     see: ["single-long-time", "multi-short-time", "ratio-single-short"],
   },
   {
@@ -125,13 +125,13 @@ export const LAYOUT_DOCS: ParamDoc[] = [
   },
   {
     id: "ratio-single-short",
-    title: "Single/Short share",
-    label: "S/Short",
+    title: "Storage share",
+    label: "Storage",
     group: "Layout",
     fields: ["node_type_ratios[0]"],
     default: "0.20",
     range: "0.0 to 1.0, normalized",
-    tip: "Share of single-sample, short-duration instruments.",
+    tip: "Share of storage instruments in the random layout (which holds no Single/Short ones).",
     body:
       "The five shares re-normalize to sum 1 on every change.",
     see: ["single-short-time", "ratio-trash"],

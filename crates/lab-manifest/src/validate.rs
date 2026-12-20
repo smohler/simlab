@@ -64,13 +64,12 @@ fn instrument(b: &Bench, index: usize, inst: &Instrument) -> Result<(), String> 
 }
 
 /// The class is stated in full or not at all: `single` and `multi` need a `duration`, and
-/// `trash` refuses one — a Trash/Long node is a class no stage of the walk ever asks for.
+/// `storage` and `trash` refuse one — neither works on a plate, so no bin names its time.
 fn class(inst: &Instrument) -> Result<(), String> {
-    match (inst.capacity, inst.duration) {
-        (Capacity::Trash, Some(d)) => Err(format!("capacity \"trash\" takes no duration (got \"{}\")", d.name())),
-        (c, None) if c != Capacity::Trash => {
-            Err(format!("capacity \"{}\" needs a duration: \"short\" or \"long\"", c.name()))
-        }
+    let role = matches!(inst.capacity, Capacity::Trash | Capacity::Storage);
+    match (inst.duration, role) {
+        (Some(d), true) => Err(format!("capacity \"{}\" takes no duration (got \"{}\")", inst.capacity.name(), d.name())),
+        (None, false) => Err(format!("capacity \"{}\" needs a duration: \"short\" or \"long\"", inst.capacity.name())),
         _ => Ok(()),
     }
 }

@@ -16,7 +16,7 @@ const lists = [...ONE, ...LABS].map((c) => [c.id, c.setup.kind === "list" ? c.se
 /** The page's default random layout, by class (5 benches of 7, `node_type_ratios` 15/30/15/25/15). */
 function defaultLab(): Lab {
   const make = (n: number, i: Instrument) => Array.from({ length: n }, (_, k) => ({ ...i, name: `${i.name} ${k + 1}` }));
-  const all = [...make(5, { name: "Hotel", capacity: "single", duration: "short" }), ...make(10, { name: "Long", capacity: "single", duration: "long" }),
+  const all = [...make(5, { name: "Hotel", capacity: "storage" }), ...make(10, { name: "Long", capacity: "single", duration: "long" }),
     ...make(5, { name: "Handler", capacity: "multi", duration: "short" }), ...make(10, { name: "Robot", capacity: "multi", duration: "long" }), ...make(5, { name: "Waste", capacity: "trash" })];
   return { lab: { name: "Default" }, transit: {}, bench: [0, 1, 2, 3, 4].map((b) => ({ name: `Bench ${b + 1}`, instruments: all.filter((_, i) => i % 5 === b) })) };
 }

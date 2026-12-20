@@ -47,11 +47,11 @@ export const DEMAND_DOCS: ParamDoc[] = [
     label: "STEP MIX",
     group: "Demand",
     fields: ["class_mix"],
-    default: "1, 1, 1",
+    default: "1, 1, 1, 0",
     range: "0 and up, not all 0",
-    tip: "Weights for each processing step's class: Single/Long, Multi/Short, Multi/Long.",
+    tip: "Weights for each processing step's class: Single/Long, Multi/Short, Multi/Long, Single/Short.",
     body:
-      "Only the ratios matter: 2, 1, 1 is the same as 1, 0.5, 0.5. Changing the lab never changes the mix. A class weighted above 0 must exist in the lab or the run is refused; weight 0 leaves it out.",
+      "Only the ratios matter: 2, 1, 1 is the same as 1, 0.5, 0.5. Three weights leave Single/Short at 0 (storage is not a step class). Changing the lab never changes the mix. A class weighted above 0 must exist in the lab or the run is refused; weight 0 leaves it out.",
     see: ["total-experiments"],
   },
   {

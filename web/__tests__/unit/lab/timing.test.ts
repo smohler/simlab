@@ -21,7 +21,7 @@ it("bakes what ran into the export: class defaults and transit become the file's
   const lab: Lab = {
     lab: {}, transit: {},
     bench: [{ name: "A", instruments: [
-      { name: "own", capacity: "single", duration: "short", processing_time: 3 },
+      { name: "own", capacity: "storage", processing_time: 3 },
       { name: "default", capacity: "multi", duration: "long" },
       { name: "bin", capacity: "trash" },
     ] }],

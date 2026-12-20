@@ -60,7 +60,7 @@ mod tests {
     use crate::parameters::Parameters;
 
     fn graph(long: &str) -> Graph {
-        let text = format!("[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"S\", capacity = \"single\", duration = \"short\" }}, {long}, {{ name = \"T\", capacity = \"trash\" }}]");
+        let text = format!("[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"S\", capacity = \"storage\" }}, {long}, {{ name = \"T\", capacity = \"trash\" }}]");
         let m = lab_manifest::parse(&text).expect("test manifest");
         let mut p = Parameters::default();
         crate::graph::lab::apply(&mut p, &m);
@@ -68,7 +68,7 @@ mod tests {
     }
 
     fn drawn() -> ExperimentDag {
-        let p = Parameters { total_experiments: 1, samples_max: 3, steps_max: 4, class_mix: [1.0, 0.0, 0.0], ..Default::default() };
+        let p = Parameters { total_experiments: 1, samples_max: 3, steps_max: 4, class_mix: [1.0, 0.0, 0.0, 0.0], ..Default::default() };
         let e = crate::demand::generate(&p, 5);
         (*e[0].dag.clone().expect("a drawn plan")).clone()
     }

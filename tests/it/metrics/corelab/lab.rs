@@ -18,13 +18,18 @@ use simlab::transport::{Devices, Local, Virtual};
 /// One bench, zero transit, `(name, capacity, duration, processing_time)` per instrument,
 /// and the trash every lab must have.
 pub fn lab(instruments: &[(&str, &str, &str, f64)]) -> String {
-    let row = |(n, c, d, t): &(&str, &str, &str, f64)| format!("  {{ name = \"{n}\", capacity = \"{c}\", duration = \"{d}\", processing_time = {t:?} }},");
+    let row = |(n, c, d, t): &(&str, &str, &str, f64)| format!("  {{ name = \"{n}\", capacity = \"{c}\", {}processing_time = {t:?} }},", duration(d));
     let rows: Vec<String> = instruments.iter().map(row).collect();
     let head = "[lab]\nname = \"core\"\n[transit]\nwithin_bench = 0.0\nbetween_benches = 0.0\n";
     format!("{head}[[bench]]\nname = \"A\"\ninstruments = [\n{}\n  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n", rows.join("\n"))
 }
 
-pub const STORE: (&str, &str, &str, f64) = ("Store", "single", "short", 1.0);
+/// `duration = "<d>", `, or nothing for an instrument that takes none (storage: `d` is empty).
+pub fn duration(d: &str) -> String {
+    if d.is_empty() { String::new() } else { format!("duration = \"{d}\", ") }
+}
+
+pub const STORE: (&str, &str, &str, f64) = ("Store", "storage", "", 1.0);
 pub const LIQUID: (&str, &str, &str, f64) = ("Liquid", "multi", "short", 1.0);
 
 /// One Store, one Liquid handler and ONE incubator `Inc`, also the only measuring instrument.

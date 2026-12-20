@@ -16,7 +16,7 @@
 //! [[bench]]
 //! name = "Prep"
 //! instruments = [
-//!   { name = "Plate Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+//!   { name = "Plate Hotel", capacity = "storage", processing_time = 1.0 },
 //!   { name = "96-head Pipettor", capacity = "multi", duration = "short",
 //!     processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
 //!   { name = "Absorbance Reader", capacity = "single", duration = "long", processing_time = 6 },

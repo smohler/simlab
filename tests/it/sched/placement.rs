@@ -18,7 +18,7 @@ between_benches = 1.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Store", capacity = "storage", processing_time = 1.0 },
   { name = "LA1", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "LA2", capacity = "multi", duration = "short", processing_time = 10.0 },
 ]
@@ -89,7 +89,7 @@ between_benches = 0.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Store", capacity = "storage", processing_time = 1.0 },
   { name = "Liquid", capacity = "multi", duration = "short", processing_time = 1.0 },
   { name = "Inc1", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Inc2", capacity = "single", duration = "long", processing_time = 5.0 },
@@ -141,7 +141,7 @@ fn readers_lab(types: bool) -> String {
     let long = |name: &str, kind: &str, minutes: f64| format!("{{ name = \"{name}\", capacity = \"single\", duration = \"long\", {}processing_time = {minutes:.1} }},", t(kind));
     format!(
         "[lab]\nname = \"typed\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n\
-         [[bench]]\nname = \"A\"\ninstruments = [ {{ name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 1.0 }}, {} {} ]\n\
+         [[bench]]\nname = \"A\"\ninstruments = [ {{ name = \"Store\", capacity = \"storage\", processing_time = 1.0 }}, {} {} ]\n\
          [[bench]]\nname = \"B\"\ninstruments = [ {} {{ name = \"Bin\", capacity = \"trash\" }} ]\n",
         long("ReadA", "Plate reader", 10.0), long("IncA", "Incubator", 10.0), long("IncB", "Incubator", 10.0),
     )

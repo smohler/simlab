@@ -35,7 +35,7 @@ between_benches = 1.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 1.0 },
   { name = "LA1",   capacity = "multi",  duration = "long",  processing_time = 60.0 },
   { name = "LA2",   capacity = "multi",  duration = "long",  processing_time = 60.0 },
 ]
@@ -79,7 +79,7 @@ between_benches = 1.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Store", capacity = "storage", processing_time = 2.0 },
   { name = "LiqA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
 ]
 [[bench]]
@@ -140,7 +140,7 @@ pub fn slow_fast(slow_first: bool) -> String {
     let (a, b) = if slow_first { (slow, fast) } else { (fast, slow) };
     format!(
         "[lab]\nname = \"slow and fast\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n[[bench]]\nname = \"A\"\ninstruments = [\n\
-  {{ name = \"Store\", capacity = \"single\", duration = \"short\", processing_time = 2.0 }},\n  {a}\n  {b}\n\
+  {{ name = \"Store\", capacity = \"storage\", processing_time = 2.0 }},\n  {a}\n  {b}\n\
   {{ name = \"Reader\", capacity = \"single\", duration = \"long\", processing_time = 5.0 }},\n  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n"
     )
 }

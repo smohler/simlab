@@ -24,7 +24,7 @@ count = 1
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Store", capacity = "storage", processing_time = 1.0 },
   { name = "Inc1", capacity = "single", duration = "long", processing_time = {D} },
   { name = "Bin", capacity = "trash" },
 ]
@@ -75,14 +75,14 @@ count = 1
 [[bench]]
 name = "A"
 instruments = [
-  { name = "StoreA", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "StoreA", capacity = "storage", processing_time = 1.0 },
   { name = "Reader", type = "Reader", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
 [[bench]]
 name = "B"
 instruments = [
-  { name = "StoreB", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "StoreB", capacity = "storage", processing_time = 1.0 },
   { name = "Incubator", type = "Incubator", capacity = "single", duration = "long", processing_time = 5.0 },
 ]
 "#;
@@ -130,7 +130,7 @@ between_benches = 0.0
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Store", capacity = "storage", processing_time = 1.0 },
   { name = "Fast", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Slow", capacity = "single", duration = "long", processing_time = 30.0 },
   { name = "Bin", capacity = "trash" },

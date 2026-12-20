@@ -66,6 +66,7 @@ static REGISTRY: &[&dyn Tunable] = &[
     &mix::MixSingleLong,
     &mix::MixMultiShort,
     &mix::MixMultiLong,
+    &mix::MixSingleShort,
 ];
 
 pub fn registry() -> &'static [&'static dyn Tunable] {

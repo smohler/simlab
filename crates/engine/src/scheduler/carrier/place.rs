@@ -5,7 +5,7 @@
 //! while that bench's storage has room.
 
 use crate::engine::core::{LabState, NodeId};
-use crate::graph::{NodeCapacity, STORAGE_TRAITS};
+use crate::graph::NodeCapacity;
 use crate::scheduler::{Candidate, RouteCtx};
 
 /// Minutes charged for each step of the experiment the bench has no instrument for (tuned).
@@ -21,7 +21,7 @@ pub fn bench(ctx: &RouteCtx) -> NodeId {
 /// The work not yet done at `bench`'s instruments (in service, under repair, queued and on its
 /// way there), per instrument; storage and chutes are not instruments here.
 fn load(lab: &LabState, bench: usize, now: f64) -> f64 {
-    let works = |n: &&NodeId| lab.graph.nodes[**n].traits != STORAGE_TRAITS && lab.graph.nodes[**n].traits.capacity != NodeCapacity::Trash;
+    let works = |n: &&NodeId| !lab.graph.nodes[**n].traits.is_storage() && lab.graph.nodes[**n].traits.capacity != NodeCapacity::Trash;
     let nodes: Vec<NodeId> = lab.layout.benches[bench].iter().filter(works).copied().collect();
     let work: f64 = nodes.iter().map(|&n| lab.servers.list[n].residual(now) + lab.servers.list[n].pending_minutes()).sum();
     work / nodes.len().max(1) as f64

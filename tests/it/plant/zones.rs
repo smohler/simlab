@@ -14,14 +14,14 @@ between_benches = 0.0
 name = "Pod A"
 zone = "A"
 instruments = [
-  { name = "Inc A", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Inc A", capacity = "storage", processing_time = 1.0 },
   { name = "Img A", capacity = "single", duration = "long", processing_time = 30.0 },
 ]
 [[bench]]
 name = "Pod B"
 zone = "B"
 instruments = [
-  { name = "Inc B", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Inc B", capacity = "storage", processing_time = 1.0 },
   { name = "Img B", capacity = "single", duration = "long", processing_time = 30.0 },
 ]
 [[bench]]
@@ -63,7 +63,7 @@ fn a_down_instrument_does_not_send_its_zone_elsewhere() {
 /// stored in a cold zone with no Single/Long of its own runs (it was refused as unmeasurable).
 #[test]
 fn an_unmeasured_zone_needs_no_measuring_instrument() {
-    let lab = LAB.replace("[[bench]]\nname = \"Bay\"", "[[bench]]\nname = \"Cold\"\nzone = \"C\"\ninstruments = [{ name = \"Fridge\", capacity = \"single\", duration = \"short\", processing_time = 1.0 }]\n[[bench]]\nname = \"Bay\"");
+    let lab = LAB.replace("[[bench]]\nname = \"Bay\"", "[[bench]]\nname = \"Cold\"\nzone = \"C\"\ninstruments = [{ name = \"Fridge\", capacity = \"storage\", processing_time = 1.0 }]\n[[bench]]\nname = \"Bay\"");
     let lab = lab.replace(r#"instruments = [{ name = "Bin", capacity = "trash" }]"#, r#"instruments = [{ name = "Bin", capacity = "trash" }, { name = "Feeder", capacity = "multi", duration = "short", processing_time = 5.0 }]"#);
     let file = r#"{"experiments":[{"samples":1,"measure":[],"zone":"C","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
     let r = run("fcfs", &lab, file);

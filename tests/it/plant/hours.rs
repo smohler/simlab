@@ -13,7 +13,7 @@ between_benches = 0.5
 [[bench]]
 name = "Pod"
 instruments = [
-  { name = "Incubator", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Incubator", capacity = "storage", processing_time = 1.0 },
   { name = "Imager", capacity = "single", duration = "long", processing_time = 30.0, hours = "00:00-24:00" },
   { name = "Feeder", capacity = "multi", duration = "short", processing_time = 47.0, hours = "06:00-24:00", finish_in_hours = true },
   { name = "Bin", capacity = "trash" },

@@ -25,7 +25,7 @@ export interface DagJson {
 export interface DagBox {
   x: number;
   y: number;
-  /** The class's tone (`ss`, `sl`, `ms`, `ml`, `tr`). */
+  /** The class's tone (`st`, `ss`, `sl`, `ms`, `ml`, `tr`). */
   tone: string;
   label: string;
   /** What the box is, said in words, for a tooltip. */
@@ -47,7 +47,7 @@ export interface DagDrawing {
 export const BOX = { w: 64, h: 24, cx: 92, ry: 32 } as const;
 
 const TONES: Readonly<Record<string, string>> = {
-  "Single/Short": "ss", "Single/Long": "sl", "Multi/Short": "ms", "Multi/Long": "ml", Trash: "tr",
+  Storage: "st", "Single/Short": "ss", "Single/Long": "sl", "Multi/Short": "ms", "Multi/Long": "ml", Trash: "tr",
 };
 
 /** A class's tone. The engine names only the five classes, so any other is refused by name

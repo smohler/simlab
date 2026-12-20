@@ -13,7 +13,7 @@ describe("the plate-lane drawing", () => {
     expect(svg.querySelectorAll(".lane-line")).toHaveLength(d.lanes.length);
     expect(svg.querySelectorAll(".lane-plate")).toHaveLength(d.lanes.length);
     const tones = [...svg.querySelectorAll(".class-icon-art")].map((g) => g.getAttribute("class")?.split(" ")[1]);
-    expect(tones).toEqual([...d.lanes.map(() => "icon-ss"), ...d.nodes.map((n) => `icon-${n.tone}`)]);
+    expect(tones).toEqual([...d.lanes.map(() => "icon-st"), ...d.nodes.map((n) => `icon-${n.tone}`)]);
     expect([...svg.querySelectorAll(".lane-stop title")].map((t) => t.textContent)).toEqual([...d.lanes.map(() => "Storage"), ...d.nodes.map((n) => `${n.name}: ${n.type}`)]);
   });
 

@@ -7,12 +7,13 @@
 # `processing_time` in minutes. The class is `capacity` x `duration`, stated outright:
 #
 #                     duration = "short"            duration = "long"
-#   capacity "single"   Single/Short: storage —       Single/Long: measurement and
-#                       every experiment starts       incubation — every experiment
-#                       and ends at one               is measured at one
+#   capacity "single"   Single/Short: one plate,      Single/Long: measurement and
+#                       a short process (a plate      incubation — every experiment
+#                       reader that reads in minutes) is measured at one
 #   capacity "multi"    Multi/Short: batch            Multi/Long: a second batch pool,
 #                       processing (liquid handlers)  not interchangeable with Multi/Short
 #
+#   capacity "storage"  storage: every experiment starts and ends at one; takes no duration
 #   capacity "trash"    disposal; takes no duration
 #
 # `duration` picks the BIN, not the time: an instrument's real time is its
@@ -46,8 +47,8 @@ between_benches = 2.5
 [[bench]]
 name = "Prep"
 instruments = [
-  { name = "Plate Hotel 1",      capacity = "single", duration = "short", processing_time = 2.0 },
-  { name = "Plate Hotel 2",      capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Plate Hotel 1",      capacity = "storage", processing_time = 2.0 },
+  { name = "Plate Hotel 2",      capacity = "storage", processing_time = 2.0 },
   { name = "96-Channel Handler", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
   { name = "8-Channel Pipettor", capacity = "multi",  duration = "short", type = "Liquid handler", processing_time = { distribution = "normal", mean = 18.0, std_dev = 3.0 } },
   { name = "Reagent Dispenser",  capacity = "multi",  duration = "long", type = "Dispenser",  processing_time = { distribution = "uniform", min = 35.0, max = 50.0 } },
@@ -59,7 +60,7 @@ instruments = [
   { name = "CO2 Incubator A",    capacity = "single", duration = "long", type = "Incubator",  processing_time = 30 },
   { name = "CO2 Incubator B",    capacity = "single", duration = "long", type = "Incubator",  processing_time = 30 },
   { name = "Shaking Incubator",  capacity = "single", duration = "long", type = "Incubator",  processing_time = { distribution = "gamma", shape = 9.0, scale = 4.0 } },
-  { name = "Plate Hotel 3",      capacity = "single", duration = "short", processing_time = 2.0 },
+  { name = "Plate Hotel 3",      capacity = "storage", processing_time = 2.0 },
 ]
 
 [[bench]]

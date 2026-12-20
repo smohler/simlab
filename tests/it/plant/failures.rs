@@ -10,7 +10,7 @@ name = "Failures"
 [[bench]]
 name = "Pod"
 instruments = [
-  {{ name = "Incubator", capacity = "single", duration = "short", processing_time = 1.0 }},
+  {{ name = "Incubator", capacity = "storage", processing_time = 1.0 }},
   {{ name = "Imager A", capacity = "single", duration = "long", processing_time = 30.0{extra} }},
   {{ name = "Imager B", capacity = "single", duration = "long", processing_time = 30.0, fail_rate = 0.0 }},
   {{ name = "Bin", capacity = "trash" }},

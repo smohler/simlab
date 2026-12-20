@@ -53,7 +53,7 @@ fn the_hundred_device_fleet_refuses_the_five_by_four_run_that_would_adopt_it() {
     let why = compare(&asked, &deployed).expect_err("a 100-device fleet is not a 20-node lab");
     assert!(why.contains("node 1 (bench 0)"), "name the node and its bench: {why}");
     assert!(why.contains("needs a Single/Long instrument (measure)"), "name the traits: {why}");
-    assert!(why.contains("sim-device-2 is registered as 'storage' (Single/Short"), "{why}");
+    assert!(why.contains("sim-device-2 is registered as 'storage' (Storage"), "{why}");
     assert!(why.contains("holds 100 devices; this facility has 20 instruments"), "{why}");
     assert!(why.contains("no operation") && why.contains("--deploy down"), "say what to do: {why}");
     // A count check is what would have passed: every device the run addresses exists.

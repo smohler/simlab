@@ -94,8 +94,9 @@ pub(super) fn payload(op: &Operation) -> String {
 
 /// Node traits -> the net operation the device at that node advertises. The host half
 /// of `net/bridge/src/lab.rs`'s `KIND_OPS`, keyed on traits because that is what a
-/// graph node carries: Single/Short is storage, Single/Long is measurement, Multi/
-/// Short is the fast liquid handler, Multi/Long the slow one. A disagreement with
+/// graph node carries: storage waits, Single/Long is measurement, Multi/Short is the fast
+/// liquid handler, Multi/Long the slow one. Single/Short is a single-plate short process, a
+/// read (the fleet's own facility, laid out from `default_node_types`, holds none). A disagreement with
 /// that table is the silent failure — the task lands on whichever device advertises
 /// the op instead, so the run completes on the wrong instrument class.
 ///
@@ -106,9 +107,9 @@ pub(super) fn payload(op: &Operation) -> String {
 /// incubation. Capability matching was never the problem: one device advertises both.
 pub(super) fn operation_name(t: NodeTraits, measuring: bool) -> &'static str {
     match t.capacity {
-        NodeCapacity::Trash => "wait",
-        NodeCapacity::SingleSample if measuring => by_duration(t, "wait", "read"),
-        NodeCapacity::SingleSample => by_duration(t, "wait", "incubate"),
+        NodeCapacity::Trash | NodeCapacity::Storage => "wait",
+        NodeCapacity::SingleSample if measuring => "read",
+        NodeCapacity::SingleSample => by_duration(t, "read", "incubate"),
         NodeCapacity::MultiSample => by_duration(t, "transfer", "dispense"),
     }
 }

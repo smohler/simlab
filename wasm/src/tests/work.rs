@@ -19,7 +19,7 @@ fn sample_dags_are_the_generated_weeks_own_graphs() {
         let dag = e.dag.as_ref().expect("every generated event carries its plan");
         assert_eq!(d["steps"].as_array().unwrap().len(), dag.steps.len());
         assert_eq!(d["samples"].as_u64(), Some(e.samples as u64));
-        assert_eq!(d["steps"][0]["class"], "Single/Short", "every experiment starts at storage");
+        assert_eq!(d["steps"][0]["class"], "Storage", "every experiment starts at storage");
         assert_eq!(d["steps"][1]["deps"], serde_json::json!(dag.steps[1].deps));
     }
 }
@@ -33,7 +33,7 @@ fn a_fixed_workload_is_drawn_as_its_plans_chain_every_step_classed() {
     let d = &out["dags"][0];
     assert!(d.get("declared").is_none(), "no drawn walk is left to tell apart: {d}");
     let classes: Vec<_> = d["steps"].as_array().unwrap().iter().map(|s| s["class"].as_str().expect("a class").to_string()).collect();
-    assert_eq!((classes.len(), classes[0].as_str(), classes[2].as_str(), classes[3].as_str()), (4, "Single/Short", "Single/Long", "Single/Short"));
+    assert_eq!((classes.len(), classes[0].as_str(), classes[2].as_str(), classes[3].as_str()), (4, "Storage", "Single/Long", "Storage"));
     assert!(["Multi/Short", "Multi/Long", "Single/Long"].contains(&classes[1].as_str()), "{classes:?}");
     assert_eq!(d["steps"][3]["deps"], serde_json::json!([2]));
 }
@@ -74,7 +74,7 @@ fn a_saved_week_runs_as_the_run_it_came_from() {
 }
 
 const LAB: &str = r#"{ "bench": [ { "name": "A", "instruments": [
-  { "name": "Hotel", "capacity": "single", "duration": "short", "processing_time": 2 },
+  { "name": "Hotel", "capacity": "storage", "processing_time": 2 },
   { "name": "Handler", "capacity": "multi", "duration": "short", "processing_time": 9 },
   { "name": "Reader", "capacity": "single", "duration": "long", "processing_time": 6 },
   { "name": "Bin", "capacity": "trash" } ] } ] }"#;

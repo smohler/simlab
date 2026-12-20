@@ -10,14 +10,15 @@ import { drawNode } from "../../apps/render/drawing.js";
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as NodeTraits;
 
 describe("the class icons", () => {
-  it("draw capacity as the body and duration as the glyph, and Trash as its own", () => {
+  it("draw capacity as the body and duration as the glyph, and Storage and Trash as their own", () => {
     expect(ICONS.ss.body).toBe(ICONS.sl.body);
     expect(ICONS.ms.body).toBe(ICONS.ml.body);
-    expect(new Set([ICONS.ss.body, ICONS.ms.body, ICONS.tr.body]).size).toBe(3);
-    expect(new Set(CLASS_ROWS.map((c) => ICONS[c.id].body + ICONS[c.id].glyph)).size).toBe(5);
+    expect(new Set([ICONS.st.body, ICONS.ss.body, ICONS.ms.body, ICONS.tr.body]).size).toBe(4);
+    expect(new Set(CLASS_ROWS.map((c) => ICONS[c.id].body + ICONS[c.id].glyph)).size).toBe(6);
   });
 
   it("map every engine class", () => {
+    expect(classIdOf(traits("storage", "shortduration"))).toBe("st");
     expect(classIdOf(traits("singlesample", "shortduration"))).toBe("ss");
     expect(classIdOf(traits("singlesample", "longduration"))).toBe("sl");
     expect(classIdOf(traits("multisample", "shortduration"))).toBe("ms");

@@ -52,8 +52,8 @@ export const LAB_SHEET_TOPICS: readonly TopicDoc[] = [
     facts: "Lab sheet › Exact",
     summary: "Name, add, move and retime every bench and instrument.",
     body: [
-      "Each bench is listed with an editable name, its instrument count and Add instrument, which adds a Single/Short instrument. Each instrument shows its class icon, an editable name (press Enter or leave the field to keep it), its type and its time; select the time to open the instrument's details below it. Add a bench, at the end of the list, adds a bench with one instrument.",
-      "On the random layout the status line reads that your first edit makes the lab yours: any edit, here or in the drawing, turns it into a declared lab. A declared lab has a name field and Discard edits, which returns to the random layout. A lab must keep at least one Single/Short instrument (storage) and one Trash; an edit that would remove the last of either is refused with the reason. A lab with no Single/Long (measurement) can be drawn, but runs only work that measures nothing: a run whose experiments are measured is refused, naming the first that is.",
+      "Each bench is listed with an editable name, its instrument count and Add instrument, which adds a storage instrument. Each instrument shows its class icon, an editable name (press Enter or leave the field to keep it), its type and its time; select the time to open the instrument's details below it. Add a bench, at the end of the list, adds a bench with one instrument.",
+      "On the random layout the status line reads that your first edit makes the lab yours: any edit, here or in the drawing, turns it into a declared lab. A declared lab has a name field and Discard edits, which returns to the random layout. A lab must keep at least one Storage instrument and one Trash; an edit that would remove the last of either is refused with the reason. A lab with no Single/Long (measurement) can be drawn, but runs only work that measures nothing: a run whose experiments are measured is refused, naming the first that is.",
     ],
     see: ["guide-inspector", "guide-canvas", "lab"],
   },
@@ -64,7 +64,7 @@ export const LAB_SHEET_TOPICS: readonly TopicDoc[] = [
     facts: "Lab sheet › Exact, under a selected instrument",
     summary: "Every field of one instrument.",
     body: [
-      "The details panel opens when you select an instrument in the drawing or its time in the list. Name is a label. Class is one of Single/Short, Single/Long, Multi/Short, Multi/Long or Trash. Type, such as Incubator, is what a step can ask for; leave it at any when steps do not need it. Bench moves the instrument to another bench, and Bench name renames the bench it is on.",
+      "The details panel opens when you select an instrument in the drawing or its time in the list. Name is a label. Class is one of Storage, Single/Short, Single/Long, Multi/Short, Multi/Long or Trash. Type, such as Incubator, is what a step can ask for; leave it at any when steps do not need it. Bench moves the instrument to another bench, and Bench name renames the bench it is on.",
       "Own time, when checked, gives this instrument its own processing time, a fixed number of minutes or a distribution; unchecked, it takes its class's time, shown beside it. Duplicate adds a copy, Delete removes the instrument, and Close hides the panel.",
     ],
     see: ["instrument-classes", "dist-model", "guide-work-types"],

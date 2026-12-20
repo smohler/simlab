@@ -19,7 +19,7 @@ fn a_local_run_carries_the_graph_and_no_fleet() {
 
 fn lab() -> lab_manifest::Manifest {
     lab_manifest::parse(
-        "[[bench]]\nname = \"A\"\ninstruments = [{ name = \"H\", capacity = \"single\", duration = \"short\" }, \
+        "[[bench]]\nname = \"A\"\ninstruments = [{ name = \"H\", capacity = \"storage\" }, \
          { name = \"R\", capacity = \"single\", duration = \"long\", processing_time = 4 }, { name = \"B\", capacity = \"trash\" }]",
     )
     .unwrap()
@@ -29,7 +29,7 @@ fn lab() -> lab_manifest::Manifest {
 /// five asked-for types is refused for the random layout (below) and irrelevant here.
 #[test]
 fn a_declared_lab_runs_on_exactly_its_instruments() {
-    let params = parameters::Parameters { bpa_num: 5, ipb_num: 4, class_mix: [1.0, 0.0, 0.0], ..small() };
+    let params = parameters::Parameters { bpa_num: 5, ipb_num: 4, class_mix: [1.0, 0.0, 0.0, 0.0], ..small() };
     let out = run_lab(&params, &lab(), 42, "local").expect("a walkable lab runs");
     let names: Vec<_> = out.graph.nodes.iter().map(|n| n.name.clone().unwrap()).collect();
     assert_eq!((names, out.results.total), (["H", "R", "B"].map(String::from).to_vec(), 20));
@@ -138,7 +138,7 @@ fn a_cloud_run_answers_with_a_graph_and_per_dot_stamps_to_animate() {
 /// when it has one: the lab routes share `labweek::scenario`, which makes the check.
 #[test]
 fn a_declared_lab_refuses_rms_with_no_recurring_task() {
-    let rms = parameters::Parameters { scheduler_type: "rms".into(), class_mix: [1.0, 0.0, 0.0], ..small() };
+    let rms = parameters::Parameters { scheduler_type: "rms".into(), class_mix: [1.0, 0.0, 0.0, 0.0], ..small() };
     let err = run_lab(&rms, &lab(), 42, "local").map(|_| ()).unwrap_err();
     assert!(err.contains("no periodic tasks"), "{err}");
     let periodic = parameters::Parameters { periodic_experiments: 2, ..rms };
@@ -160,7 +160,7 @@ fn a_weighted_class_the_facility_lacks_is_refused_by_name() {
 /// but not the ceilings on the work. Before the fix this ran.
 #[test]
 fn a_declared_lab_is_under_the_ceilings_too() {
-    let params = parameters::Parameters { storage_capacity: parameters::MOST_SLOTS + 1, class_mix: [1.0, 0.0, 0.0], ..small() };
+    let params = parameters::Parameters { storage_capacity: parameters::MOST_SLOTS + 1, class_mix: [1.0, 0.0, 0.0, 0.0], ..small() };
     assert!(run_lab(&params, &lab(), 42, "local").unwrap_err().contains("storage_capacity"));
 }
 
@@ -173,7 +173,7 @@ fn a_rule_the_server_lacks_is_refused_by_name() {
         names.push("planned:cpsat");
     }
     for name in names {
-        let params = parameters::Parameters { scheduler_type: name.into(), class_mix: [1.0, 0.0, 0.0], ..small() };
+        let params = parameters::Parameters { scheduler_type: name.into(), class_mix: [1.0, 0.0, 0.0, 0.0], ..small() };
         assert!(run(&params, 42, "local").unwrap_err().contains(&format!("unknown scheduler '{name}'")), "{name}");
         assert!(run_lab(&params, &lab(), 42, "local").is_err(), "{name}");
     }

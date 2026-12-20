@@ -135,7 +135,7 @@ fn a_type_the_lab_lacks_is_refused_by_name() {
 #[test]
 fn a_generated_step_on_a_typed_lab_names_a_type_and_plans_its_time() {
     let manifest = lab_manifest::parse(&lab(&PAIR)).unwrap();
-    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
+    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
     let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 7).expect("a walkable lab");
     let setup = simlab::engine::core::Setup::new(&g, &p, &events, 7);
     let mut seen = std::collections::BTreeSet::new();
@@ -162,7 +162,7 @@ fn plans_at_its_types_time(e: &simlab::demand::DemandEvent, plan: &simlab::paths
 #[test]
 fn a_generated_week_on_an_untyped_lab_names_no_type() {
     let manifest = lab_manifest::parse(&lab(&[("Cytomat", 60.0, None), ("Spark", 10.0, None)])).unwrap();
-    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
+    let mut p = Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, class_mix: [1.0, 0.0, 0.0, 0.0], fail_rate: 0.0, ..Default::default() };
     let (g, events) = simlab::labweek::scenario(&manifest, &mut p, 7).expect("a walkable lab");
     let setup = simlab::engine::core::Setup::new(&g, &p, &events, 7);
     assert!(setup.plans.iter().all(|plan| plan.steps.iter().all(|s| s.instrument_type.is_none())));

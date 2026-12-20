@@ -53,7 +53,7 @@ const LAB: &str = r#"
 [[bench]]
 name = "A"
 instruments = [
-  { name = "Store", capacity = "single", duration = "short", processing_time = 1 },
+  { name = "Store", capacity = "storage", processing_time = 1 },
   { name = "Shaker", capacity = "multi", duration = "short", processing_time = 5 },
   { name = "Reader", capacity = "single", duration = "long", processing_time = 5 },
   { name = "Bin", capacity = "trash" },

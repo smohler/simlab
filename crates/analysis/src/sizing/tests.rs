@@ -84,7 +84,7 @@ fn a_full_storage_grows_storage() {
 /// Single/Long and trash.
 #[test]
 fn a_generated_week_grows_by_class() {
-    let p = Parameters { class_mix: [0.0, 1.0, 0.0], ..params() };
+    let p = Parameters { class_mix: [0.0, 1.0, 0.0, 0.0], ..params() };
     let (rungs, _) = ladder(&week(&p, None), 8);
     let names: Vec<_> = held(&rungs[0]).into_iter().map(|(n, _)| n).collect();
     assert_eq!(names, ["Storage", "Single/Long", "Multi/Short", "Trash"]);
@@ -102,7 +102,7 @@ between_benches = 9.0
 [[bench]]
 name = "X"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 2 },
+  { name = "Hotel", capacity = "storage", processing_time = 2 },
   { name = "Cytomat", type = "Incubator", capacity = "single", duration = "long", processing_time = 44 },
 ]
 "#).unwrap();

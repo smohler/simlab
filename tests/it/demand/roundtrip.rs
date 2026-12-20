@@ -114,7 +114,7 @@ fn lab(text: &str) -> lab_manifest::Manifest {
     lab_manifest::parse(text).expect("a valid lab")
 }
 
-const NO_MULTI_LONG: &str = "[[bench]]\nname = \"A\"\ninstruments = [{ name = \"H\", capacity = \"single\", duration = \"short\" }, \
+const NO_MULTI_LONG: &str = "[[bench]]\nname = \"A\"\ninstruments = [{ name = \"H\", capacity = \"storage\" }, \
     { name = \"R\", capacity = \"single\", duration = \"long\" }, { name = \"L\", capacity = \"multi\", duration = \"short\" }, { name = \"B\", capacity = \"trash\" }]";
 
 /// A step on a class the lab lacks is a message naming the file's own indices, not the
@@ -164,10 +164,10 @@ fn a_week_a_rule_lacks_a_label_for_carries_no_rounds_against_steps_caveat() {
 /// average with a caveat where two readers differ or one draws its time from a distribution.
 #[test]
 fn a_lab_week_is_written_in_the_labs_own_times() {
-    let readers = |slow: &str| lab(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"single\", duration = \"short\", processing_time = 2 }}, \
+    let readers = |slow: &str| lab(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"storage\", processing_time = 2 }}, \
         {{ name = \"R1\", capacity = \"single\", duration = \"long\", processing_time = 6 }}, {{ name = \"R2\", capacity = \"single\", duration = \"long\", processing_time = {slow} }}, {{ name = \"B\", capacity = \"trash\" }}]"));
     for (slow, caveats) in [("6", 0), ("20", 1), (r#"{ distribution = "uniform", min = 4.0, max = 8.0 }"#, 1)] {
-        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0], ..screens("fcfs") };
+        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0, 0.0], ..screens("fcfs") };
         let (g, events) = simlab::labweek::scenario(&readers(slow), &mut p, 3).expect("a walkable lab");
         assert_eq!(export::caveats(&events, (&g, &p)).len(), caveats, "readers at 6 and {slow}");
         let text = export::to_text(&export::week(&events, (&g, &p)).expect("the week exports"));
@@ -180,10 +180,10 @@ fn a_lab_week_is_written_in_the_labs_own_times() {
 /// are drawn when the week runs, after the file is written.
 #[test]
 fn a_typed_lab_week_says_its_file_names_no_type() {
-    let typed = |t: &str| lab(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"single\", duration = \"short\", processing_time = 2 }}, \
+    let typed = |t: &str| lab(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"storage\", processing_time = 2 }}, \
         {{ name = \"R\", {t} capacity = \"single\", duration = \"long\", processing_time = 6 }}, {{ name = \"B\", capacity = \"trash\" }}]"));
     for (t, caveats) in [("", 0), ("type = \"Reader\",", 1)] {
-        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0], ..screens("fcfs") };
+        let mut p = Parameters { class_mix: [1.0, 0.0, 0.0, 0.0], ..screens("fcfs") };
         let (g, events) = simlab::labweek::scenario(&typed(t), &mut p, 3).expect("a walkable lab");
         assert_eq!(export::caveats(&events, (&g, &p)).len(), caveats, "type {t:?}");
     }

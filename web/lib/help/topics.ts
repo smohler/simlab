@@ -6,7 +6,7 @@
 // Topic ids are the link: any `data-help="<id>"` button opens that topic, from any view.
 
 /** A swatch: a class's own colour, or the colour a result is drawn in. */
-export type Tone = "ss" | "sl" | "ms" | "ml" | "tr" | "accent" | "util" | "eff" | "ink";
+export type Tone = "st" | "ss" | "sl" | "ms" | "ml" | "tr" | "accent" | "util" | "eff" | "ink";
 
 interface HelpRow {
   code: string;
@@ -46,9 +46,9 @@ const LAB: HelpTopic = {
     { code: '[lab]\nname = "Small Screening Lab"', note: "Optional name." },
     { code: "[transit]\nwithin_bench = 0.5\nbetween_benches = 2.5", note: "Optional: minutes to carry a plate, on one bench or between two." },
     { code: '[[bench]]\nname = "Prep"\ninstruments = [', note: "One block per bench, one instrument per line." },
-    { code: '  { name = "Plate Hotel 1", capacity = "single", duration = "short", processing_time = 2 },', note: "name is a label. capacity (single, multi, trash) and duration (short, long) make the class; an optional type (\"Incubator\") is what a step may require. processing_time is in minutes." },
+    { code: '  { name = "Plate Hotel 1", capacity = "storage", processing_time = 2 },', note: "name is a label. capacity (single, multi) and duration (short, long) make the class; storage and trash are capacities with no duration. An optional type (\"Incubator\") is what a step may require. processing_time is in minutes." },
     { code: '  { name = "96-Channel Handler", capacity = "multi", duration = "short", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },', note: "Or a distribution: normal, uniform, lognormal, exponential, gamma, beta." },
-    { code: '  { name = "Waste", capacity = "trash" },\n]', note: "Without processing_time, the class default. Trash takes no duration." },
+    { code: '  { name = "Waste", capacity = "trash" },\n]', note: "Without processing_time, the class default. Storage and trash take no duration." },
   ],
   // crates/lab-manifest/src/model.rs `Instrument` and ops.rs: the optional operating fields.
   tables: [
@@ -95,12 +95,12 @@ const EXPERIMENTS: HelpTopic = {
     {
       title: "Step kinds",
       rows: [
-        { tone: "ss", name: "storage", text: "Single/Short" },
+        { tone: "st", name: "storage", text: "Storage" },
         { tone: "sl", name: "incubate, measure", text: "Single/Long" },
         { tone: "ms", name: "liquid, liquidfast", text: "Multi/Short" },
         { tone: "ml", name: "liquidslow", text: "Multi/Long" },
         { tone: "tr", name: "trash", text: "Trash" },
-        { name: "or the class", text: "Single/Long, Multi/Short, Multi/Long, any case; Single/Short is storage, never a step" },
+        { name: "or the class", text: "Single/Short, Single/Long, Multi/Short, Multi/Long, any case" },
       ],
     },
     {
@@ -172,7 +172,8 @@ const CLASSES: HelpTopic = {
   id: "classes", name: "Instrument classes", title: "Instrument classes",
   intro: "One flask or several: plates at once. Bolt or clock: short or long. Instruments of one class stand in for each other when one fails.",
   items: [
-    { tone: "ss", name: "Single/Short", text: "One plate. Storage: every experiment starts and ends at one." },
+    { tone: "st", name: "Storage", text: "Holds plates: every experiment starts and ends at one. Stated as capacity \"storage\"." },
+    { tone: "ss", name: "Single/Short", text: "One plate, a short step, such as a plate reader." },
     { tone: "sl", name: "Single/Long", text: "One plate. Measures every experiment; incubators too." },
     { tone: "ms", name: "Multi/Short", text: "Several plates together, such as a liquid handler." },
     { tone: "ml", name: "Multi/Long", text: "A second, separate batch pool, for slower instruments." },

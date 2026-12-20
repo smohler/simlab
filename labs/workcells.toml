@@ -44,7 +44,7 @@ batches = 1
 [[bench]]
 name = "Store"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 0.5 },
+  { name = "Hotel", capacity = "storage", processing_time = 0.5 },
   { name = "Bin", capacity = "trash" },
 ]
 

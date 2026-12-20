@@ -3,7 +3,7 @@
 //! now, the earliest a unit could be at a place, and when a kind is next at work.
 
 use crate::engine::core::{LabState, NodeId};
-use crate::graph::{CarrierPool, STORAGE_TRAITS};
+use crate::graph::CarrierPool;
 use crate::scheduler::CarrierView;
 
 /// The lab's carrier kinds, in the file's order; none without `[[carrier]]`.
@@ -13,7 +13,7 @@ pub fn pools<'a>(lab: &LabState<'a>) -> &'a [CarrierPool] {
 
 /// Is `node` storage (its own robot takes plates in, so no carrier holds at its door)?
 pub fn is_storage(lab: &LabState, node: NodeId) -> bool {
-    lab.graph.nodes[node].traits == STORAGE_TRAITS
+    lab.graph.nodes[node].traits.is_storage()
 }
 
 /// Does `pool` serve the bench of every node of `nodes`?

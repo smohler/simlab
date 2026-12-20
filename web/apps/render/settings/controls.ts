@@ -56,17 +56,17 @@ function numberControl(s: Setting): Control {
 // Three weights, one box each (Single/Long, Multi/Short, Multi/Long), written as one array.
 function mixControl(s: Setting): Control {
   const el = document.createElement("span");
-  const boxes = ["Single/Long", "Multi/Short", "Multi/Long"].map((name, i) => {
+  const boxes = ["Single/Long", "Multi/Short", "Multi/Long", "Single/Short"].map((name, i) => {
     const box = input({ ...s, label: `${s.label}: ${name}`, step: 0.5 });
     box.addEventListener("input", () => {
-      const now = [...(getValue(s.key) as number[])];
+      const now = [...(getValue(s.key) as number[]), 0, 0, 0, 0].slice(0, 4);
       if (Number.isFinite(box.valueAsNumber) && box.valueAsNumber >= 0) now[i] = box.valueAsNumber;
       setValue(s.key, now, box);
     });
     return box;
   });
   el.append(...boxes);
-  return { el, sync: (origin) => boxes.forEach((b, i) => origin !== b && (b.value = String((getValue(s.key) as number[])[i]))) };
+  return { el, sync: (origin) => boxes.forEach((b, i) => origin !== b && (b.value = String((getValue(s.key) as number[])[i] ?? 0))) };
 }
 
 function enumControl(s: Setting): Control {

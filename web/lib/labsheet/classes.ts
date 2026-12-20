@@ -1,5 +1,6 @@
-// The Lab sheet's "Approximate" table: the five instrument classes, each stated as
+// The Lab sheet's "Approximate" table: storage and the instrument classes, each class stated as
 // capacity x duration, with what people would call one, its share of the lab and the setting that times it.
+// Storage is its own capacity (`capacity = "storage"`): a Single/Short instrument is a processing one.
 //
 // A share is the instrument mix (`node_type_ratios`) on the random layout, and the instruments
 // actually counted once a lab is declared — then the mix no longer describes the lab running.
@@ -20,9 +21,11 @@ export interface ClassRow {
   timeKey: string | null;
 }
 
-/** In `node_type_ratios` order (lib/settings/ratios.ts). */
+/** Storage, the four classes of the 2x2, trash. Single/Short shares storage's time setting (the
+ * engine's `single_short_time` bin), and the random layout holds none of it. */
 export const CLASS_ROWS: readonly ClassRow[] = [
-  { id: "ss", name: "Single/Short", example: "Plate hotel", timeKey: "single_short_time" },
+  { id: "st", name: "Storage", example: "Plate hotel", timeKey: "single_short_time" },
+  { id: "ss", name: "Single/Short", example: "Plate reader", timeKey: "single_short_time" },
   { id: "sl", name: "Single/Long", example: "Incubator / reader", timeKey: "single_long_time" },
   { id: "ms", name: "Multi/Short", example: "Liquid handler", timeKey: "multi_short_time" },
   { id: "ml", name: "Multi/Long", example: "Extraction robot", timeKey: "multi_long_time" },
@@ -34,6 +37,9 @@ export const TRASH_MINUTES = 1;
 
 const ORDER: ClassId[] = CLASS_ROWS.map((r) => r.id);
 
+/** The rows `node_type_ratios` shares out, in its order (lib/settings/ratios.ts). */
+const RATIO_IDS: readonly ClassId[] = ["st", "sl", "ms", "ml", "tr"];
+
 /** How many instruments of each class a lab holds, in table order. */
 function classCounts(lab: Lab): number[] {
   const counts = ORDER.map(() => 0);
@@ -43,7 +49,7 @@ function classCounts(lab: Lab): number[] {
 
 /** Each class's share as the table prints it ("20%"): counted for a declared lab, else the mix. */
 export function classShares(ratios: readonly number[], declared: Lab | null): string[] {
-  const raw = declared ? classCounts(declared) : [...ratios];
+  const raw = declared ? classCounts(declared) : ORDER.map((id) => ratios[RATIO_IDS.indexOf(id)] ?? 0);
   const sum = raw.reduce((a, b) => a + b, 0);
   return raw.map((x) => `${sum > 0 ? Math.round((100 * x) / sum) : 0}%`);
 }

@@ -208,13 +208,13 @@ impl Layout {
     }
 }
 
-/// How many instrument classes there are: capacity (Single, Multi, Trash) x duration.
-const CLASSES: usize = 6;
+/// How many instrument classes there are: capacity (Single, Multi, Trash, Storage) x duration.
+const CLASSES: usize = 8;
 
 /// A class's row in the hop table.
 fn class_index(t: NodeTraits) -> usize {
     use crate::graph::{NodeCapacity, NodeDuration};
-    let c = match t.capacity { NodeCapacity::SingleSample => 0, NodeCapacity::MultiSample => 1, NodeCapacity::Trash => 2 };
+    let c = match t.capacity { NodeCapacity::SingleSample => 0, NodeCapacity::MultiSample => 1, NodeCapacity::Trash => 2, NodeCapacity::Storage => 3 };
     2 * c + usize::from(t.duration == NodeDuration::LongDuration)
 }
 

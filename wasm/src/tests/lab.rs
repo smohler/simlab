@@ -5,7 +5,7 @@ const LAB: &str = r#"{
   "transit": { "within_bench": 0.5 },
   "bench": [
     { "name": "A", "instruments": [
-      { "name": "Hotel", "capacity": "single", "duration": "short", "processing_time": 2 },
+      { "name": "Hotel", "capacity": "storage", "processing_time": 2 },
       { "name": "Handler", "capacity": "multi", "duration": "short",
         "processing_time": { "distribution": "normal", "mean": 12.0, "std_dev": 1.0 } } ] },
     { "name": "B", "instruments": [
@@ -38,8 +38,8 @@ fn layout_parameters_a_lab_replaces_do_not_refuse_it() {
 
 #[test]
 fn an_unwalkable_or_malformed_lab_is_an_error_not_a_panic() {
-    let no_storage = LAB.replace(r#""capacity": "single", "duration": "short""#, r#""capacity": "multi", "duration": "long""#);
-    assert!(json(&simulate_lab("{}", &no_storage, 1))["error"].as_str().unwrap().contains("single/short"));
+    let no_storage = LAB.replace(r#""capacity": "storage""#, r#""capacity": "multi", "duration": "long""#);
+    assert!(json(&simulate_lab("{}", &no_storage, 1))["error"].as_str().unwrap().contains("no storage instrument"));
     assert!(json(&simulate_lab("{}", "{ not json", 1))["error"].as_str().unwrap().starts_with("lab:"));
     let empty_bench = LAB.replace(r#"{ "name": "Reader""#, r#"{ "nameX": "Reader""#);
     assert!(json(&simulate_lab("{}", &empty_bench, 1)).get("error").is_some());

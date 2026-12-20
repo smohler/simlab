@@ -12,7 +12,7 @@ const lab: Lab = {
   lab: {},
   transit: {},
   bench: [
-    { name: "A", instruments: [{ name: "Hotel", capacity: "single", duration: "short" }] },
+    { name: "A", instruments: [{ name: "Hotel", capacity: "storage" }] },
     { name: "B", instruments: [{ name: "Reader", capacity: "single", duration: "long" }] },
     { name: "Bay", instruments: [{ name: "Bin", capacity: "trash" }] },
   ],

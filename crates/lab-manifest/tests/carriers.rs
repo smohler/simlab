@@ -5,7 +5,7 @@ use lab_manifest::{parse, to_toml, CarrierKind, Error};
 /// Two benches; `carriers` is put before them, `stack` on the reader.
 fn lab(carriers: &str, stack: &str) -> String {
     format!(
-        "{carriers}\n[[bench]]\nname = \"A\"\ninstruments = [\n  {{ name = \"S\", capacity = \"single\", duration = \"short\" }},\n  {{ name = \"R\", capacity = \"single\", duration = \"long\"{stack} }},\n  {{ name = \"T\", capacity = \"trash\" }},\n]\n[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"S2\", capacity = \"single\", duration = \"short\" }}]\n"
+        "{carriers}\n[[bench]]\nname = \"A\"\ninstruments = [\n  {{ name = \"S\", capacity = \"storage\" }},\n  {{ name = \"R\", capacity = \"single\", duration = \"long\"{stack} }},\n  {{ name = \"T\", capacity = \"trash\" }},\n]\n[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"S2\", capacity = \"storage\" }}]\n"
     )
 }
 
@@ -83,7 +83,7 @@ fn benches_of_two_zones_still_need_a_shared_carrier() {
 /// `stack` is for an instrument that works on plates, on a lab with carriers.
 #[test]
 fn a_stack_on_storage_or_a_chute_or_without_carriers_is_refused() {
-    let storage = lab(ARM_AND_TECH, "").replace("name = \"S\", capacity = \"single\", duration = \"short\"", "name = \"S\", capacity = \"single\", duration = \"short\", stack = 1");
+    let storage = lab(ARM_AND_TECH, "").replace("name = \"S\", capacity = \"storage\"", "name = \"S\", capacity = \"storage\", stack = 1");
     assert!(invalid(&storage).contains("bench 'A', instrument 'S': stack is for an instrument that works on plates; storage states holds"));
     let alone = invalid(&lab("", ", stack = 2"));
     assert!(alone.contains("bench 'A', instrument 'R': stack needs a [[carrier]]"), "{alone}");
@@ -114,9 +114,22 @@ fn a_wrong_hotel_is_refused_by_name() {
     assert!(refused(", hotel = 2, stack = 1").contains("instrument 'R': states both stack and hotel"));
     assert!(refused(", hotel_arm = 1.0").contains("instrument 'R': hotel_arm is the minutes of a hotel's arm; it needs a hotel"));
     assert!(refused(", hotel = 1, hotel_arm = -1.0").contains("instrument 'R': hotel_arm must be 0 or more minutes, got -1"));
-    let storage = lab(ARM_AND_TECH, "").replace("duration = \"short\" }", "duration = \"short\", hotel = 2 }");
+    let storage = lab(ARM_AND_TECH, "").replace("name = \"S\", capacity = \"storage\" }", "name = \"S\", capacity = \"storage\", hotel = 2 }");
     assert!(invalid(&storage).contains("instrument 'S': hotel is for an instrument that works on plates; storage states holds"));
     let chute = lab(ARM_AND_TECH, "").replace("capacity = \"trash\"", "capacity = \"trash\", hotel = 1");
     assert!(invalid(&chute).contains("instrument 'T': hotel is for an instrument that works on plates, not a disposal point"));
     assert!(invalid(&lab("", ", hotel = 2")).contains("bench 'A', instrument 'R': hotel needs a [[carrier]]"));
+}
+
+/// A Single/Short instrument is a processing instrument, so it may state a `stack` or a `hotel`
+/// as any other class may; only storage (`capacity = "storage"`) is refused them. Fails before
+/// storage had its own capacity, when single/short WAS storage and both were refused.
+#[test]
+fn a_single_short_reader_may_state_a_stack_or_a_hotel() {
+    let reader = |more: &str| lab(ARM_AND_TECH, "").replace("name = \"R\", capacity = \"single\", duration = \"long\"", &format!("name = \"R\", capacity = \"single\", duration = \"short\"{more}"));
+    for more in [", stack = 2", ", hotel = 3"] {
+        let m = parse(&reader(more)).unwrap_or_else(|e| panic!("{more}: {e}"));
+        let r = &m.benches[0].instruments[1];
+        assert_eq!((r.capacity, r.duration), (lab_manifest::Capacity::Single, Some(lab_manifest::Duration::Short)), "{more}");
+    }
 }

@@ -137,14 +137,29 @@ fn a_ticket_floor_of_zero_is_refused_by_name() {
 /// would silently pick one class, and an all-zero mix names none.
 #[test]
 fn a_class_mix_that_cannot_be_drawn_from_is_refused_by_name() {
-    for bad in [[f64::NAN, 1.0, 1.0], [1.0, -0.5, 1.0], [1.0, 1.0, f64::INFINITY]] {
+    for bad in [[f64::NAN, 1.0, 1.0, 0.0], [1.0, -0.5, 1.0, 0.0], [1.0, 1.0, f64::INFINITY, 0.0], [1.0, 1.0, 1.0, -1.0]] {
         let err = Parameters { class_mix: bad, ..Default::default() }.validate().expect_err("unusable weight");
         assert!(err.contains("class_mix weight"), "{err}");
     }
-    let err = Parameters { class_mix: [0.0; 3], ..Default::default() }.validate().expect_err("all zero");
+    let err = Parameters { class_mix: [0.0; 4], ..Default::default() }.validate().expect_err("all zero");
     assert!(err.contains("class_mix is all zero"), "{err}");
-    assert!(Parameters { class_mix: [0.0, 2.0, 0.0], ..Default::default() }.validate().is_ok());
-    assert_eq!(load("mix", r#"{"class_mix": [1, 2, 3]}"#).unwrap().class_mix, [1.0, 2.0, 3.0]);
+    assert!(Parameters { class_mix: [0.0, 2.0, 0.0, 0.0], ..Default::default() }.validate().is_ok());
+    assert_eq!(load("mix", r#"{"class_mix": [1, 2, 3]}"#).unwrap().class_mix, [1.0, 2.0, 3.0, 0.0]);
+}
+
+/// Single/Short is the mix's fourth weight: a file may give it, a file of three reads it as 0, and
+/// a mix that leaves it at 0 is written as the three it was read from, so an older file round-trips
+/// byte for byte. Two or five weights are refused by name.
+#[test]
+fn class_mix_takes_a_fourth_weight_for_single_short_and_writes_three_without_it() {
+    assert_eq!(load("mix4", r#"{"class_mix": [1, 2, 3, 4]}"#).unwrap().class_mix, [1.0, 2.0, 3.0, 4.0]);
+    let three = serde_json::to_value(Parameters::default()).unwrap();
+    assert_eq!(three["class_mix"], serde_json::json!([1.0, 1.0, 1.0]));
+    let four = serde_json::to_value(Parameters { class_mix: [1.0, 0.0, 0.0, 2.0], ..Default::default() }).unwrap();
+    assert_eq!(four["class_mix"], serde_json::json!([1.0, 0.0, 0.0, 2.0]));
+    for bad in [r#"{"class_mix": [1, 2]}"#, r#"{"class_mix": [1, 2, 3, 4, 5]}"#] {
+        assert!(load("bad", bad).unwrap_err().to_string().contains("class_mix has"), "{bad}");
+    }
 }
 
 /// Issue #62: every field that sizes a run has a ceiling, refused by name. Each was accepted

@@ -50,7 +50,7 @@ pub fn small_lab(rng: &mut StdRng) -> String {
 }
 
 fn bench(rng: &mut StdRng, b: usize) -> String {
-    let mut rows = vec![format!("{{ name = \"S{b}\", capacity = \"single\", duration = \"short\", processing_time = 1.0 }}")];
+    let mut rows = vec![format!("{{ name = \"S{b}\", capacity = \"storage\", processing_time = 1.0 }}")];
     for (capacity, duration) in [("single", "long"), ("multi", "short"), ("multi", "long")] {
         for k in 0..rng.gen_range(1..=2) {
             rows.push(format!("{{ name = \"{capacity}{duration}{b}{k}\", capacity = \"{capacity}\", duration = \"{duration}\", processing_time = {:.1}, stack = 0 }}", rng.gen_range(3.0..30.0)));

@@ -14,7 +14,6 @@
 
 use super::super::entry::{EntryId, Job, NodeId};
 use super::super::state::Core;
-use crate::graph::STORAGE_TRAITS;
 
 impl Core<'_> {
     /// A [`Kind::Deliver`](super::super::events::Kind::Deliver): unit `unit` brings `job` to `node`.
@@ -139,7 +138,7 @@ impl Core<'_> {
     /// A delivery to an instrument idle and empty: late since it freed, or since the move was
     /// asked for if that is later.
     fn note_late(&mut self, node: NodeId, asked: f64) {
-        if !self.can_take_now(node) || self.graph.nodes[node].traits == STORAGE_TRAITS {
+        if !self.can_take_now(node) || self.graph.nodes[node].traits.is_storage() {
             return;
         }
         let waited = self.now - self.carry.idle_since.get(&node).copied().unwrap_or(0.0).max(asked);
@@ -152,6 +151,6 @@ impl Core<'_> {
     /// can (its own robot queues plates).
     pub(in super::super) fn can_take_now(&self, node: NodeId) -> bool {
         let s = &self.servers.list[node];
-        self.graph.nodes[node].traits == STORAGE_TRAITS || (s.is_idle() && s.held == 0 && s.queue.is_empty())
+        self.graph.nodes[node].traits.is_storage() || (s.is_idle() && s.held == 0 && s.queue.is_empty())
     }
 }

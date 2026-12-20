@@ -37,7 +37,7 @@ fn held(graph: &Graph, params: &Parameters) -> Parameters {
     let has = |t| f64::from(u8::from(!graph.nodes_of_traits(t).is_empty()));
     let kinds = simlab::graph::DEFAULT_PROCESSING_TYPES;
     let trash_probability = if graph.has_trash() { params.trash_probability } else { 0.0 };
-    Parameters { class_mix: [has(MEASUREMENT_TRAITS), has(kinds[0]), has(kinds[1])], trash_probability, ..params.clone() }
+    Parameters { class_mix: [has(MEASUREMENT_TRAITS), has(kinds[0]), has(kinds[1]), 0.0], trash_probability, ..params.clone() }
 }
 
 fn run(params: &Parameters) -> simlab::engine::Results {

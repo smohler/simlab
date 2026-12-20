@@ -167,16 +167,17 @@ fn apply_node_ratios_param(p: &mut parameters::Parameters, cli: &Cli) {
     }
 }
 
-/// `--class-mix a,b,c`: the weights of Single/Long, Multi/Short and Multi/Long, validated as
+/// `--class-mix a,b,c[,d]`: the weights of Single/Long, Multi/Short, Multi/Long and (the fourth,
+/// 0 when left out) Single/Short, validated as
 /// `Parameters::validate` validates the field. A file workload carries its own classes, so
 /// the flag is said to be inert there rather than looking applied.
 fn apply_class_mix_param(p: &mut parameters::Parameters, cli: &Cli) {
     let Some(ref mix) = cli.class_mix else { return };
-    if mix.len() != 3 {
-        eprintln!("Error: --class-mix requires exactly 3 values (Single/Long, Multi/Short, Multi/Long)");
+    if !(3..=4).contains(&mix.len()) {
+        eprintln!("Error: --class-mix requires 3 or 4 values (Single/Long, Multi/Short, Multi/Long[, Single/Short])");
         std::process::exit(1);
     }
-    p.class_mix = [mix[0], mix[1], mix[2]];
+    p.class_mix = [mix[0], mix[1], mix[2], mix.get(3).copied().unwrap_or(0.0)];
     if let Err(e) = p.validate() {
         eprintln!("Error: {e}");
         std::process::exit(1);

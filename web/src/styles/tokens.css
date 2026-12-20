@@ -73,7 +73,8 @@
 
   /* The five instrument classes, as the canvas paints them (lib/design-tokens.ts NODE, the
      same OKLCH), so a swatch in the chrome names the class its node on the canvas is. */
-  --color-node-ss: oklch(0.83 0.13 80);
+  --color-node-st: oklch(0.83 0.13 80);
+  --color-node-ss: oklch(0.72 0.12 350);
   --color-node-sl: oklch(0.66 0.13 268);
   --color-node-ms: oklch(0.76 0.12 200);
   --color-node-ml: oklch(0.57 0.15 315);

@@ -38,7 +38,7 @@ count = 1
 [[bench]]
 name = "Store"
 instruments = [
-  { name = "Fridge", capacity = "single", duration = "short", processing_time = 1.0, holds = 40 },
+  { name = "Fridge", capacity = "storage", processing_time = 1.0, holds = 40 },
   { name = "Bin", capacity = "trash" },
 ]
 

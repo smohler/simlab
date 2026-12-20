@@ -6,7 +6,7 @@ import {
 } from "../../../lib/labmodel.js";
 
 const T = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
-const SS = T("singlesample", "shortduration");
+const SS = T("storage", "shortduration");
 const SL = T("singlesample", "longduration");
 const MS = T("multisample", "shortduration");
 const TR = T("trash", "shortduration");
@@ -77,14 +77,26 @@ describe("edits", () => {
     expect("processing_time" in instrumentAt(cleared.lab, cleared.ref)!).toBe(false);
   });
 
-  it("refuses to remove the last Single/Short or Trash, and leaves the Single/Long to the work", () => {
+  it("refuses to remove the last Storage or Trash, and leaves the Single/Long to the work", () => {
     const reader = { bench: 1, index: 0 };
     expect(walkable(ok(remove(lab(), reader)).lab)).toBeNull();
     expect(walkable(ok(update(lab(), reader, { duration: "short" })).lab)).toBeNull();
     const oneStore = ok(remove(lab(), { bench: 1, index: 2 })).lab;
-    expect(remove(oneStore, { bench: 0, index: 0 })).toEqual({ refused: expect.stringContaining("Single/Short") });
+    expect(remove(oneStore, { bench: 0, index: 0 })).toEqual({ refused: expect.stringContaining("Storage") });
     expect(remove(lab(), { bench: 1, index: 1 })).toEqual({ refused: expect.stringContaining("Trash") });
     expect(walkable(lab())).toBeNull();
+  });
+
+  // Storage is its own capacity: a Single/Short instrument is a processing one (a plate reader),
+  // so it does not stand in for storage, and a store made one loses its `holds` and gains a duration.
+  it("never counts a Single/Short instrument as storage", () => {
+    const reader = { name: "Reader", capacity: "single", duration: "short" } as const;
+    const readerOnly: Lab = { lab: {}, transit: {}, bench: [{ name: "A", instruments: [reader, { name: "Bin", capacity: "trash" }] }] };
+    expect(walkable(readerOnly)).toContain("Storage");
+    expect([classKey(reader), className(reader), className({ capacity: "storage" })]).toEqual(["ss", "Single/Short", "Storage"]);
+    const twoStores = ok(duplicate(lab(), { bench: 0, index: 0 }));
+    const made = ok(update({ ...twoStores.lab, bench: twoStores.lab.bench.map((b, i) => (i ? b : { ...b, instruments: b.instruments.map((x, j) => (j ? x : { ...x, holds: 9 })) })) }, { bench: 0, index: 0 }, { capacity: "single" }));
+    expect(instrumentAt(made.lab, made.ref)).toEqual({ name: "Plate hotel 1", capacity: "single", duration: "short" });
   });
 
   it("moves to the end of another bench, and drops a bench it leaves empty", () => {
@@ -101,7 +113,7 @@ describe("edits", () => {
     expect(instrumentAt(d.lab, d.ref)!.name).toBe("Incubator / reader 1 copy");
     const b = ok(addBench(lab()));
     expect(b.lab.bench).toHaveLength(3);
-    expect(instrumentAt(b.lab, b.ref)).toEqual({ name: "Bench 3 Hotel", capacity: "single", duration: "short" });
+    expect(instrumentAt(b.lab, b.ref)).toEqual({ name: "Bench 3 Hotel", capacity: "storage" });
     expect(renameBench(b.lab, 2, "Overflow").bench[2].name).toBe("Overflow");
   });
 

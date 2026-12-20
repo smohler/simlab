@@ -39,7 +39,7 @@ fn balanced_joins_the_incubator_with_no_work_present() {
 /// Slow (100 min) and Fast (10 min) incubators, in the given file order.
 fn slow_fast(slow_first: bool) -> String {
     let (slow, fast) = (("Slow", "single", "long", 100.0), ("Fast", "single", "long", 10.0));
-    let store = ("Store", "single", "short", 1.0);
+    let store = ("Store", "storage", "", 1.0);
     if slow_first { lab(&[store, slow, fast]) } else { lab(&[store, fast, slow]) }
 }
 

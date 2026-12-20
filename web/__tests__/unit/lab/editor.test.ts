@@ -11,7 +11,7 @@ import { remove, update } from "../../../lib/labmodel.js";
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
 const graph: Graph = {
   nodes: [
-    { id: 0, bench: 0, traits: traits("singlesample", "shortduration") },
+    { id: 0, bench: 0, traits: traits("storage", "shortduration") },
     { id: 1, bench: 0, traits: traits("singlesample", "longduration") },
     { id: 2, bench: 0, traits: traits("trash", "shortduration") },
   ],
@@ -69,7 +69,7 @@ describe("the store", () => {
   it("a refused edit changes nothing but the message", () => {
     edit((l) => remove(l, { bench: 0, index: 0 }));
     expect(labDraft()).toBeNull();
-    expect(refusal()).toContain("Single/Short");
+    expect(refusal()).toContain("Storage");
     select(null);
     expect(refusal()).toBeNull();
   });
@@ -80,7 +80,7 @@ describe("the store", () => {
 // bench 0, whose index the drill-in's single rect has.
 describe("the editor in a drill-in", () => {
   const six: Graph = {
-    nodes: [...Array(12).keys()].map((id) => ({ id, bench: Math.floor(id / 2), traits: traits("singlesample", id % 2 ? "longduration" : "shortduration") })),
+    nodes: [...Array(12).keys()].map((id) => ({ id, bench: Math.floor(id / 2), traits: id % 2 ? traits("singlesample", "longduration") : traits("storage", "shortduration") })),
     edges: [],
   };
   const state: RenderState = {

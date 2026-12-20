@@ -6,7 +6,6 @@
 
 use super::record::key_of;
 use crate::engine::core::{Entry, ExpId, NodeId, MAX_ATTEMPTS};
-use crate::graph::STORAGE_TRAITS;
 use crate::planning::{Key, Timetable};
 use crate::scheduler::{compose, AdmitCtx, Init, PickCtx, RouteCtx};
 use std::collections::{HashMap, HashSet};
@@ -34,7 +33,7 @@ pub(super) struct Book {
 impl Book {
     pub(super) fn new(plan: Arc<Timetable>, init: &Init) -> Self {
         let (place, keys) = index(&plan);
-        let store: Vec<bool> = init.graph.nodes.iter().map(|n| n.traits == STORAGE_TRAITS).collect();
+        let store: Vec<bool> = init.graph.nodes.iter().map(|n| n.traits.is_storage()).collect();
         let next = vec![0; store.len()];
         Self { plan, place, keys, store, next, behind: HashSet::new(), admitted: HashSet::new(), nondelay: false }
     }

@@ -81,7 +81,7 @@ export function labForWork(list: readonly ListExperiment[]): Lab {
   for (const e of list.filter((x) => !x.off)) {
     for (const k of [...e.stages.flat().map((s) => asked(s.cls, s.type)), asked("sl", e.read.type)]) want.set(`${k.id}|${k.name}`, k);
   }
-  const hotel: Kind = { name: exampleName("ss"), id: "ss", n: 2, like: { name: "", capacity: "single", duration: "short" } };
+  const hotel: Kind = { name: exampleName("st"), id: "st", n: 2, like: { name: "", capacity: "storage" } };
   const trash: Kind = { name: exampleName("tr"), id: "tr", n: 1, like: { name: "", capacity: "trash" } };
   const kinds = [hotel, ...want.values(), trash].sort(byClass);
   return withKinds({ lab: { name: WORK_LAB }, transit: {}, bench: [] }, kinds, 2, 0);
@@ -89,7 +89,7 @@ export function labForWork(list: readonly ListExperiment[]): Lab {
 
 /** One of every class, as people call it: what can always be added. */
 export function everyClass(): Kind[] {
-  const like: Record<ClassId, Instrument> = { ss: { name: "", capacity: "single", duration: "short" }, sl: { name: "", capacity: "single", duration: "long" },
+  const like: Record<ClassId, Instrument> = { st: { name: "", capacity: "storage" }, ss: { name: "", capacity: "single", duration: "short" }, sl: { name: "", capacity: "single", duration: "long" },
     ms: { name: "", capacity: "multi", duration: "short" }, ml: { name: "", capacity: "multi", duration: "long" }, tr: { name: "", capacity: "trash" } };
   return ORDER.map((id) => ({ name: exampleName(id), id, n: 1, like: like[id] }));
 }

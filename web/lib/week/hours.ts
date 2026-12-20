@@ -28,7 +28,7 @@ export interface HourChart {
 }
 
 const IDS: Readonly<Record<string, ClassId>> = {
-  "Single/Short": "ss", "Single/Long": "sl", "Multi/Short": "ms", "Multi/Long": "ml", "Trash/Short": "tr", "Trash/Long": "tr", Trash: "tr",
+  Storage: "st", "Single/Short": "ss", "Single/Long": "sl", "Multi/Short": "ms", "Multi/Long": "ml", "Trash/Short": "tr", "Trash/Long": "tr", Trash: "tr",
 };
 
 /** `values` pooled into at most `most` columns, each the mean of its hours. */

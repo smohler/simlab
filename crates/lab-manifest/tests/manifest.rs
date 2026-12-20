@@ -15,7 +15,7 @@ between_benches = 3
 [[bench]]
 name = "Prep"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1 },
+  { name = "Hotel", capacity = "storage", processing_time = 1 },
   { name = "Pipettor", capacity = "multi", duration = "short", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
 ]
 
@@ -67,6 +67,7 @@ fn every_cell_of_the_cross_product_and_trash_parse_as_stated() {
         ("multi", Some("short"), Capacity::Multi, Some(Duration::Short)),
         ("multi", Some("long"), Capacity::Multi, Some(Duration::Long)),
         ("trash", None, Capacity::Trash, None),
+        ("storage", None, Capacity::Storage, None),
     ];
     for (cap, dur, want_cap, want_dur) in cells {
         let dur = dur.map(|d| format!(", duration = \"{d}\"")).unwrap_or_default();
@@ -106,7 +107,7 @@ fn means_are_the_families_expected_values() {
 
 #[test]
 fn a_misspelled_field_is_refused_not_ignored() {
-    let e = parse_error("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"x\", capacity = \"single\", duration = \"short\", procesing_time = 3 }]");
+    let e = parse_error("[[bench]]\nname = \"B\"\ninstruments = [{ name = \"x\", capacity = \"storage\", procesing_time = 3 }]");
     assert!(e.contains("procesing_time"), "{e}");
 }
 
@@ -222,6 +223,19 @@ fn a_lab_past_the_ceilings_is_refused_by_name() {
     let e = invalid(&format!("[[bench]]\nname = \"A\"\ninstruments = [{many}]"));
     assert!(e.contains("instruments") && e.contains("the most"), "{e}");
     let holds = lab_manifest::MOST_HOLDS + 1;
-    let e = invalid(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"single\", duration = \"short\", holds = {holds} }}]"));
+    let e = invalid(&format!("[[bench]]\nname = \"A\"\ninstruments = [{{ name = \"H\", capacity = \"storage\", holds = {holds} }}]"));
     assert!(e.contains("holds") && e.contains("the most"), "{e}");
+}
+
+/// Storage is stated as its own capacity and takes no duration, as trash takes none; `holds`
+/// belongs to storage alone, so a Single/Short instrument (a processing class) stating it is
+/// refused by name. Fails before storage had its own capacity.
+#[test]
+fn storage_is_its_own_capacity_and_holds_is_storages_alone() {
+    let one = |inst: &str| format!("[[bench]]\nname = \"A\"\ninstruments = [{inst}]");
+    let e = invalid(&one(r#"{ name = "H", capacity = "storage", duration = "short" }"#));
+    assert!(e.contains("instrument 'H': capacity \"storage\" takes no duration"), "{e}");
+    let e = invalid(&one(r#"{ name = "R", capacity = "single", duration = "short", holds = 4 }"#));
+    assert!(e.contains("instrument 'R': holds is for a storage instrument (capacity = \"storage\")"), "{e}");
+    assert_eq!(parse(&one(r#"{ name = "H", capacity = "storage", holds = 4 }"#)).unwrap().benches[0].instruments[0].holds, Some(4));
 }

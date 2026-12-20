@@ -105,11 +105,11 @@ fn failures(inst: &Instrument) -> Result<(), String> {
 
 /// `holds` is at least 1 plate and at most [`crate::MOST_HOLDS`], on a storage instrument only.
 fn holds(inst: &Instrument) -> Result<(), String> {
-    let storage = inst.capacity == Capacity::Single && inst.duration == Some(crate::model::Duration::Short);
+    let storage = inst.capacity == Capacity::Storage;
     match inst.holds {
         Some(0) => Err("holds must be at least 1 plate".into()),
         Some(h) if h > crate::MOST_HOLDS => Err(format!("holds {h} is more than a run can hold; the most is {}", crate::MOST_HOLDS)),
-        Some(_) if !storage => Err("holds is for a storage instrument (single, short)".into()),
+        Some(_) if !storage => Err("holds is for a storage instrument (capacity = \"storage\")".into()),
         _ => Ok(()),
     }
 }

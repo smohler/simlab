@@ -117,7 +117,7 @@ batches = 1
 name = "Cell"
 zone = "cell"
 instruments = [
-  { name = "Hotel", capacity = "single", duration = "short", processing_time = 1.0 },
+  { name = "Hotel", capacity = "storage", processing_time = 1.0 },
   { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
 ]
@@ -127,7 +127,7 @@ instruments = [{ name = "Bin", capacity = "trash" }]
 [[bench]]
 name = "Bay"
 zone = "bay"
-instruments = [{ name = "Spare", capacity = "single", duration = "short", processing_time = 1.0 }]
+instruments = [{ name = "Spare", capacity = "storage", processing_time = 1.0 }]
 "#;
 
     /// Four plates at 0, each kept in the cell.

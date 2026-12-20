@@ -6,7 +6,7 @@ import { svgEl } from "../work/svg.js";
 
 /** Each class's hue, spelled out so every rule in icons.css is findable by its name. */
 export const ICON_TONE: Readonly<Record<ClassId, string>> = {
-  ss: "icon-ss", sl: "icon-sl", ms: "icon-ms", ml: "icon-ml", tr: "icon-tr",
+  st: "icon-st", ss: "icon-ss", sl: "icon-sl", ms: "icon-ms", ml: "icon-ml", tr: "icon-tr",
 };
 
 /** The icon's two paths, for a drawing that has an SVG of its own. */

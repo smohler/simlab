@@ -11,6 +11,10 @@
   overflow: visible;
 }
 
+.icon-st {
+  --icon-c: var(--color-node-st);
+}
+
 .icon-ss {
   --icon-c: var(--color-node-ss);
 }

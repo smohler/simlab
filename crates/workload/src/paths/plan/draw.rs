@@ -10,8 +10,8 @@
 //! visit (`Graph::served_on`, scaled by the plan's figure), so no rule's routing can change what an
 //! experiment needs.
 //!
-//! **The class mix is `Parameters::class_mix`** over Single/Long, Multi/Short and Multi/Long, and
-//! nothing else: a plan is a function of the parameters and the seed ONLY, so changing the lab
+//! **The class mix is `Parameters::class_mix`** over Single/Long, Multi/Short, Multi/Long and
+//! Single/Short (a processing class, not storage, which is its own capacity), and nothing else: a plan is a function of the parameters and the seed ONLY, so changing the lab
 //! never changes the work (slice 1; it used to be weighted by the facility's instrument counts,
 //! the weighting the drawn walk applied per plate). The old `dag::draw` picked uniformly from
 //! all four `DEFAULT_PROCESSING_TYPES`, storage included.
@@ -19,7 +19,7 @@
 
 use super::super::dag::{DagStep, ExperimentDag, SampleId, StepId, close_out, stage};
 use crate::demand::DemandEvent;
-use crate::graph::{DEFAULT_PROCESSING_TYPES, MEASUREMENT_TRAITS, NodeTraits, STORAGE_TRAITS};
+use crate::graph::{MEASUREMENT_TRAITS, MIX_CLASSES, NodeTraits, STORAGE_TRAITS};
 use crate::parameters::Parameters;
 use rand::{Rng, SeedableRng};
 use std::sync::Arc;
@@ -88,18 +88,14 @@ fn processing_round(
     (first..steps.len()).collect()
 }
 
-/// The classes `class_mix` weights, in its order: Single/Long, Multi/Short, Multi/Long.
-fn mix_classes() -> [NodeTraits; 3] {
-    [MEASUREMENT_TRAITS, DEFAULT_PROCESSING_TYPES[0], DEFAULT_PROCESSING_TYPES[1]]
-}
-
 /// A class with probability proportional to its `class_mix` weight, from ONE f64 of the rng
 /// (`validate` refuses a non-finite, negative or all-zero mix). The last class with weight
-/// absorbs rounding at the top of the range.
-fn weighted(mix: &[f64; 3], rng: &mut impl Rng) -> NodeTraits {
+/// absorbs rounding at the top of the range. A weight of 0 is skipped, so the default mix (none
+/// on Single/Short, the fourth) draws exactly what the three-class mix did.
+fn weighted(mix: &[f64; 4], rng: &mut impl Rng) -> NodeTraits {
     let total: f64 = mix.iter().sum();
     let mut r = rng.r#gen::<f64>() * total;
-    let classes = mix_classes();
+    let classes = MIX_CLASSES;
     let mut last = classes[0];
     for (&class, &w) in classes.iter().zip(mix) {
         if w <= 0.0 {

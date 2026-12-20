@@ -9,7 +9,7 @@ export const LAB_SNIPPET = [
   "[[bench]]",
   'name = "Prep"',
   "instruments = [",
-  '  { name = "Plate Hotel", capacity = "single", duration = "short", processing_time = 2 },',
+  '  { name = "Plate Hotel", capacity = "storage", processing_time = 2 },',
   '  { name = "Waste", capacity = "trash" },',
   "]",
 ].join("\n");

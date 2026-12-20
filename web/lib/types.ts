@@ -33,6 +33,7 @@ enum NodeCapacity {
   SingleSample = "singlesample",
   MultiSample = "multisample",
   Trash = "trash",
+  Storage = "storage",
 }
 
 enum NodeDuration {

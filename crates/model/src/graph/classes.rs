@@ -3,7 +3,7 @@
 //! A generated plan is drawn from the parameters and the seed alone (`paths::plan::draw`), so
 //! nothing about the facility reaches the work; `labweek::check_classes` compares the two.
 
-use super::{DEFAULT_PROCESSING_TYPES, Graph, MEASUREMENT_TRAITS, Node, TRASH_TRAITS};
+use super::{Graph, MEASUREMENT_TRAITS, MIX_CLASSES, Node, TRASH_TRAITS};
 use crate::parameters::Parameters;
 
 /// Why a facility with no trash instrument is refused, on every route.
@@ -20,15 +20,15 @@ pub fn has_trash(params: &Parameters) -> bool {
     trash(&Graph::create_nodes(params))
 }
 
-/// Which of the three weighted classes (Single/Long, Multi/Short, Multi/Long, the order of
-/// `Parameters::class_mix`) the random layout holds an instrument of, without building edges.
-pub fn held_classes(params: &Parameters) -> [bool; 3] {
+/// Which of the four weighted classes (Single/Long, Multi/Short, Multi/Long, Single/Short, the
+/// order of `Parameters::class_mix`) the random layout holds an instrument of, without building edges.
+pub fn held_classes(params: &Parameters) -> [bool; 4] {
     held(&Graph::create_nodes(params))
 }
 
 impl Graph {
-    /// Which of the three weighted classes this facility holds an instrument of.
-    pub fn held_classes(&self) -> [bool; 3] {
+    /// Which of the four weighted classes this facility holds an instrument of.
+    pub fn held_classes(&self) -> [bool; 4] {
         held(&self.nodes)
     }
 
@@ -43,9 +43,8 @@ impl Graph {
     }
 }
 
-fn held(nodes: &[Node]) -> [bool; 3] {
-    let has = |t| nodes.iter().any(|n| n.traits == t);
-    [has(MEASUREMENT_TRAITS), has(DEFAULT_PROCESSING_TYPES[0]), has(DEFAULT_PROCESSING_TYPES[1])]
+fn held(nodes: &[Node]) -> [bool; 4] {
+    MIX_CLASSES.map(|t| nodes.iter().any(|n| n.traits == t))
 }
 
 fn trash(nodes: &[Node]) -> bool {
