@@ -15,6 +15,24 @@ pub struct Carriers {
     pub blocked_minutes: f64,
     /// The same figures per finished experiment (`Carriers::counted`).
     pub per_experiment: PerExperiment,
+    /// The plate hotels, on a lab whose instruments state any (`hotel`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hotels: Option<HotelUse>,
+}
+
+/// The plate hotels over a run (`core/carry/hotel.rs`), summed over the instruments that have
+/// one: their slots, the minutes a hotel was full (every slot taken by a plate waiting to go in
+/// or a finished one waiting for a carrier, so a carrier arriving then holds at the door), the
+/// arms' moves (a load between a slot and the instrument) and their minutes, and the swaps (a
+/// finished plate into the slot of the waiting plate the arm took in).
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+pub struct HotelUse {
+    pub instruments: usize,
+    pub slots: usize,
+    pub full_minutes: f64,
+    pub arm_moves: usize,
+    pub arm_minutes: f64,
+    pub swaps: usize,
 }
 
 /// One kind of carrier over a run: its units, the trips they made, the minutes they were busy

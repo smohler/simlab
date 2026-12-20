@@ -25,6 +25,6 @@ pub use runner::{run, run_with_clock, run_with_devices, snapshot, Drift};
 pub use self::core::{Continue, Snapshot};
 pub use byexperiment::{EntryResult, ResultTimes};
 pub use bystep::StepResult;
-pub use carryuse::{CarrierUse, Carriers, PerExperiment};
+pub use carryuse::{CarrierUse, Carriers, HotelUse, PerExperiment};
 pub use dayplan::DayPlan;
 pub use types::{BatchFill, Breakdown, ClassUse, OperatorUse, Deadlines, Outcome, Results, TimeSensitive, TypeUse};

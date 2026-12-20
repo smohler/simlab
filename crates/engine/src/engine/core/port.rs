@@ -200,7 +200,7 @@ impl Core<'_> {
             Kind::Crew(false) => self.crew_wake(),
             Kind::Arrive(exp) => self.arrive(exp),
             Kind::Join { job, node, minutes } => _ = self.arrive_at(job, node, minutes),
-            Kind::Deliver { .. } | Kind::Carriers | Kind::Pickup { .. } => self.carry_event(kind),
+            Kind::Deliver { .. } | Kind::Carriers | Kind::Pickup { .. } | Kind::Shelved(_) => self.carry_event(kind),
             Kind::Release(exp) => self.release_due(exp),
             Kind::Expire(key) => self.expire(key),
             Kind::Timer => self.timer(),

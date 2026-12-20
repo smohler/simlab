@@ -15,6 +15,7 @@
 //!   and the deliveries that came late.
 //! - `doors`: holding at a full door, blocking by a finished plate, stowing for a sibling.
 //! - `swap`: a unit at a blocked door swaps, and small labs with no room anywhere all finish.
+//! - `hotel`: a plate hotel takes the finished plate out, swaps, and never overfills.
 //! - `timetable`: under a plan fixed before the run, a failure's work waits for its repair and an
 //!   instrument may wait for the entry its plan serves next.
 //! - `types`: a step that names an instrument type is served only by that type.
@@ -29,6 +30,7 @@ mod failure;
 mod fcfsrun;
 mod fleet;
 mod hold;
+mod hotel;
 mod hours;
 mod lab;
 mod order;

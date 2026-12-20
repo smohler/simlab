@@ -7,13 +7,14 @@
 //! the oldest move:
 //!
 //! 1. `0` if it empties an instrument at whose door a unit holds plates (`o` is not storage, has a
-//!    finished plate inside, and a unit holds at its door): it frees two resources at once, the
-//!    instrument and the holding unit; else `1`.
+//!    finished plate inside, or in its hotel, and a unit holds at its door): it frees two
+//!    resources at once, the instrument (or a slot of its hotel) and the holding unit; else `1`.
 //! 2. Its cost in carrier minutes, `v + tau + max(0, A - t - v - tau)`: `v` the empty leg of the
 //!    nearest free unit on shift whose kind serves `o` and `d` (the unit the engine sends), and
 //!    `A` when `d` could take the plates in: `t` if `d` is storage or its stack has a place for
 //!    them (a place not taken by plates waiting there; plates a unit holds at its door wait at the
-//!    door, not in the stack); otherwise `t` + the rest of `d`'s service + [`PICKUP_MINUTES`] if a
+//!    door, not in the stack; a hotel is a stack of the slots its finished plates do not take);
+//!    otherwise `t` + the rest of `d`'s service + [`PICKUP_MINUTES`] if a
 //!    finished plate is inside `d` + the minutes of the entries queued at `d` whose experiments
 //!    have no more work left than `j` (they go first under srtf) + the minutes of the moves on a
 //!    unit's way to `d` that were asked for before `m` (ties: the lower experiment, then step).
@@ -79,7 +80,8 @@ pub fn order(ctx: &CarryCtx) -> usize {
 /// Does `m` empty an instrument at whose door a unit holds plates?
 pub fn unblocks(m: &MoveView, ctx: &CarryCtx) -> bool {
     let lab = ctx.lab;
-    !is_storage(lab, m.from) && lab.servers.list[m.from].held > 0 && lab.carriers.iter().any(|u| u.holding && u.at == m.from)
+    let s = &lab.servers.list[m.from];
+    !is_storage(lab, m.from) && (s.held > 0 || s.shelved > 0) && lab.carriers.iter().any(|u| u.holding && u.at == m.from)
 }
 
 /// `m`'s cost in carrier minutes: the empty and loaded legs, and the minutes the unit would hold
@@ -103,9 +105,11 @@ fn ready(m: &MoveView, ctx: &CarryCtx) -> f64 {
 }
 
 /// Has `node`'s stack a place for `plates` more: the plates waiting there, without those a unit
-/// holds at its door, leave room? Any number when it states no stack.
+/// holds at its door, leave room? A hotel's places are its slots its finished plates do not take.
+/// Any number when it states neither.
 fn has_room(lab: &LabState, node: NodeId, plates: u16) -> bool {
-    let Some(stack) = lab.graph.nodes[node].ops.stack else { return true };
+    let (ops, shelved) = (&lab.graph.nodes[node].ops, usize::from(lab.servers.list[node].shelved));
+    let Some(stack) = ops.hotel.map(|h| h.slots.saturating_sub(shelved)).or(ops.stack) else { return true };
     let queued: usize = lab.servers.list[node].queue.iter().map(|e| usize::from(e.plates)).sum();
     let door: usize = lab.carriers.iter().filter(|u| u.holding && u.at == node).filter_map(|u| u.load).map(|l| usize::from(l.plates)).sum();
     queued.saturating_sub(door) + usize::from(plates) <= stack

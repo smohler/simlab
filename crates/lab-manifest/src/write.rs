@@ -80,9 +80,9 @@ fn write_bench(out: &mut String, b: &Bench) {
 /// how it operates (hours, failures, setup, batch, attended minutes, storage, room beside it). Its own serde
 /// skips every default, so only what the lab states is written; a field missing from `ORDER`
 /// is still written, after these, rather than dropped.
-const ORDER: [&str; 17] = [
+const ORDER: [&str; 19] = [
     "name", "capacity", "duration", "type", "processing_time", "hours", "finish_in_hours", "fail_rate",
-    "mtbf", "repair", "setup", "batch", "batch_wait", "load", "unload", "holds", "stack",
+    "mtbf", "repair", "setup", "batch", "batch_wait", "load", "unload", "holds", "stack", "hotel", "hotel_arm",
 ];
 
 fn instrument(i: &Instrument) -> String {

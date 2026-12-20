@@ -31,8 +31,12 @@ impl Core<'_> {
         self.servers.list[node].held = self.carry.inside[&node].len() as u16;
     }
 
-    /// Plate `plate` of `exp` left `node`, if it was inside: once none is, the instrument is free.
+    /// Plate `plate` of `exp` left `node`, if it was inside (or in its hotel, `hotel.rs`): once
+    /// none is inside, the instrument is free.
     pub(in super::super) fn unhold(&mut self, node: NodeId, exp: ExpId, plate: u16) {
+        if self.off_shelf(node, exp, plate) {
+            return;
+        }
         let Some(inside) = self.carry.inside.get_mut(&node) else { return };
         let Some(at) = inside.iter().position(|&x| x == (exp, plate)) else { return };
         inside.swap_remove(at);

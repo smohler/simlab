@@ -92,7 +92,7 @@ impl Core<'_> {
     }
 
     /// `ask` the rule about `node`, whose queue's entries `may` it may start now (`PickCtx`).
-    fn asked<R>(&mut self, node: NodeId, may: &[usize], ask: impl FnOnce(&dyn Session, &PickCtx, &mut dyn RngCore) -> R) -> R {
+    pub(super) fn asked<R>(&mut self, node: NodeId, may: &[usize], ask: impl FnOnce(&dyn Session, &PickCtx, &mut dyn RngCore) -> R) -> R {
         let carriers = self.carrier_views();
         let lab = LabState { graph: self.graph, servers: &self.servers, layout: &self.layout, carriers: &carriers };
         let queue = &self.servers.list[node].queue;

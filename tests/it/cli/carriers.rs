@@ -55,3 +55,16 @@ fn seeds_on_a_carrier_lab_spread_the_carrier_figures() {
     }
     assert!(!stdout(&["--lab", "labs/small.toml", "--seeds", "2"]).contains("per exp"));
 }
+
+/// A lab whose instruments state a hotel prints the hotels' line under the carriers; a carrier lab
+/// without one prints none.
+#[test]
+fn a_hotel_lab_prints_its_hotels_and_a_lab_without_prints_none() {
+    let lab = carrier_lab("hotel");
+    let text = std::fs::read_to_string(&lab).expect("temp lab").replace("processing_time = 30 }", "processing_time = 30, hotel = 2 }");
+    assert!(text.contains("hotel = 2"), "the example lab has an instrument of 30 minutes");
+    std::fs::write(&lab, text).expect("temp lab");
+    let run = stdout(&["--lab", lab.to_str().unwrap(), "--seed", "3"]);
+    assert!(run.contains("  hotels (") && run.contains("arm moves") && run.contains("swaps"), "no hotel line in\n{run}");
+    assert!(!stdout(&["--lab", carrier_lab("nohotel").to_str().unwrap(), "--seed", "3"]).contains("hotels ("));
+}

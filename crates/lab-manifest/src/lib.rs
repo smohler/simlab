@@ -43,7 +43,7 @@ mod validate;
 mod write;
 mod zone;
 
-pub use carry::{Carrier, CarrierKind};
+pub use carry::{Carrier, CarrierKind, DEFAULT_HOTEL_ARM};
 pub use error::Error;
 pub use model::{Bench, Capacity, Duration, Instrument, Lab, Manifest, Transit};
 pub use ops::{parse_hours, Operators, Setup};
