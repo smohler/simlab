@@ -27,8 +27,8 @@ describe("a random facility becomes an editable lab", () => {
 
   it("keeps every bench and instrument, named by class and numbered", () => {
     expect(lab.bench.map((b) => b.instruments.map((i) => i.name))).toEqual([
-      ["Plate hotel 1", "Liquid handler 1"],
-      ["Incubator / reader 1", "Waste 1", "Plate hotel 2"],
+      ["Plate hotel 1", "Centrifuge 1"],
+      ["Incubator 1", "Waste 1", "Plate hotel 2"],
     ]);
     expect(lab.bench[1].instruments[1]).toEqual({ name: "Waste 1", capacity: "trash" });
     expect(lab.bench.flatMap((b) => b.instruments).every((i) => i.processing_time === undefined)).toBe(true);
@@ -65,7 +65,7 @@ describe("edits", () => {
     const before = lab();
     const e = ok(update(before, { bench: 0, index: 1 }, { name: "STAR", duration: "long", processing_time: 42 }));
     expect(instrumentAt(e.lab, e.ref)).toEqual({ name: "STAR", capacity: "multi", duration: "long", processing_time: 42 });
-    expect(before.bench[0].instruments[1].name).toBe("Liquid handler 1");
+    expect(before.bench[0].instruments[1].name).toBe("Centrifuge 1");
   });
 
   it("trash drops its duration, a sample capacity gets one, and an unset time is removed", () => {
@@ -101,7 +101,7 @@ describe("edits", () => {
 
   it("moves to the end of another bench, and drops a bench it leaves empty", () => {
     const e = ok(move(lab(), { bench: 0, index: 1 }, 1));
-    expect(e.lab.bench[1].instruments.map((i) => i.name).at(-1)).toBe("Liquid handler 1");
+    expect(e.lab.bench[1].instruments.map((i) => i.name).at(-1)).toBe("Centrifuge 1");
     expect(e.ref).toEqual({ bench: 1, index: 3 });
     const emptied = ok(move(e.lab, { bench: 0, index: 0 }, 1));
     expect(emptied.lab.bench).toHaveLength(1);
@@ -110,7 +110,7 @@ describe("edits", () => {
 
   it("duplicates beside the original and adds a visible bench", () => {
     const d = ok(duplicate(lab(), { bench: 1, index: 0 }));
-    expect(instrumentAt(d.lab, d.ref)!.name).toBe("Incubator / reader 1 copy");
+    expect(instrumentAt(d.lab, d.ref)!.name).toBe("Incubator 1 copy");
     const b = ok(addBench(lab()));
     expect(b.lab.bench).toHaveLength(3);
     expect(instrumentAt(b.lab, b.ref)).toEqual({ name: "Bench 3 Hotel", capacity: "storage" });

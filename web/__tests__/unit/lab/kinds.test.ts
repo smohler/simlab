@@ -17,7 +17,7 @@ const names = (l: Lab) => l.bench.map((b) => b.instruments.map((i) => i.name));
 
 describe("a lab as kinds", () => {
   it("counts each kind: its type, else its class's everyday name, in the class table's order", () => {
-    expect(kindsOf(lab).map((k) => [k.name, k.id, k.n])).toEqual([["Plate hotel", "st", 1], ["Incubator / reader", "sl", 1], ["Liquid handler", "ms", 2], ["Waste", "tr", 1]]);
+    expect(kindsOf(lab).map((k) => [k.name, k.id, k.n])).toEqual([["Plate hotel", "st", 1], ["Incubator", "sl", 1], ["Liquid handler", "ms", 2], ["Waste", "tr", 1]]);
   });
 
   it("rebuilds it with other counts, each a copy of the kind's instrument, keeping the lab's own fields", () => {
@@ -32,7 +32,7 @@ describe("a lab as kinds", () => {
     expect([0, 1, 2, 3, 4, 5].map((i) => benchFor(i, 6, 3, 0))).toEqual([0, 1, 2, 0, 1, 2]);
     expect([0, 1, 2, 3, 4, 5].map((i) => benchFor(i, 6, 3, 1))).toEqual([0, 0, 1, 1, 2, 2]);
     const kinds = [{ ...kindsOf(lab)[2], n: 3 }, { ...kindsOf(lab)[1], n: 3 }];
-    expect(names(withKinds(lab, kinds, 2, 1))).toEqual([["Liquid handler 1", "Liquid handler 2", "Liquid handler 3"], ["Incubator / reader 1", "Incubator / reader 2", "Incubator / reader 3"]]);
+    expect(names(withKinds(lab, kinds, 2, 1))).toEqual([["Liquid handler 1", "Liquid handler 2", "Liquid handler 3"], ["Incubator 1", "Incubator 2", "Incubator 3"]]);
     expect(balanceOf(withKinds(lab, kinds, 2, 1))).toBe(1);
     expect(balanceOf(withKinds(lab, kinds, 2, 0))).toBe(0);
   });
@@ -48,7 +48,7 @@ describe("a lab as kinds", () => {
   it("starts from a lab for the work: one of each instrument it uses, hotels and a trash, and it runs", () => {
     const start = labForWork([ADHERENT, EXAMPLES[1]]);
     expect(kindsOf(start).map((k) => [k.name, k.n])).toEqual([
-      ["Plate hotel", 2], ["Cell counter", 1], ["Imager", 1], ["Incubator", 1], ["Plate reader", 1], ["Centrifuge", 1], ["Liquid handler", 1], ["Waste", 1]]);
+      ["Plate hotel", 2], ["Plate reader", 1], ["Cell counter", 1], ["Imager", 1], ["Incubator", 1], ["Centrifuge", 1], ["Liquid handler", 1], ["Waste", 1]]);
     expect(walkable(start)).toBeNull();
     expect(kindsOf(labForWork([{ ...EXAMPLES[1], off: true }, EXAMPLES[0]])).map((k) => k.name)).not.toContain("Imager");
   });

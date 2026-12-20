@@ -24,9 +24,9 @@ describe("the Start view's answer for a lab", () => {
 
   it("names each kind's busy share, busiest first, by type when the lab types its instruments", () => {
     const typed = { type_use: [{ class: "Multi/Short", type: "Liquid handler", instruments: 2, busy_pct: 40 }, { class: "Single/Long", type: null, instruments: 3, busy_pct: 70 }] } as unknown as Results;
-    expect(busiest(typed).map((b) => [b.id, b.name, b.pct])).toEqual([["sl", "Incubator / reader", 70], ["ms", "Liquid handler", 40]]);
+    expect(busiest(typed).map((b) => [b.id, b.name, b.pct])).toEqual([["sl", "Incubator", 70], ["ms", "Liquid handler", 40]]);
     const classes = { type_use: [], class_use: [{ class: "Multi/Long", instruments: 1, busy_pct: 12 }, { class: "Trash/Short", instruments: 1, busy_pct: 1 }] } as unknown as Results;
-    expect(busiest(classes).map((b) => [b.id, b.name])).toEqual([["ml", "Extraction robot"], ["tr", "Waste"]]);
+    expect(busiest(classes).map((b) => [b.id, b.name])).toEqual([["ml", "Liquid handler"], ["tr", "Waste"]]);
   });
 
   it("writes minutes as people read them", () => {

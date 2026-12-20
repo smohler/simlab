@@ -102,7 +102,7 @@ fn under_every_rule_a_week_with_carriers_finishes() {
     let text = format!("{arms}[[carrier]]\nname = \"Tech\"\nkind = \"person\"\ncount = 1\n{}", std::fs::read_to_string("labs/small.toml").expect("the example lab"));
     let manifest = lab_manifest::parse(&text).expect("valid lab");
     for name in simlab::scheduler::names() {
-        let mut p = simlab::parameters::Parameters { total_experiments: 60, samples_max: 3, steps_max: 3, fail_rate: 0.05, scheduler_type: name.to_string(), ..crate::harness::round_the_clock() };
+        let mut p = simlab::parameters::Parameters { total_experiments: 120, samples_max: 3, steps_max: 3, fail_rate: 0.05, scheduler_type: name.to_string(), ..crate::harness::round_the_clock() };
         // rms and dms rank recurring tasks, which a generated week has none of: they refuse it by name.
         let Ok((g, events)) = simlab::labweek::scenario(&manifest, &mut p, 11) else {
             assert!(matches!(name, "rms" | "dms"), "{name} refused the week");

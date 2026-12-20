@@ -5,7 +5,7 @@
 import { classKey, type ClassKey, type Instrument, type Lab } from "../labmodel.js";
 import { exampleName } from "../labsheet/classes.js";
 import { meanMinutes } from "../labtiming.js";
-import { platesOf, type ListExperiment } from "./explist.js";
+import { platesOf, readClass, type ListExperiment } from "./explist.js";
 
 const key = (type: string): string => type.trim().toLowerCase();
 
@@ -27,7 +27,8 @@ export function asked(list: readonly ListExperiment[]): Map<ClassKey, Asked[]> {
   for (const e of list) {
     // A single-plate instrument takes a step's plates one at a time, a batch takes them together.
     for (const s of e.stages.flat()) add(s.cls, s.type, e.count * Math.max(1, meanMinutes(s.minutes)) * (s.cls === "sl" ? platesOf(s, e.plates).length : 1));
-    add("sl", e.read.type, e.count * Math.max(1, e.read.minutes) * e.plates);
+    const cls = readClass(e.read);
+    add(cls, e.read.type, e.count * Math.max(1, e.read.minutes) * (cls.startsWith("s") ? e.plates : 1));
   }
   return out;
 }

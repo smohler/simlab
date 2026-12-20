@@ -76,3 +76,19 @@ fn a_single_short_reader_alone_measures_a_generated_week() {
     assert!(!reads.is_empty());
     assert!(reads.iter().all(|r| r.end - r.start > 0.0), "{reads:?}");
 }
+
+/// A file's experiment states its measurement's class (`measure_kind`) beside its type: measured
+/// on the Single/Short plate reader for the reader's own 3 minutes, never on the incubator. Fails
+/// before the field existed (a file's measurement was always Single/Long).
+#[test]
+fn a_file_measures_on_the_class_it_names() {
+    let one = r#"{"samples":1,"measure_kind":"Single/Short","measure_type":"Plate reader","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+    let r = crate::harness::run("fcfs", LAB, &format!(r#"{{"experiments":[{one},{one}]}}"#));
+    assert!(r.rows.iter().all(|w| w.instrument.as_deref() != Some("Incubator")));
+    let reads = r.at("Reader");
+    assert!(reads.len() == 2 && reads.iter().all(|w| w.end - w.start == 3.0), "{reads:?}");
+    let bad = r#"{"experiments":[{"samples":1,"measure_kind":"storage","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
+    let mut p = crate::harness::params("fcfs");
+    let e = simlab::protocol::scenario(&mut p, bad, Some(&lab_manifest::parse(LAB).unwrap()), 1).unwrap_err();
+    assert!(e.contains("measure_kind 'storage' is not a class that measures"), "{e}");
+}

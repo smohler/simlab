@@ -5,13 +5,15 @@
 // handler's the stated bind, magnet and dry times plus pipetting. Washer minutes are estimates: no
 // note states a per-plate total.
 //
-// Classes: a liquid handler, a plate washer and a centrifuge take the plate briefly (Multi/Short); a
-// thermal cycler holds one plate through its program (Single/Long); a plate reader quantifies.
+// Classes say how an instrument takes plates: a liquid handler works a deck of several plates through
+// a protocol (Multi/Long); a plate washer washes one plate at a time (Single/Long); a centrifuge spins
+// several plates briefly (Multi/Short); a thermal cycler holds one plate through its program
+// (Single/Long); a plate reader quantifies one plate in minutes (Single/Short).
 import { step, type ListExperiment, type ListStep } from "../work/explist.js";
 
-const handler = (name: string, minutes: number): ListStep => step(name, "Liquid handler", "ms", minutes);
+const handler = (name: string, minutes: number): ListStep => step(name, "Liquid handler", "ml", minutes);
 const cycler = (name: string, minutes: number): ListStep => step(name, "Thermal cycler", "sl", minutes);
-const quant: ListExperiment["read"] = { name: "Quantify", type: "Plate reader", minutes: 5 };
+const quant: ListExperiment["read"] = { name: "Quantify", type: "Plate reader", minutes: 5, cls: "ss" };
 const prep = (name: string, count: number, stages: ListStep[]): ListExperiment =>
   ({ name, count, plates: 1, dueHours: 8, read: quant, stages: [...stages, handler("Set up quant", 5)].map((s) => [s]) });
 
@@ -22,7 +24,7 @@ const tagmented = [handler("Set up tagmentation", 5), cycler("Tagment", 15), han
 export const TAGMENT = prep("DNA Prep, cleanup on handler", 100, [...tagmented, handler("SPRI size select", 40)]);
 
 /** The same, with the SPRI washes on a magnetic plate washer: beads bound and libraries eluted at the handler. */
-export const WASHER = prep("DNA Prep, cleanup on washer", 100, [...tagmented, handler("Bind beads", 15), step("Wash beads", "Plate washer", "ms", 10), handler("Elute", 5)]);
+export const WASHER = prep("DNA Prep, cleanup on washer", 100, [...tagmented, handler("Bind beads", 15), step("Wash beads", "Plate washer", "sl", 10), handler("Elute", 5)]);
 
 const ligated = [handler("Set up end repair", 5), cycler("End repair, A-tail", 60), handler("Add ligation mix", 5), cycler("Ligate adapters", 15), handler("SPRI cleanup", 25)];
 

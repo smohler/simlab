@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Lab } from "../../lib/labmodel.js";
 import { setBenchZone, setZoneTable, zonesOf } from "../../lib/labsheet/zones.js";
+import { labForWork } from "../../lib/labsheet/kinds.js";
 import { ranIn, tileGroups } from "../../lib/labsheet/cells.js";
 import { EXAMPLES, copyOf, toSubmission } from "../../lib/work/explist.js";
 import { readMinutes } from "../../lib/work/stepmins.js";
@@ -85,6 +86,8 @@ describe("a run on workcells", () => {
 
 describe("a step's minutes as a range", () => {
   const params = json(PAGE_DEFAULTS);
+  // On the lab for the work: its reading is on a Single/Short plate reader, which the random layout lacks.
+  const lab = json(labForWork([EXAMPLES[0]]));
   const withMinutes = (text: string): string => {
     const e = copyOf(EXAMPLES[0]);
     e.stages[0][0].minutes = readMinutes(text)!;
@@ -92,12 +95,12 @@ describe("a step's minutes as a range", () => {
   };
 
   it("is a duration the engine reads", () => {
-    const out = JSON.parse(wasm.describe_experiments(params, withMinutes("10-20"), "", 1n));
+    const out = JSON.parse(wasm.describe_experiments(params, withMinutes("10-20"), lab, 1n));
     expect(out).not.toHaveProperty("error");
   });
 
   it("is refused in the engine's words when it is not one", () => {
-    const out = JSON.parse(wasm.describe_experiments(params, withMinutes("20-10"), "", 1n));
+    const out = JSON.parse(wasm.describe_experiments(params, withMinutes("20-10"), lab, 1n));
     expect(out.error).toContain("min (20) must be less than max (10)");
   });
 });

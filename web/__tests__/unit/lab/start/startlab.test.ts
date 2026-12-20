@@ -39,10 +39,10 @@ beforeEach(() => {
 describe("the Start view's lab editor", () => {
   it("lists each kind with its count, and a count makes the lab a declared one", () => {
     const box = labEditor();
-    expect([...box.querySelectorAll(".lab-kind-name")].map((n) => n.textContent)).toEqual(["Plate hotel", "Incubator / reader", "Liquid handler", "Waste", "Benches"]);
-    change(field(box, "Liquid handler: how many"), "3");
+    expect([...box.querySelectorAll(".lab-kind-name")].map((n) => n.textContent)).toEqual(["Plate hotel", "Incubator", "Centrifuge", "Waste", "Benches"]);
+    change(field(box, "Centrifuge: how many"), "3");
     expect(labDraft()).not.toBeNull();
-    expect(kindsOf(currentLab()!).find((k) => k.name === "Liquid handler")?.n).toBe(3);
+    expect(kindsOf(currentLab()!).find((k) => k.name === "Centrifuge")?.n).toBe(3);
   });
 
   it("sets the random layout's benches and arrangement without declaring it", () => {

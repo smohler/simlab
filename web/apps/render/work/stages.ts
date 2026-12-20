@@ -1,7 +1,7 @@
 // One experiment's stages (lib/work/explist.ts) as tiles: a column per stage, its steps stacked, the
 // measurement last. Under them, when the work splits, the graph the engine will run, drawn as the
 // random week's are (graphs.ts).
-import { CLASS_NAME, STEP_CLASSES, addBeside, chained, platesText, readPlates, removeStep, type ListExperiment, type ListStep, type StepClass } from "../../../lib/work/explist.js";
+import { CLASS_NAME, READ_CLASSES, READ_NAME, STEP_CLASSES, addBeside, chained, platesText, readClass, readPlates, removeStep, type ListExperiment, type ListStep, type ReadClass, type StepClass } from "../../../lib/work/explist.js";
 import { layoutDag } from "../../../lib/work/daglayout.js";
 import { minutesText, minutesTitle, readMinutes } from "../../../lib/work/stepmins.js";
 import { fromDist, meanMinutes, toDist } from "../../../lib/labtiming.js";
@@ -130,9 +130,18 @@ function stepTile(e: ListExperiment, k: number, i: number, edits: Edits): HTMLEl
   return tile;
 }
 
+/** The measurement's class: a reader of one plate at a time, or one loaded with several. */
+function readPick(e: ListExperiment, edits: Edits): HTMLSelectElement {
+  const pick = el("select", "exp-class");
+  pick.setAttribute("aria-label", `${e.read.name}: class`);
+  for (const c of READ_CLASSES) pick.add(new Option(READ_NAME[c], c, false, c === readClass(e.read)));
+  pick.addEventListener("change", () => edits.shape(() => (e.read.cls = pick.value as ReadClass)));
+  return pick;
+}
+
 function readTile(e: ListExperiment, edits: Edits): HTMLElement {
   const tile = el("div", "exp-step");
-  tile.append(...named(e.read, classIcon("sl"), edits), el("span", "exp-class-fixed", CLASS_NAME.sl), minutes(e.read, edits));
+  tile.append(...named(e.read, classIcon(readClass(e.read)), edits), readPick(e, edits), minutes(e.read, edits));
   return tile;
 }
 

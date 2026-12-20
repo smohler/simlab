@@ -58,7 +58,7 @@ fn timetable(lab: &Path, extra: &[&str]) -> Vec<serde_json::Value> {
 
 #[test]
 fn both_example_labs_build_the_facility_they_describe() {
-    for (path, benches, instruments) in [(SMALL, 3, 13), (LARGE, 12, 192)] {
+    for (path, benches, instruments) in [(SMALL, 3, 14), (LARGE, 12, 192)] {
         let g = Graph::from_lab_file(Path::new(path), &Parameters::default()).expect(path);
         let lab = g.lab.as_ref().unwrap();
         assert_eq!((lab.benches.len(), g.nodes.len()), (benches, instruments), "{path}");
@@ -71,7 +71,7 @@ fn a_lab_run_says_which_lab_and_reports_results() {
     let run = simlab(&["--lab", SMALL]);
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     let stdout = String::from_utf8_lossy(&run.stdout);
-    assert!(stdout.contains("Lab: Small Screening Lab (3 benches, 13 instruments"), "{stdout}");
+    assert!(stdout.contains("Lab: Small Screening Lab (3 benches, 14 instruments"), "{stdout}");
     assert!(stdout.contains("Completed:"), "{stdout}");
 }
 

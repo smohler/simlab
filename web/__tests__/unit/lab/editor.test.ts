@@ -53,7 +53,7 @@ describe("the store", () => {
 
   it("looks at the random layout as a lab without declaring one", () => {
     select({ bench: 0, index: 1 });
-    expect(currentLab()!.bench[0].instruments[1].name).toBe("Incubator / reader 1");
+    expect(currentLab()!.bench[0].instruments[1].name).toBe("Incubator 1");
     expect(labDraft()).toBeNull();
   });
 

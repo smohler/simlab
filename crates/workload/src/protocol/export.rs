@@ -84,7 +84,8 @@ fn protocol(e: &DemandEvent, at: Facility) -> Result<Protocol, String> {
         name: None, count: None, due_in: derived.flatten(), samples: dag.samples as usize, steps, submit_time: if derived.is_some() { 0.0 } else { e.time }, priority: e.priority, deadline: e.deadline,
         tickets: tickets(e.tickets)?, class: e.class, task: e.task.clone(), period: e.period, measure: dag.measure.clone(),
         trash: (!dag.trash.is_empty()).then(|| dag.trash.clone()), retrieve_min: storage(&dag.retrieve),
-        measure_type: dag.measurement_type().map(str::to_string), return_min: storage(&dag.returns), measure_min: dag.measurement_minutes().map(|m| units(m, MEASUREMENT_TRAITS)),
+        measure_type: dag.measurement_type().map(str::to_string), return_min: storage(&dag.returns), measure_min: dag.measurement_minutes().map(|m| units(m, dag.measurement_class())),
+        measure_kind: (dag.measurement_class() != MEASUREMENT_TRAITS).then(|| kind_name(dag.measurement_class()).to_string()),
         repeat: None, zone: dag.zone.clone(),
     })
 }

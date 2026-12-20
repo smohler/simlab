@@ -19,7 +19,7 @@ describe("plate lanes", () => {
   it("draws one plate as one line through its steps and its measurement, ending in storage", () => {
     const d = layoutLanes(viability, MINI);
     expect(d.lanes).toEqual([{ plates: [0], y: 8, trash: false }]);
-    expect(d.nodes.map((n) => [n.name, n.x, n.y, n.tone])).toEqual([["Dispense", 32, 8, "ms"], ["Incubate", 56, 8, "sl"], ["Read", 80, 8, "sl"]]);
+    expect(d.nodes.map((n) => [n.name, n.x, n.y, n.tone])).toEqual([["Dispense", 32, 8, "ml"], ["Incubate", 56, 8, "sl"], ["Read", 80, 8, "ss"]]);
     expect([d.w, d.h, d.startX, d.endX]).toEqual([20 + 3 * 24 + 16, 16, 10, 100]);
   });
 
@@ -60,15 +60,15 @@ describe("plate lanes", () => {
   // thrown away. Steps as the engine sends them: retrieve, the three, measure, return.
   it("draws one of the engine's own experiments: its steps by depth, its minutes, its trash", () => {
     const e = fromDag({ samples: 2, rounds: 2, trash: [1], steps: [
-      { class: "Single/Short", samples: [0, 1], deps: [], minutes: 1 },
+      { class: "Storage", samples: [0, 1], deps: [], minutes: 1 },
       { class: "Multi/Short", samples: [0, 1], deps: [0], minutes: 12.4 },
       { class: "Single/Long", samples: [0], deps: [1], minutes: 40 },
       { class: "Multi/Long", samples: [1], deps: [1], minutes: 30 },
       { class: "Single/Long", samples: [0, 1], deps: [2, 3], minutes: 0 },
-      { class: "Single/Short", samples: [0, 1], deps: [4], minutes: 1 },
+      { class: "Storage", samples: [0, 1], deps: [4], minutes: 1 },
     ] });
     expect(e.stages.map((g) => g.map((s) => [s.cls, s.minutes, s.plates]))).toEqual([[["ms", 12, [0, 1]]], [["sl", 40, [0]], ["ml", 30, [1]]]]);
-    expect([e.plates, e.trash, e.read.minutes]).toEqual([2, [1], 0]);
+    expect([e.plates, e.trash, e.read.minutes, e.read.cls]).toEqual([2, [1], 0, "sl"]);
     expect(layoutLanes(e, MINI).lanes.map((l) => [l.plates, l.trash])).toEqual([[[0], false], [[1], true]]);
   });
 });

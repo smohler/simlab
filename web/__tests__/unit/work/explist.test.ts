@@ -9,13 +9,21 @@ describe("a list of experiments", () => {
   it("is a file of counted chains, every plate together, with its names and its due time", () => {
     const [e] = JSON.parse(toSubmission([one()])).experiments;
     expect(e).toEqual({
-      name: "Viability assay", count: 800, samples: 2, due_in: 480, measure_min: 10, measure_type: "Plate reader",
+      name: "Viability assay", count: 800, samples: 2, due_in: 480, measure_min: 10, measure_type: "Plate reader", measure_kind: "Single/Short",
       steps: [
-        { name: "Dispense", type: "Liquid handler", kind: "liquid", samples: [0, 1], deps: [], duration: 15 },
+        { name: "Dispense", type: "Liquid handler", kind: "liquidslow", samples: [0, 1], deps: [], duration: 15 },
         { name: "Incubate", type: "Incubator", kind: "incubate", samples: [0, 1], deps: [0], duration: 60 },
       ],
     });
     expect(JSON.parse(toSubmission([{ ...one(), dueHours: 0 }])).experiments[0]).not.toHaveProperty("due_in");
+  });
+
+  // The engine measures at Single/Long unless the file says otherwise (`measure_kind`), so a read of
+  // that class, or one that states none, writes the file exactly as before the field existed.
+  it("names the measurement's class only when it is not Single/Long", () => {
+    const at = (cls?: "ss" | "sl" | "ml") => JSON.parse(toSubmission([{ ...one(), read: { name: "Read", type: "Reader", minutes: 5, ...(cls ? { cls } : {}) } }])).experiments[0];
+    expect([at(), at("sl")].map((e) => "measure_kind" in e)).toEqual([false, false]);
+    expect([at("ss").measure_kind, at("ml").measure_kind]).toEqual(["Single/Short", "Multi/Long"]);
   });
 
   // A passage discards its old flask after seeding: the file names that plate in `trash`, which the

@@ -2,7 +2,8 @@
 //! stacks existed. The digest below was taken on the engine before they were added (main at
 //! 13154a3); a change to it means such a lab's run changed, which none of that work may do.
 //!
-//! The week is `labs/small.toml` under a generated load with failures, run by five rules, and the
+//! The week is `tests/fixtures/small-pinned.toml` (`labs/small.toml` before #123 corrected its
+//! classes, kept so the example may change without moving this digest) under a generated load with failures, run by five rules, and the
 //! digest covers each run's whole `Results` as JSON (every outcome and its path, every figure), so
 //! a field added to `Results` that a lab without carriers writes out changes it too.
 //!
@@ -24,7 +25,7 @@ fn fnv(bytes: &[u8], mut h: u64) -> u64 {
 
 /// Each rule's run of a seeded week on the small lab, its `Results` as JSON, digested in turn.
 fn digest() -> u64 {
-    let manifest = lab_manifest::load(std::path::Path::new("labs/small.toml")).expect("the example lab");
+    let manifest = lab_manifest::load(std::path::Path::new("tests/fixtures/small-pinned.toml")).expect("the pinned lab");
     let mut h = 0xcbf2_9ce4_8422_2325;
     for rule in ["fcfs", "sjf", "priority", "lookahead", "random"] {
         let mut p = simlab::parameters::Parameters { total_experiments: 150, samples_max: 3, steps_max: 4, fail_rate: 0.05, scheduler_type: rule.to_string(), ..crate::harness::round_the_clock() };

@@ -29,7 +29,7 @@ export const LABS: readonly Choice[] = [
 
 /** An experiment to write from nothing: one step and a reading, on the Work sheet. */
 export const BLANK: ListExperiment = { name: "New experiment", count: 100, plates: 1, dueHours: 0,
-  read: { name: "Read", type: "Plate reader", minutes: 10 }, stages: [[step("New step", "Liquid handler", "ms", 5)]] };
+  read: { name: "Read", type: "Plate reader", minutes: 10, cls: "ss" }, stages: [[step("New step", "Liquid handler", "ml", 5)]] };
 
 /** What the Start check's "Add an experiment" offers: every experiment the Start view knows, once
  * each by name, but those already in the list. */

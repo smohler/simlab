@@ -6,7 +6,7 @@
 // so this is the only place their contract is pinned. The wrong port or a stale binary
 // fails here.
 import { describe, it, expect, beforeAll } from "vitest";
-import { EXAMPLES, toSubmission } from "../../lib/work/explist.js";
+import { EXAMPLES, readClass, toSubmission } from "../../lib/work/explist.js";
 import { typeLab } from "../../lib/work/typelab.js";
 import { kindsOf, labForWork, withKinds } from "../../lib/labsheet/kinds.js";
 import { PAGE_DEFAULTS } from "../../lib/settings/store.js";
@@ -69,17 +69,26 @@ describe("the page's default lab", () => {
   });
 });
 
+/** The lab for the work, five of each instrument, on five benches, mixed. */
+const grownFor = (list: Parameters<typeof labForWork>[0]) => {
+  const lab = labForWork(list);
+  return withKinds(lab, kindsOf(lab).map((k) => ({ ...k, n: 5 })), 5, 0);
+};
+
 // A list of experiments with counts is what the Work sheet's "Experiments" posts.
 describe("experiments with counts", () => {
-  const run = async (experiments: unknown, scheduler_type = "fcfs") => {
-    const body = JSON.stringify({ params: { ...ALWAYS, scheduler_type }, seed: 42, experiments });
+  const run = async (experiments: unknown, scheduler_type = "fcfs", lab?: unknown) => {
+    const body = JSON.stringify({ params: { ...ALWAYS, scheduler_type }, seed: 42, experiments, ...(lab ? { lab } : {}) });
     const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
     return { ok: res.ok, text: await res.text() };
   };
 
-  it("runs each example on the default lab, and every copy of it, and the empty one Start adds", async () => {
+  // The examples read on a Single/Short plate reader, which the default (random) layout never holds
+  // (its first slot is storage), so each runs on the lab for its work, as the Start view gives it,
+  // grown to five of each instrument: about the default layout's 35.
+  it("runs each example on a lab for its work, and every copy of it, and the empty one Start adds", async () => {
     for (const e of [...EXAMPLES, { ...BLANK, dueHours: 8 }]) {
-      const out = await run(JSON.parse(toSubmission([e])));
+      const out = await run(JSON.parse(toSubmission([e])), "fcfs", grownFor([e]));
       expect(out.ok, out.text).toBe(true);
       const r = JSON.parse(out.text).results;
       expect([r.total, r.deadlines.with], e.name).toEqual([e.count, e.count]);
@@ -91,17 +100,23 @@ describe("experiments with counts", () => {
   // runs every copy, and still measures the plate that is kept.
   it("runs an experiment that discards a plate, every copy of it", async () => {
     const e = { ...EXAMPLES[1], trash: [1] };
-    const out = await run(JSON.parse(toSubmission([e])));
+    const out = await run(JSON.parse(toSubmission([e])), "fcfs", labForWork([e]));
     expect(out.ok, out.text).toBe(true);
     expect(JSON.parse(out.text).results.total).toBe(e.count);
   });
 
   // The Start view's choices (lib/workflows/): every workflow and every lab of variants is a week
   // the engine takes, on the default layout and on that layout given the workflow's instruments.
-  it("runs every workflow the Start view offers, every copy of it, on the default lab", async () => {
+  // One whose measurement is on a class the default layout lacks (a Single/Short plate reader) is
+  // refused there by name; the next suite runs it on the lab for its work.
+  it("runs every workflow the Start view offers, every copy of it, on the default lab when it holds the classes", async () => {
     for (const c of [...ONE, ...LABS]) {
       if (c.setup.kind !== "list") continue;
       const out = await run(JSON.parse(toSubmission(c.setup.list)));
+      if (c.setup.list.some((e) => readClass(e.read) === "ss")) {
+        expect([out.ok, out.text.includes("needs a Single/Short")], `${c.id}: ${out.text}`).toEqual([false, true]);
+        continue;
+      }
       expect(out.ok, `${c.id}: ${out.text}`).toBe(true);
       expect(JSON.parse(out.text).results.total, c.id).toBe(c.setup.list.reduce((n, e) => n + e.count, 0));
     }
@@ -117,8 +132,9 @@ describe("experiments with counts", () => {
   });
 
   it("gives edf the due time it ranks on, and refuses it without one", async () => {
-    expect((await run(JSON.parse(toSubmission([EXAMPLES[0]])), "edf")).ok).toBe(true);
-    const none = await run(JSON.parse(toSubmission([{ ...EXAMPLES[0], dueHours: 0 }])), "edf");
+    const lab = labForWork([EXAMPLES[0]]);
+    expect((await run(JSON.parse(toSubmission([EXAMPLES[0]])), "edf", lab)).ok).toBe(true);
+    const none = await run(JSON.parse(toSubmission([{ ...EXAMPLES[0], dueHours: 0 }])), "edf", lab);
     expect([none.ok, none.text.includes("edf needs a deadline")]).toEqual([false, true]);
   });
 });
@@ -144,8 +160,8 @@ describe("a lab to start from for the work", () => {
 describe("a lab given its experiments' instruments", () => {
   it("is taken by the engine, types and all, and refused when it lacks one", async () => {
     const bench = { name: "A", instruments: [
-      { name: "H", capacity: "storage" }, { name: "W", capacity: "trash" }, { name: "M", capacity: "multi", duration: "short" },
-      ...Array.from({ length: 6 }, (_, i) => ({ name: `L${i}`, capacity: "single", duration: "long" })),
+      { name: "H", capacity: "storage" }, { name: "W", capacity: "trash" }, { name: "M", capacity: "multi", duration: "long" },
+      { name: "R", capacity: "single", duration: "short" }, ...Array.from({ length: 6 }, (_, i) => ({ name: `L${i}`, capacity: "single", duration: "long" })),
     ] } as never;
     const e = { ...EXAMPLES[0], count: 60 };
     const lab = typeLab({ lab: {}, transit: {}, bench: [bench] }, [e]);
@@ -160,12 +176,12 @@ describe("a lab given its experiments' instruments", () => {
     for (const c of LABS) {
       if (c.setup.kind !== "list") continue;
       const classes = (cap: string, dur: string | undefined, n: number) => Array.from({ length: n }, (_, i) => ({ name: `${cap}${dur}${i}`, capacity: cap, ...(dur ? { duration: dur } : {}) }));
-      const wide = { name: "B", instruments: [...classes("storage", undefined, 3), ...classes("single", "long", 6), ...classes("multi", "short", 4), ...classes("multi", "long", 4), ...classes("trash", undefined, 1)] } as never;
+      const wide = { name: "B", instruments: [...classes("storage", undefined, 3), ...classes("single", "short", 4), ...classes("single", "long", 6), ...classes("multi", "short", 4), ...classes("multi", "long", 4), ...classes("trash", undefined, 1)] } as never;
       const typed = typeLab({ lab: {}, transit: {}, bench: [wide] }, c.setup.list);
       const res = await fetch(`${BASE}/api/simulate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ params: PAGE_DEFAULTS, seed: 1, lab: typed, experiments: JSON.parse(toSubmission(c.setup.list)) }) });
       expect(res.ok, `${c.id}: ${await res.clone().text()}`).toBe(true);
     }
     const missing = await post(JSON.parse(toSubmission([{ ...e, read: { ...e.read, type: "Imager" } }])));
-    expect([missing.ok, (await missing.text()).includes('needs a Single/Long "Imager"')]).toEqual([false, true]);
+    expect([missing.ok, (await missing.text()).includes('needs a Single/Short "Imager"')]).toEqual([false, true]);
   });
 });

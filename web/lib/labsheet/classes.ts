@@ -26,9 +26,9 @@ export interface ClassRow {
 export const CLASS_ROWS: readonly ClassRow[] = [
   { id: "st", name: "Storage", example: "Plate hotel", timeKey: "single_short_time" },
   { id: "ss", name: "Single/Short", example: "Plate reader", timeKey: "single_short_time" },
-  { id: "sl", name: "Single/Long", example: "Incubator / reader", timeKey: "single_long_time" },
-  { id: "ms", name: "Multi/Short", example: "Liquid handler", timeKey: "multi_short_time" },
-  { id: "ml", name: "Multi/Long", example: "Extraction robot", timeKey: "multi_long_time" },
+  { id: "sl", name: "Single/Long", example: "Incubator", timeKey: "single_long_time" },
+  { id: "ms", name: "Multi/Short", example: "Centrifuge", timeKey: "multi_short_time" },
+  { id: "ml", name: "Multi/Long", example: "Liquid handler", timeKey: "multi_long_time" },
   { id: "tr", name: "Trash", example: "Waste", timeKey: null },
 ];
 
