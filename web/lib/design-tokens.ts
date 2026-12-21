@@ -20,11 +20,11 @@
 
 const NODE = {
   storage: "#f3bd5c", // oklch(0.83 0.13 80)  Storage — sand
-  singleShort: "#dd84af", // oklch(0.72 0.12 350) One plate, short (a plate reader) — rose
-  singleLong: "#708ee2", // oklch(0.66 0.13 268) Measurement — indigo
-  multiShort: "#30c8cf", // oklch(0.76 0.12 200) Liquid handler — cyan
-  multiLong: "#9858b3", // oklch(0.57 0.15 315) Incubator — violet
-  trash: "#d55753", // oklch(0.62 0.16 25)  brick
+  singleShort: "#dd84af", // oklch(0.72 0.12 350) Single/Short — rose
+  singleLong: "#708ee2", // oklch(0.66 0.13 268) Single/Long — indigo
+  multiShort: "#30c8cf", // oklch(0.76 0.12 200) Multi/Short — cyan
+  multiLong: "#9858b3", // oklch(0.57 0.15 315) Multi/Long — violet
+  trash: "#d55753", // oklch(0.62 0.16 25)  Trash — brick
 };
 
 export const DESIGN = {
@@ -37,7 +37,7 @@ export const DESIGN = {
     accent: "#6dbdff", // oklch(0.78 0.14 250)  util series line
     warning: "#f0a646", // oklch(0.78 0.14 70)
 
-    // Node type colors (simulation)
+    // Class colors (simulation): storage, the four processing classes, trash
     nodeStorage: NODE.storage,
     nodeSingleShort: NODE.singleShort,
     nodeSingleLong: NODE.singleLong,
@@ -47,7 +47,7 @@ export const DESIGN = {
 
     // The moving payload. Near-white and the brightest thing on the field, so a
     // dot reads while it sits on ANY node hue. It used to be chartYellow, one
-    // step from the sand storage node, and vanished on exactly the node type
+    // step from the sand storage node, and vanished on exactly the class
     // every experiment starts and ends at.
     dot: "#f7f2ea", // oklch(0.97 0.01 85)
     dotRerouted: "#d55753", // oklch(0.62 0.16 25)  the anomaly reads as alarm

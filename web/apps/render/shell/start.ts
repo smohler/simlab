@@ -105,10 +105,11 @@ function fill(list: HTMLElement, lv: Level, at: At, show: (at: At) => void): voi
 
 const rowsOf = (lv: Level, show: (at: At) => void): HTMLElement[] => lv.rows.map((r) => row(r.title, r.tip, r.id, () => act(r.act, show), r.preview));
 
-/** From one view to another: entering the lab's check starts it from the work's lab when there is
- * none of one's own; leaving an answer stops its study. */
+/** From one view to another: entering the check of the work or of the lab starts from the work's
+ * lab when there is none of one's own, so the work is checked on the lab it will run on; leaving
+ * an answer stops its study. */
 function between(was: Level["view"], now: Level["view"]): void {
-  if (now === "lab" && was !== "lab") startLab();
+  if ((now === "work" || now === "lab") && was !== now) startLab();
   if ((was === "plan" || was === "have") && was !== now) leaveAnswer();
 }
 

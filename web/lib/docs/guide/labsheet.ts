@@ -40,7 +40,7 @@ export const LAB_SHEET_TOPICS: readonly TopicDoc[] = [
     facts: "Lab sheet › Approximate",
     summary: "Benches, instruments per bench, how specialized, and the class mix.",
     body: [
-      "Benches and Instruments per bench set the lab's size. Spread runs from Mixed, every bench holding every class, to Specialized, each bench holding one class. The class table gives, for each of the five classes, an example instrument, its share of the lab and its processing time; select a time to set a fixed value or a distribution.",
+      "Benches and Instruments per bench set the lab's size. Spread runs from Mixed, every bench holding every class, to Specialized, each bench holding one class. The class table gives, for storage, each of the four processing classes and trash, an example instrument, its share of the lab and its processing time; select a time to set a fixed value or a distribution.",
       "Once you declare a lab (by editing it in Exact mode or importing a file), the size, spread and mix are set by that lab and locked here; the class times stay editable. Discard edits returns to the random layout.",
     ],
     see: ["bpa-num", "ipb-num", "dist-balance", "instrument-classes", "dist-model"],

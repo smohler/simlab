@@ -3,7 +3,7 @@
 // and each ends in storage or the trash. Expected positions worked out by hand from MINI
 // (col 24, row 15, pad 8, lead 20, tail 16).
 import { describe, it, expect } from "vitest";
-import { EXAMPLES, copyOf, step, type ListExperiment } from "../../../lib/work/explist.js";
+import { CLASS_NAME, EXAMPLES, copyOf, step, type ListExperiment } from "../../../lib/work/explist.js";
 import { MINI, curve, fromDag, laneGroups, layoutLanes, shortName, stopsOf } from "../../../lib/work/lanes.js";
 
 const [viability, timeCourse, samplePrep] = EXAMPLES;
@@ -70,5 +70,20 @@ describe("plate lanes", () => {
     expect(e.stages.map((g) => g.map((s) => [s.cls, s.minutes, s.plates]))).toEqual([[["ms", 12, [0, 1]]], [["sl", 40, [0]], ["ml", 30, [1]]]]);
     expect([e.plates, e.trash, e.read.minutes, e.read.cls]).toEqual([2, [1], 0, "sl"]);
     expect(layoutLanes(e, MINI).lanes.map((l) => [l.plates, l.trash])).toEqual([[[0], false], [[1], true]]);
+  });
+
+  // A sampled Single/Short step (a single-plate reader) is a step of its own class, named as one; a
+  // class no step may be (storage between retrieval and measurement) is refused by name.
+  it("draws a sampled Single/Short step as one, and refuses a step that is not a processing class", () => {
+    const dag = (cls: string) => ({ samples: 1, rounds: 1, steps: [
+      { class: "Storage", samples: [0], deps: [], minutes: 1 },
+      { class: cls, samples: [0], deps: [0], minutes: 4 },
+      { class: "Single/Short", samples: [0], deps: [1], minutes: 2 },
+      { class: "Storage", samples: [0], deps: [2], minutes: 1 },
+    ] });
+    const e = fromDag(dag("Single/Short"));
+    expect([e.stages[0][0].cls, CLASS_NAME[e.stages[0][0].cls], e.read.cls]).toEqual(["ss", "Single/Short", "ss"]);
+    expect(layoutLanes(e, MINI).nodes.map((n) => n.tone)).toEqual(["ss", "ss"]);
+    expect(() => fromDag(dag("Storage"))).toThrow(/"Storage" is not a processing class/);
   });
 });

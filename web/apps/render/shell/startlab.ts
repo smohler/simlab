@@ -7,8 +7,11 @@ import { walkable, type Lab } from "../../../lib/labmodel.js";
 import { WORK_LAB, balanceOf, everyClass, kindsOf, labForWork, withKinds, type Kind } from "../../../lib/labsheet/kinds.js";
 import { labSketch, moreText } from "../../../lib/week/start.js";
 import { num, setValue } from "../../../lib/settings/store.js";
+import { describe_experiments } from "../../../wasm.js";
 import { workSource } from "../../../lib/work/expfile.js";
+import { toSubmission } from "../../../lib/work/explist.js";
 import { mismatch } from "../../../lib/work/typelab.js";
+import { collectParams, readSeed } from "../state.js";
 import { button, el } from "../editor/dom.js";
 import { currentLab, labDraft, setLab } from "../editor/store.js";
 import { classIcon } from "../widgets/classicon.js";
@@ -124,13 +127,22 @@ function fromNow(): string {
   return !lab ? "random" : lab.lab.name === WORK_LAB ? "work" : "yours";
 }
 
-/** Start from your own lab, a lab for this work (a list's only), or the random layout. */
+/** Whether the random layout takes the work: the engine's own check of it there, as a run on it
+ * would make. A list read on a class the layout holds none of (a Single/Short plate reader) is refused. */
+function randomTakes(): boolean {
+  const list = running();
+  if (!list.length) return true;
+  const out = JSON.parse(describe_experiments(JSON.stringify(collectParams()), toSubmission(list), "", BigInt(readSeed())));
+  return !("error" in out);
+}
+
+/** Start from your own lab, a lab for this work (a list's only), or the random layout when it takes the work. */
 function startFrom(): HTMLElement {
   const now = fromNow();
   if (now === "yours") yours = labDraft();
   const pick = el("select", "pick");
   pick.setAttribute("aria-label", "Start from");
-  const offered = FROM.filter(([v]) => (v !== "yours" || yours) && (v !== "work" || running().length));
+  const offered = FROM.filter(([v]) => (v !== "yours" || yours) && (v !== "work" || running().length) && (v !== "random" || randomTakes()));
   pick.append(...offered.map(([v, t]) => Object.assign(el("option", "", t), { value: v })));
   pick.value = now;
   pick.addEventListener("change", () => setLab(pick.value === "work" ? labForWork(running()) : pick.value === "yours" ? yours : null));
@@ -139,7 +151,12 @@ function startFrom(): HTMLElement {
   return box;
 }
 
-/** Entering "Is this your lab?" with no lab of one's own: start from one for the work, when it is a list. */
+/** The lab the work will run on, for the check of the work and for "Is this your lab?": with no lab
+ * of one's own, or one for the work no one has changed, one for the work as it now is, when it is a
+ * list. A lab someone set up or changed is kept, and what it lacks is said. */
 export function startLab(): void {
-  if (!labDraft() && running().length) setLab(labForWork(running()));
+  const lab = labDraft();
+  if ((lab && lab.lab.name !== WORK_LAB) || !running().length) return;
+  const next = labForWork(running());
+  if (JSON.stringify(next) !== JSON.stringify(lab)) setLab(next);
 }

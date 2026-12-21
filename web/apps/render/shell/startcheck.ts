@@ -1,7 +1,9 @@
 // The Start view's check: the work a choice set up, shown back before any question, so a person can
 // see whether it is theirs. Each experiment in force as plate lanes with its count; when the work
 // arrives and when the lab is staffed (the engine's `burstiness`, `open_hour`/`close_hour`), with
-// the run's own arrivals under them; then "Close enough". Anything more is the Work sheet's.
+// the run's own arrivals under them; then "Close enough". Anything more is the Work sheet's. The
+// work runs, and so is checked, on the lab it will run on: the lab for the work (startlab.ts) when
+// there is none of one's own, following the work as experiments are added or switched on.
 import { BIG } from "../../../lib/work/lanes.js";
 import type { ListExperiment } from "../../../lib/work/explist.js";
 import { num, setValue, setValues } from "../../../lib/settings/store.js";
@@ -12,6 +14,7 @@ import { addExperiment, canSwitchOff, listedNow, setCount, setOn } from "../work
 import { BLANK, addable } from "../../../lib/workflows/index.js";
 import { numField } from "../work/stages.js";
 import { openSheet } from "./sheets.js";
+import { startLab } from "./startlab.js";
 
 /** How work arrives, as the engine's burstiness: 0 even, 0.5 at random, 1 in clumps. */
 const ARRIVING: [string, number][] = [["steadily", 0], ["at random", 0.5], ["in bursts", 1]];
@@ -66,7 +69,7 @@ function head(e: ListExperiment, i: number): HTMLElement {
   tick.type = "checkbox";
   [tick.checked, tick.disabled] = [!e.off, !canSwitchOff(i)];
   tick.setAttribute("aria-label", `${e.name} runs`);
-  tick.addEventListener("change", () => setOn(i, tick.checked));
+  tick.addEventListener("change", () => (setOn(i, tick.checked), startLab()));
   const edit = el("button", "link", "Edit");
   edit.type = "button";
   edit.addEventListener("click", () => openSheet("work"));
@@ -95,6 +98,12 @@ function row(e: ListExperiment, act: () => void): HTMLButtonElement {
   return b;
 }
 
+/** Add one to the work; the lab for the work, while no one has changed it, follows (startlab.ts). */
+function adds(e: ListExperiment): void {
+  addExperiment(e);
+  startLab();
+}
+
 /** "+ Add an experiment", which opens what can be added: one written from nothing (on the Work
  * sheet), or any the Start view knows, each drawn small. */
 function adding(): HTMLElement {
@@ -103,7 +112,7 @@ function adding(): HTMLElement {
   open.type = "button";
   const rows = el("div", "q-list");
   rows.hidden = true;
-  rows.append(row(BLANK, () => (addExperiment(BLANK), openSheet("work"))), ...addable(listedNow()).map((e) => row(e, () => addExperiment(e))));
+  rows.append(row(BLANK, () => (adds(BLANK), openSheet("work"))), ...addable(listedNow()).map((e) => row(e, () => adds(e))));
   open.addEventListener("click", () => (rows.hidden = !rows.hidden));
   box.append(open, rows);
   return box;

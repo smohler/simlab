@@ -6,7 +6,7 @@
 // so this is the only place their contract is pinned. The wrong port or a stale binary
 // fails here.
 import { describe, it, expect, beforeAll } from "vitest";
-import { EXAMPLES, readClass, toSubmission } from "../../lib/work/explist.js";
+import { CLASS_NAME, EXAMPLES, STEP_CLASSES, copyOf, readClass, step, toSubmission } from "../../lib/work/explist.js";
 import { typeLab } from "../../lib/work/typelab.js";
 import { kindsOf, labForWork, withKinds } from "../../lib/labsheet/kinds.js";
 import { PAGE_DEFAULTS } from "../../lib/settings/store.js";
@@ -94,6 +94,15 @@ describe("experiments with counts", () => {
       expect([r.total, r.deadlines.with], e.name).toEqual([e.count, e.count]);
       expect(r.deadlines.met / r.deadlines.with, e.name).toBeGreaterThan(0.8);
     }
+  });
+
+  // The Work editor makes a step of any of the four processing classes; the engine takes each, a
+  // Single/Short step as well, on the lab for its work, and runs every copy.
+  it("runs a step of each of the four processing classes, Single/Short too, every copy", async () => {
+    const e = { ...copyOf(EXAMPLES[0]), stages: STEP_CLASSES.map((c) => [step(`${CLASS_NAME[c]} step`, `${CLASS_NAME[c]} type`, c, 5)]) };
+    const out = await run(JSON.parse(toSubmission([e])), "fcfs", labForWork([e]));
+    expect(out.ok, out.text).toBe(true);
+    expect(JSON.parse(out.text).results.total).toBe(e.count);
   });
 
   // A plate the list discards goes to the trash, not to the measurement: the engine takes the file,

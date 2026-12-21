@@ -5,9 +5,11 @@
 import { classKey, type ClassKey, type Instrument, type Lab } from "../labmodel.js";
 import { exampleName } from "../labsheet/classes.js";
 import { meanMinutes } from "../labtiming.js";
-import { platesOf, readClass, type ListExperiment } from "./explist.js";
+import { platesOf, readClass, type ListExperiment, type StepClass } from "./explist.js";
 
 const key = (type: string): string => type.trim().toLowerCase();
+/** A class of one plate at a time: Single/Short or Single/Long. */
+const single = (cls: StepClass): boolean => cls === "ss" || cls === "sl";
 
 interface Asked {
   type: string;
@@ -25,10 +27,10 @@ export function asked(list: readonly ListExperiment[]): Map<ClassKey, Asked[]> {
     else of.push({ type: type.trim(), minutes });
   };
   for (const e of list) {
-    // A single-plate instrument takes a step's plates one at a time, a batch takes them together.
-    for (const s of e.stages.flat()) add(s.cls, s.type, e.count * Math.max(1, meanMinutes(s.minutes)) * (s.cls === "sl" ? platesOf(s, e.plates).length : 1));
+    // A single-plate instrument (Single/Short or Single/Long) takes a step's plates one at a time, a batch takes them together.
+    for (const s of e.stages.flat()) add(s.cls, s.type, e.count * Math.max(1, meanMinutes(s.minutes)) * (single(s.cls) ? platesOf(s, e.plates).length : 1));
     const cls = readClass(e.read);
-    add(cls, e.read.type, e.count * Math.max(1, e.read.minutes) * (cls.startsWith("s") ? e.plates : 1));
+    add(cls, e.read.type, e.count * Math.max(1, e.read.minutes) * (single(cls) ? e.plates : 1));
   }
   return out;
 }

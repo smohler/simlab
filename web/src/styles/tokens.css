@@ -71,8 +71,9 @@
   --color-warning: oklch(0.78 0.13 70);
   --color-ok: oklch(0.75 0.12 155);
 
-  /* The five instrument classes, as the canvas paints them (lib/design-tokens.ts NODE, the
-     same OKLCH), so a swatch in the chrome names the class its node on the canvas is. */
+  /* Storage, the four processing classes and trash, as the canvas paints them
+     (lib/design-tokens.ts NODE, the same OKLCH), so a swatch in the chrome names
+     the class its node on the canvas is. */
   --color-node-st: oklch(0.83 0.13 80);
   --color-node-ss: oklch(0.72 0.12 350);
   --color-node-sl: oklch(0.66 0.13 268);

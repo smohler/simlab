@@ -54,8 +54,8 @@ export function arrangementUnavailable(b: Base): string | null {
   return b.lab ? "A declared lab fixes its own arrangement." : null;
 }
 
-/** The random layout's five kinds (storage and the classes it holds), in the legend's order. */
-const CLASSES = ["st", "sl", "ms", "ml", "tr"] as const;
+/** Storage, the four processing classes and trash, in the class table's order (lib/labsheet/classes.ts). */
+const CLASSES = ["st", "ss", "sl", "ms", "ml", "tr"] as const;
 export type ClassTone = (typeof CLASSES)[number];
 
 /** A sketch of the benches: each column a bench, each dot an instrument's class. Mixed benches

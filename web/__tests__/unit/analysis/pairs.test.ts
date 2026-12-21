@@ -38,11 +38,13 @@ describe("bench arrangement", () => {
     expect(arrangementUnavailable(base())).toBeNull();
   });
 
+  // Storage, all four processing classes (Single/Short too) and trash, in the class table's order.
   it("sketches one of each class per mixed bench, one class per specialized bench", () => {
-    expect(benchSketch(false, 2, 3)).toEqual([["st", "sl", "ms"], ["st", "sl", "ms"]]);
-    expect(benchSketch(true, 3, 2)).toEqual([["st", "st"], ["sl", "sl"], ["ms", "ms"]]);
+    expect(benchSketch(false, 2, 3)).toEqual([["st", "ss", "sl"], ["st", "ss", "sl"]]);
+    expect(benchSketch(true, 3, 2)).toEqual([["st", "st"], ["ss", "ss"], ["sl", "sl"]]);
     expect(benchSketch(true, 40, 40)).toHaveLength(6);
-    expect(benchSketch(false, 1, 7)).toEqual([["st", "sl", "ms", "ml", "tr"]]);
+    expect(benchSketch(true, 40, 40).map((b) => b[0])).toEqual(["st", "ss", "sl", "ms", "ml", "tr"]);
+    expect(benchSketch(false, 1, 7)).toEqual([["st", "ss", "sl", "ms", "ml", "tr"]]);
   });
 });
 

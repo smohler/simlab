@@ -7,6 +7,13 @@ import { getValue, resetStore, setValue } from "../../../../lib/settings/store.j
 import { EXAMPLES } from "../../../../lib/work/explist.js";
 import { shortName } from "../../../../lib/work/lanes.js";
 import { ADHERENT } from "../../../../lib/workflows/culture.js";
+import { BRANCHES } from "../../../../lib/week/start.js";
+import { labDraft, setLab } from "../../../../apps/render/editor/store.js";
+import { mountStart } from "../../../../apps/render/shell/start.js";
+
+// The Lab sheet brings in the shipped lab files, which only the bundler reads; the Start view needs
+// only its "open in Exact".
+vi.mock("../../../../apps/render/editor/labsheet.js", () => ({ openExactLab: vi.fn() }));
 import { checkView } from "../../../../apps/render/shell/startcheck.js";
 import { listedNow, startList } from "../../../../apps/render/work/listpane.js";
 
@@ -69,5 +76,23 @@ describe("the Start view's check", () => {
     const view = checkView(() => done++);
     [...view.querySelectorAll("button")].find((b) => b.textContent === "Close enough")!.click();
     expect(done).toBe(1);
+  });
+});
+
+// A list's work is checked on the lab it will run on: choosing it in the Start view's list starts
+// from the lab for the work when there is none of one's own, so the check's run is not refused on
+// the random layout, which holds no Single/Short plate reader.
+describe("the Start view's check of a list", () => {
+  it("runs on the lab for the work from the moment it is shown", () => {
+    setLab(null);
+    const host = document.createElement("div");
+    document.body.append(host);
+    mountStart(host);
+    const click = (text: string) => [...host.querySelectorAll<HTMLButtonElement>("button.q")].find((b) => b.querySelector(".q-title")?.textContent === text)!.click();
+    click(BRANCHES[0].title);
+    click(BRANCHES[0].choices[0].title);
+    expect(host.querySelector(".start-title")?.textContent).toBe("Is this your experiment?");
+    expect(labDraft()?.lab.name).toBe("A lab for this work");
+    host.remove();
   });
 });

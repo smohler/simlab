@@ -1,6 +1,8 @@
 // Geometry and node positioning logic
 import type { Graph, Layout, Node, NodeTraits, Pt, Rect } from "../../lib/types.js";
 import { DESIGN } from "../../lib/design-tokens.js";
+import { classIdOf } from "../../lib/icons.js";
+import type { ClassId } from "../../lib/labsheet/classes.js";
 
 const MARGIN = 48;
 const GAP = 24;
@@ -112,12 +114,10 @@ export function facilityMode(graph: Graph, focus: number | null | undefined): Fa
 
 const OVERVIEW: () => Layout = () => ({ benches: [], pos: new Map() });
 
-/** Storage first and trash last, the order a plate meets them (shell/benchgrid.ts orders marks so too). */
-const RING_ORDER = ["singlesample-shortduration", "multisample-shortduration", "multisample-longduration", "singlesample-longduration"];
-const ringRank = (t: NodeTraits): number => {
-  const i = RING_ORDER.indexOf(`${t.capacity}-${t.duration}`);
-  return i < 0 ? RING_ORDER.length : i;
-};
+/** Storage first, then the four processing classes, and trash last, the order a plate meets them
+ * (shell/benchgrid.ts orders marks so too). */
+const RING_ORDER: readonly ClassId[] = ["st", "ss", "ms", "ml", "sl", "tr"];
+const ringRank = (t: NodeTraits): number => RING_ORDER.indexOf(classIdOf(t));
 
 // A drilled-into bench's instruments go round an ellipse, not into the whole-lab rows: one bench
 // has about one instrument per class, so the rows collapsed into a single column and every path

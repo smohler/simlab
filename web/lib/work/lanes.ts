@@ -4,7 +4,7 @@
 // them, so the lines join at it. Each line starts at a plate and ends in storage, or in the trash
 // for a plate the experiment discards; the measurement is the last stop of every plate it reads.
 // Pure numbers and strings, like daglayout.ts: apps/render/widgets/lanes.ts draws them as SVG.
-import { platesOf, readClass, type ListExperiment, type ReadClass, type StepClass } from "./explist.js";
+import { STEP_CLASSES, platesOf, readClass, type ListExperiment, type StepClass } from "./explist.js";
 import { levels, toneOf, type DagJson } from "./daglayout.js";
 import { minutesText } from "./stepmins.js";
 
@@ -45,7 +45,7 @@ export interface LaneNode {
   name: string;
   /** The instrument type it needs ("Incubator"), or "" for any of its class. */
   type: string;
-  /** Its class's tone (`ms`, `sl`, `ml`): the measurement is Single/Long. */
+  /** Its class's tone (`ss`, `sl`, `ms`, `ml`), the measurement's as well as a step's. */
   tone: string;
   /** Its minutes as the Work sheet writes them ("15", "10–20"); "" for the instrument's own time. */
   minutes: string;
@@ -118,6 +118,14 @@ export function layoutLanes(e: ListExperiment, m: LaneMetrics): LaneDrawing {
   return { w: m.lead + stops.length * m.col + m.tail, h: 2 * m.pad + (lanes.length - 1) * m.row, lanes, nodes, paths: points.map(curve), startX, endX };
 }
 
+/** A sampled step's class as one of the four a step may name; storage or trash between the
+ * retrieval and the measurement is refused by name rather than drawn as a step it is not. */
+function stepClassOf(cls: string): StepClass {
+  const tone = toneOf(cls);
+  if (!(STEP_CLASSES as readonly string[]).includes(tone)) throw new Error(`"${cls}" is not a processing class`);
+  return tone as StepClass;
+}
+
 /** One of the engine's own experiments (WASM `sample_dags`) as a listed one, to be drawn as lanes:
  * its processing steps (between the retrieval and the measurement), each in the stage of its
  * depth and named by its class, its measurement, and the plates it throws away. */
@@ -125,8 +133,8 @@ export function fromDag(dag: DagJson): ListExperiment {
   const inner = dag.steps.slice(1, -2), at = (i: number) => i - 1;
   const lvl = levels(inner.map((s) => ({ ...s, deps: s.deps.filter((d) => d > 0).map(at) })));
   const stages: ListExperiment["stages"] = [];
-  inner.forEach((s, i) => (stages[lvl[i]] ??= []).push({ name: s.class, type: "", cls: toneOf(s.class) as StepClass, minutes: Math.round(s.minutes ?? 0), plates: s.samples }));
+  inner.forEach((s, i) => (stages[lvl[i]] ??= []).push({ name: s.class, type: "", cls: stepClassOf(s.class), minutes: Math.round(s.minutes ?? 0), plates: s.samples }));
   const read = dag.steps[dag.steps.length - 2];
-  return { name: "", count: 1, plates: dag.samples, dueHours: 0, stages, trash: dag.trash ?? [], read: { name: read.class, type: "", minutes: Math.round(read.minutes ?? 0), cls: toneOf(read.class) as ReadClass } };
+  return { name: "", count: 1, plates: dag.samples, dueHours: 0, stages, trash: dag.trash ?? [], read: { name: read.class, type: "", minutes: Math.round(read.minutes ?? 0), cls: stepClassOf(read.class) } };
 }
 
