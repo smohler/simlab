@@ -73,13 +73,13 @@ fn mixed_and_specialized_benches_spread_differently() {
     let mixed_types: Vec<_> = (0..5).map(|b| bench_types(&mixed, b, 5)).collect();
     let spec_types: Vec<_> = (0..5).map(|b| bench_types(&specialized, b, 5)).collect();
 
-    let every_slot = ["liquid", "liquidslow", "measure", "storage", "trash"];
+    let every_slot = ["Multi/Long", "Multi/Short", "Single/Long", "Storage", "Trash"];
 
     assert_ne!(mixed_types, spec_types, "dist_balance does not reach the layout");
     assert!(mixed_types.iter().all(|b| *b == mixed_types[0]), "balance 0.0: benches are alike");
     assert_eq!(mixed_types[0], every_slot, "balance 0.0: one instrument of every slot per bench");
     assert!(spec_types.iter().all(|b| b.iter().all(|t| *t == b[0])), "balance 1.0: one slot each");
-    assert_eq!(spec_types[3][0], "liquidslow", "bench 3 must specialize in slot 3 % 5");
+    assert_eq!(spec_types[3][0], "Multi/Long", "bench 3 must specialize in slot 3 % 5");
 }
 
 /// Never a default: a kind the host adds without updating the table must stop the run
@@ -88,43 +88,53 @@ fn mixed_and_specialized_benches_spread_differently() {
 fn an_unknown_kind_is_rejected_and_names_it() {
     let err = operation_for("centrifuge").expect_err("an unmapped kind must not resolve");
     assert!(err.contains("unknown kind 'centrifuge'"), "{err}");
-    assert!(err.contains("liquidslow"), "the error must list the valid kinds: {err}");
-    assert_eq!(KIND_OPS.len(), 8, "the host's 7 kinds and the Single/Short class");
+    assert!(err.contains("Multi/Long"), "the error must list the classes: {err}");
+    assert_eq!(CLASS_OPS.len(), 6, "the four processing classes, Storage and Trash");
     assert!(kind_names().iter().all(|k| operation_for(k).is_ok()), "every listed kind resolves");
 }
 
-/// Two host kinds sharing one node type must land on ONE instrument advertising both
-/// operations — the host's Single/Long device is its measurement device AND its
-/// incubator (`traits.rs:180`) — and a slot whose kinds request the same operation
-/// must advertise it once, not twice.
+/// #139: a step names its class, on the fleet as in a file. The instrument words a file once
+/// used are gone from the table, so they are refused here as the host refuses them; a class
+/// reads in any case, spaces around the slash allowed, as the host reads it.
 #[test]
-fn kinds_sharing_a_node_type_share_one_device() {
+fn the_retired_instrument_words_are_refused_and_a_class_reads_in_any_case() {
+    for word in ["liquid", "liquidfast", "liquidslow", "incubate", "measure"] {
+        assert!(operation_for(word).is_err(), "'{word}' is no class");
+    }
+    assert_eq!(operation_for("multi / long"), Ok(Operation::Dispense));
+    assert_eq!(operation_for("storage"), Ok(Operation::Wait));
+}
+
+/// The Single/Long device is the random layout's measurement station AND its incubator,
+/// so it advertises both operations, Read first; every other device advertises its class's
+/// one operation, once.
+#[test]
+fn the_measuring_device_also_reads() {
     let lab = build(&spec(5, 5, 0.0)).unwrap();
     let ops = |t: &str| {
         let d = lab.equipment.iter().find(|e| e.device_type == t).expect("slot present");
         d.operations.clone()
     };
-    assert_eq!(ops("measure"), [Operation::Read, Operation::Incubate], "one Single/Long device");
-    assert_eq!(ops("liquid"), [Operation::Transfer], "liquid + liquidfast dedupe to one op");
-    assert_eq!(ops("storage"), [Operation::Wait], "storage does no chemistry");
-    assert_eq!(ops("trash"), [Operation::Wait], "nor does trash");
+    assert_eq!(ops("Single/Long"), [Operation::Read, Operation::Incubate], "one Single/Long device");
+    assert_eq!(ops("Multi/Short"), [Operation::Transfer], "the fast liquid handler");
+    assert_eq!(ops("Storage"), [Operation::Wait], "storage does no chemistry");
+    assert_eq!(ops("Trash"), [Operation::Wait], "nor does trash");
 }
 
-/// The whole table, pinned. This map is duplicated in `workflow::operation` (a
-/// submitted STEP's requested op) and the two MUST agree: a step whose op no device of
-/// that kind advertises is silently scheduled onto whichever other slot happens to
-/// list it, so the run finishes on the wrong instrument class and only the reported
-/// numbers are wrong. That is not a failure any other assertion in the batch catches.
+/// The whole table, pinned. `workflow::operation` (a submitted STEP's requested op) reads
+/// it, and the host's `stamps::operation_name` must agree with it for a visit that does not
+/// measure: a step whose op no device of that class advertises is silently scheduled onto
+/// whichever other slot happens to list it, so the run finishes on the wrong instrument
+/// class and only the reported numbers are wrong. That is not a failure any other assertion
+/// in the batch catches.
 #[test]
 fn every_kind_maps_to_its_pinned_operation() {
     let want = [
-        ("storage", Operation::Wait),
-        ("measure", Operation::Read),
-        ("incubate", Operation::Incubate),
-        ("liquid", Operation::Transfer),
-        ("liquidfast", Operation::Transfer),
-        ("liquidslow", Operation::Dispense),
-        ("trash", Operation::Wait),
+        ("Storage", Operation::Wait),
+        ("Single/Long", Operation::Incubate),
+        ("Multi/Short", Operation::Transfer),
+        ("Multi/Long", Operation::Dispense),
+        ("Trash", Operation::Wait),
         ("Single/Short", Operation::Read),
     ];
     for (kind, op) in want {
@@ -133,14 +143,14 @@ fn every_kind_maps_to_its_pinned_operation() {
     assert_eq!(kind_names().len(), want.len(), "a kind was added without pinning its operation");
 }
 
-/// #135: storage is named storage, and Single/Short is a reader of its own. The slot the
-/// ratios call first is the storage hotel (`device_type` "storage", advertising only Wait);
-/// Single/Short is a slot of its own whose device registers under the host's name for the
-/// class and reads, so a second class reads besides Single/Long. These ratios give Single/Short
-/// no share, so no layout of them builds one.
+/// #135, #139: storage is named Storage, and Single/Short is a reader of its own. The slot
+/// the ratios call first is the storage hotel (`device_type` "Storage", advertising only
+/// Wait); Single/Short is a slot of its own whose device registers under the host's name for
+/// the class and reads, so a second class reads besides Single/Long. These ratios give
+/// Single/Short no share, so no layout of them builds one.
 #[test]
 fn storage_is_named_storage_and_single_short_is_a_reader() {
-    assert_eq!((slot_type(0), slot_ops(0)), ("storage", vec![Operation::Wait]));
+    assert_eq!((slot_type(0), slot_ops(0)), ("Storage", vec![Operation::Wait]));
     assert_eq!((slot_type(5), slot_ops(5)), ("Single/Short", vec![Operation::Read]));
     let readers: Vec<usize> = (0..=5).filter(|&s| slot_ops(s).contains(&Operation::Read)).collect();
     assert_eq!(readers, [1, 5], "Single/Long and Single/Short read");
@@ -189,7 +199,7 @@ fn a_single_short_share_lays_out_readers_as_the_host_does() {
     let mixed = Facility { node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..spec(2, 10, 0.0) };
     let lab = build(&mixed).unwrap();
     let bench: Vec<&str> = lab.equipment[..10].iter().map(|e| e.device_type.as_str()).collect();
-    assert_eq!(bench, ["storage", "storage", "storage", "measure", "measure", "liquid", "liquid", "liquidslow", "trash", "Single/Short"]);
+    assert_eq!(bench, ["Storage", "Storage", "Storage", "Single/Long", "Single/Long", "Multi/Short", "Multi/Short", "Multi/Long", "Trash", "Single/Short"]);
     let apart = Facility { node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..spec(6, 4, 1.0) };
     assert_eq!(bench_types(&build(&apart).unwrap(), 5, 4), ["Single/Short"; 4]);
 }

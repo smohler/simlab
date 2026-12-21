@@ -10,15 +10,15 @@ use std::collections::HashSet;
 /// One experiment, four samples: a diverging pair that both depend on stage 0 and
 /// re-converge at stage 3. Also the diamond fixture — same shape.
 const FORK: &str = r#"{"experiments":[{"samples":4,"steps":[
-    {"kind":"liquid","samples":[0,1,2,3],"deps":[]},
-    {"kind":"incubate","samples":[0,1],"deps":[0]},
-    {"kind":"incubate","samples":[2,3],"deps":[0]},
-    {"kind":"liquid","samples":[0,1,2,3],"deps":[1,2]}]}]}"#;
+    {"kind":"Multi/Short","samples":[0,1,2,3],"deps":[]},
+    {"kind":"Single/Long","samples":[0,1],"deps":[0]},
+    {"kind":"Single/Long","samples":[2,3],"deps":[0]},
+    {"kind":"Multi/Short","samples":[0,1,2,3],"deps":[1,2]}]}]}"#;
 
 /// Two stages over the SAME samples with no declared dep between them.
 const SHARED: &str = r#"{"experiments":[{"samples":2,"steps":[
-    {"kind":"incubate","samples":[0,1],"deps":[]},
-    {"kind":"liquidslow","samples":[0,1],"deps":[]}]}]}"#;
+    {"kind":"Single/Long","samples":[0,1],"deps":[]},
+    {"kind":"Multi/Long","samples":[0,1],"deps":[]}]}]}"#;
 
 fn dsl(text: &str) -> WorkflowDsl {
     from_json(text).expect("valid submission")
@@ -111,8 +111,8 @@ fn two_stages_sharing_a_sample_stay_unordered() {
 /// the same edge share a token and net links them.
 #[test]
 fn two_experiments_share_no_edge() {
-    let one = r#"{"samples":2,"steps":[{"kind":"liquid","samples":[0,1],"deps":[]},
-        {"kind":"measure","samples":[0,1],"deps":[0]}]}"#;
+    let one = r#"{"samples":2,"steps":[{"kind":"Multi/Short","samples":[0,1],"deps":[]},
+        {"kind":"Single/Short","samples":[0,1],"deps":[0]}]}"#;
     let g = graph(&format!(r#"{{"experiments":[{one},{one}]}}"#));
     assert_eq!(g.nodes.len(), 10, "two experiments of 2 declared + 3 implicit stages");
     let crossing = g.edges.iter().find(|e| e.from[..2] != e.to[..2]);
@@ -126,8 +126,8 @@ fn two_experiments_share_no_edge() {
 #[test]
 fn a_declared_duration_is_honored_and_an_omitted_one_carries_no_key() {
     let text = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"incubate","samples":[0],"deps":[],"duration":240.0},
-        {"kind":"liquid","samples":[0],"deps":[0]}]}]}"#;
+        {"kind":"Single/Long","samples":[0],"deps":[],"duration":240.0},
+        {"kind":"Multi/Short","samples":[0],"deps":[0]}]}]}"#;
     let d = dsl(text);
     assert_eq!(d.steps[1].parameters["duration_min"].as_f64(), Some(240.0));
     for i in [0, 2, 3, 4] {
@@ -141,7 +141,7 @@ fn every_advertised_kind_maps_to_an_operation() {
     for name in crate::lab::kind_names() {
         assert!(operation(name).is_ok(), "advertised kind '{name}' does not map");
     }
-    assert!(operation("centrifuge").unwrap_err().contains("incubate"), "must list valid kinds");
+    assert!(operation("centrifuge").unwrap_err().contains("Single/Long"), "must list the classes");
 }
 
 /// A forward dep cannot be tolerated: net reads direction from definition order,
@@ -149,10 +149,10 @@ fn every_advertised_kind_maps_to_an_operation() {
 #[test]
 fn a_forward_or_self_dependency_and_an_empty_submission_are_rejected() {
     let forward = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[1]},
-        {"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[1]},
+        {"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     let itself = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[0]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[0]}]}]}"#;
     for text in [forward, itself] {
         let e = from_json(text).expect_err("should have been rejected");
         assert!(e.contains("not earlier than it"), "{e}");

@@ -31,10 +31,10 @@ use crate::workflow::{Protocol, Step, Submission};
 /// classes and ignore the weights). Pinning every round to one kind would pile the whole
 /// run onto one instrument class and misreport facility utilization.
 ///
-/// Table order breaks ties, so equal weights on the first three give `liquid`, `liquidslow`,
-/// `incubate`, the order the cycle had.
+/// Table order breaks ties, so equal weights on the first three give Multi/Short, Multi/Long,
+/// Single/Long, the order the cycle had.
 const PROCESSING_KINDS: [(&str, usize); 4] =
-    [("liquid", 1), ("liquidslow", 2), ("incubate", 0), ("Single/Short", 3)];
+    [("Multi/Short", 1), ("Multi/Long", 2), ("Single/Long", 0), ("Single/Short", 3)];
 
 /// Smooth weighted round-robin over [`PROCESSING_KINDS`]: each round adds every kind's
 /// weight to its credit and takes the kind with the most, which pays the total back. Over

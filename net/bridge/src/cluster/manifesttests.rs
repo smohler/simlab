@@ -9,7 +9,7 @@ use shared::models::device::lab::{EquipmentEntry, LabConfig};
 use shared::models::operation::Operation;
 
 /// The literal both sides of `devices.json` pin (contract section 1).
-const CONTRACT: &str = r#"[{"id":"sim-device-1","device_type":"storage","operations":["wait"],"seed":10928826763825130357},{"id":"sim-device-2","device_type":"measure","operations":["read","incubate"],"seed":10928827863336758584}]"#;
+const CONTRACT: &str = r#"[{"id":"sim-device-1","device_type":"Storage","operations":["wait"],"seed":10928826763825130357},{"id":"sim-device-2","device_type":"Single/Long","operations":["read","incubate"],"seed":10928827863336758584}]"#;
 
 fn facility() -> Facility {
     Facility {
@@ -131,8 +131,8 @@ fn the_contract_literal_round_trips_through_device_spec() {
     let parsed: Vec<DeviceSpec> = serde_json::from_str(CONTRACT).expect("the literal parses");
     assert_eq!(parsed[1].operations, ["read", "incubate"]);
     let lab = LabConfig::new("x".to_string(), vec![
-        EquipmentEntry::new("sim-device-1".to_string(), "storage".to_string(), vec![Operation::Wait]),
-        EquipmentEntry::new("sim-device-2".to_string(), "measure".to_string(), vec![Operation::Read, Operation::Incubate]),
+        EquipmentEntry::new("sim-device-1".to_string(), "Storage".to_string(), vec![Operation::Wait]),
+        EquipmentEntry::new("sim-device-2".to_string(), "Single/Long".to_string(), vec![Operation::Read, Operation::Incubate]),
     ]);
     assert_eq!(manifest::devices_json(&lab, 42), CONTRACT);
 }

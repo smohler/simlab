@@ -4,66 +4,63 @@
 //! Two things here are load-bearing and neither can be imported, because the bridge
 //! deliberately does NOT depend on the host crate (T-211 cut that edge):
 //!
-//! 1. **The kind vocabulary.** Kinds arrive as strings (`crates/workload/src/protocol/kinds.rs` `KINDS`),
-//!    so the 7, and `Single/Short` (the host's `kind_name` for that class, which has no
-//!    kind word), are restated in [`KIND_OPS`] — ONE table, because a wrong entry
-//!    produces a plausible number rather than a failure. An unknown kind is a hard
-//!    error naming it; a default would silently run a step on the wrong instrument.
+//! 1. **The class vocabulary.** A step's kind arrives as a string, the class it names
+//!    (`crates/workload/src/protocol/kinds.rs` `CLASSES`), so the six classes are restated in
+//!    [`CLASS_OPS`] — ONE table, because a wrong entry produces a plausible number rather
+//!    than a failure. An unknown kind is a hard error naming it; a default would silently
+//!    run a step on the wrong instrument. A device registers under its class's name too,
+//!    the name the host's census reads back (`fidelity::census`, through `kind_from_name`).
 //! 2. **The `dist_balance` interpolation.** Re-derived from the host's
 //!    `crates/model/src/graph/layout.rs` (`trait_counts` + `adjust_bench_counts_to_sum`).
 //!    This is the whole resilience hypothesis: `0.0` = every bench mixed, `1.0` =
 //!    each bench specialized. Getting it wrong means distributed mode reports a
 //!    number for a facility layout the host never asked for.
 //!
-//! The 8 kinds collapse onto **6** slots, one per instrument class, and the first 5 are
-//! the host's actual layout axis: `graph::default_node_types()` is 5 `NodeTraits` and
-//! `dist_balance` spreads THOSE across benches. So one device can advertise two
-//! operations — a Single/Long instrument is the host's measurement device *and* its
-//! incubator (`traits.rs:180`), a Multi/Short one covers `liquid` and `liquidfast`.
-//! Grouping by kind instead would give 8 equal shares of a bench where the host gives 5,
-//! i.e. a different facility. The sixth slot, Single/Short, is laid out only when
-//! `node_type_ratios` gives it a share, as the host lays it out ([`laid_out`]).
+//! The six classes are **6** slots, and the first 5 are the host's actual layout axis:
+//! `graph::default_node_types()` is 5 `NodeTraits` and `dist_balance` spreads THOSE across
+//! benches. One device can advertise two operations: the Single/Long instrument is the
+//! random layout's measurement station *and* its incubator ([`MEASURING_SLOT`]). The sixth
+//! slot, Single/Short, is laid out only when `node_type_ratios` gives it a share, as the
+//! host lays it out ([`laid_out`]).
 
 use crate::input::Facility;
 use shared::models::device::lab::{EquipmentEntry, LabConfig};
 use shared::models::operation::Operation;
 
-/// Host node kind -> (bench slot, net operation). The one table.
+/// Class -> (bench slot, the net operation a step of that class requests). The one table.
 ///
-/// Slots 0-4 index the host's `default_node_types()`, so they decide both the bench
-/// proportions and which kinds share an instrument: 0 storage, 1 Single/Long, 2
-/// Multi/Short, 3 Multi/Long, 4 trash. Slot 5 is Single/Short, a single-plate reader
-/// (#124), laid out when `node_type_ratios` gives it a share (#128); its device type is
-/// the host's own name for the class. Order within a
-/// slot matters once — the first kind names the `device_type`.
+/// Slots 0-4 index the host's `default_node_types()`, so they decide the bench
+/// proportions: 0 Storage, 1 Single/Long, 2 Multi/Short, 3 Multi/Long, 4 Trash. Slot 5 is
+/// Single/Short, a single-plate reader (#124), laid out when `node_type_ratios` gives it a
+/// share (#128). A device registers under its slot's class name, `Storage` and `Trash` for
+/// the two roles, the way the host's `class_label` writes them.
 ///
-/// `Read` is advertised by the two single-plate classes that read: the Single/Long
-/// station, the measurement of the random layout, and the Single/Short reader, whose
-/// one operation it is. A measurement is a role (`stamps::operation_name` on the host
-/// posts `read` for it on any class); the fleet's facility measures at Single/Long. The
-/// shared op has one cost, stated rather than hidden: net matches a SUBMITTED step by
+/// The operation column MUST equal the host's `stamps::operation_name` for a visit that does
+/// not measure, and `workflow::operation` reads it for a submitted STEP while this maps a
+/// DEVICE to the op set it advertises. A disagreement is the silent failure this table
+/// exists to prevent: a Multi/Long step asking for `Dispense` while the Multi/Long device
+/// advertises something else gets scheduled onto whichever other slot happens to list
+/// `Dispense`, so the run completes on the wrong instrument class and only the numbers are
+/// wrong. `Storage` and `Trash` are both `Wait` because none of the 11 net operations is
+/// labware MOTION — nothing is done to the plate, time just passes.
+static CLASS_OPS: [(&str, usize, Operation); 6] = [
+    ("Storage", 0, Operation::Wait),
+    ("Single/Long", 1, Operation::Incubate),
+    ("Multi/Short", 2, Operation::Transfer),
+    ("Multi/Long", 3, Operation::Dispense),
+    ("Trash", 4, Operation::Wait),
+    ("Single/Short", 5, Operation::Read),
+];
+
+/// The slot whose device also advertises `Read`: the Single/Long station, the random
+/// layout's measurement (the host's `MEASUREMENT_TRAITS`). A measurement is a role, not a
+/// class: the host posts `read` for it on any class (`stamps::operation_name`), and a
+/// submission's implicit measurement stage requests `Read` (`workflow::protocol_steps`).
+/// The shared op has one cost, stated rather than hidden: net matches a SUBMITTED step by
 /// operation, so a hand-submitted `Single/Short` step on a facility with no Single/Short
 /// device is read at a Single/Long station. The host refuses such a week before it is
 /// staged (`labweek::check_classes`), and the host's own dispatch names the device.
-///
-/// The operation column MUST equal `workflow::operation`'s, which maps a submitted
-/// STEP to the op it requests while this maps a DEVICE to the op set it advertises.
-/// A disagreement is the silent failure this task exists to prevent: a `liquidslow`
-/// step asking for `Dispense` while the `liquidslow` device advertises something else
-/// gets scheduled onto whichever other slot happens to list `Dispense`, so the run
-/// completes on the wrong instrument class and only the numbers are wrong.
-/// `storage` and `trash` are both `Wait` because none of the 11 net operations is
-/// labware MOTION — nothing is done to the plate, time just passes.
-static KIND_OPS: [(&str, usize, Operation); 8] = [
-    ("storage", 0, Operation::Wait),
-    ("measure", 1, Operation::Read),
-    ("incubate", 1, Operation::Incubate),
-    ("liquid", 2, Operation::Transfer),
-    ("liquidfast", 2, Operation::Transfer),
-    ("liquidslow", 3, Operation::Dispense),
-    ("trash", 4, Operation::Wait),
-    ("Single/Short", 5, Operation::Read),
-];
+const MEASURING_SLOT: usize = 1;
 
 /// The slots the layout always lays out: every slot above but Single/Short's.
 const SLOTS: usize = 5;
@@ -100,39 +97,35 @@ pub fn build(spec: &Facility) -> Result<LabConfig, String> {
     Ok(LabConfig::new(format!("sim-facility-{}", spec.seed), equipment))
 }
 
-/// Kind string -> operation. Public because the workflow translation reads kinds off
-/// submitted protocol steps and must resolve them through this same table.
+/// A step's kind -> operation. Public because the workflow translation reads kinds off
+/// submitted protocol steps and must resolve them through this same table. A kind names its
+/// class in any case, spaces around the slash allowed, as the host reads it (issue #34).
 pub fn operation_for(kind: &str) -> Result<Operation, String> {
-    KIND_OPS
+    let wanted: String = kind.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+    CLASS_OPS
         .iter()
-        .find(|(k, _, _)| *k == kind)
+        .find(|(k, _, _)| k.to_lowercase() == wanted)
         .map(|(_, _, op)| *op)
-        .ok_or_else(|| format!("unknown kind '{kind}'; valid kinds: {}", kind_names().join(", ")))
+        .ok_or_else(|| format!("unknown kind '{kind}'; a step names its class: {}", kind_names().join(", ")))
 }
 
-/// Every host kind, in table order.
+/// Every class a step may name, in table order.
 pub fn kind_names() -> Vec<&'static str> {
-    KIND_OPS.iter().map(|(k, _, _)| *k).collect()
+    CLASS_OPS.iter().map(|(k, _, _)| *k).collect()
 }
 
-/// Every operation a device in `slot` advertises — all the kinds that share that
-/// instrument, derived from the table so the set is never listed twice. Deduped
-/// because two kinds on one slot can request the SAME op (`liquid` and `liquidfast`
-/// are both `Transfer`), and a device advertising it twice reads as a table bug.
+/// Every operation a device in `slot` advertises: its class's, after `Read` on the
+/// measuring slot, derived from the table so the set is never listed twice.
 fn slot_ops(slot: usize) -> Vec<Operation> {
-    let mut ops: Vec<Operation> = Vec::new();
-    for &(_, s, op) in KIND_OPS.iter() {
-        if s == slot && !ops.contains(&op) {
-            ops.push(op);
-        }
-    }
-    ops
+    let measures = (slot == MEASURING_SLOT).then_some(Operation::Read);
+    let own = CLASS_OPS.iter().filter(|(_, s, _)| *s == slot).map(|(_, _, op)| *op);
+    measures.into_iter().chain(own).collect()
 }
 
-/// The `device_type` for `slot`: its first kind, so the host vocabulary rides through
+/// The `device_type` for `slot`: its class's name, so the host vocabulary rides through
 /// to the device rather than needing a second name table.
 fn slot_type(slot: usize) -> &'static str {
-    KIND_OPS.iter().find(|(_, s, _)| *s == slot).map(|(k, _, _)| *k).unwrap_or("unknown")
+    CLASS_OPS.iter().find(|(_, s, _)| *s == slot).map(|(k, _, _)| *k).unwrap_or("unknown")
 }
 
 fn push_bench(equipment: &mut Vec<EquipmentEntry>, bench: usize, spec: &Facility) {
@@ -199,7 +192,7 @@ fn largest(counts: &[usize], nonzero_only: bool) -> Option<usize> {
 /// operation no device advertises makes any workflow using it unschedulable, and the
 /// kernel then waits forever — the symptom is a hang, not an error.
 fn ensure_operation_coverage(equipment: &mut [EquipmentEntry]) {
-    for &(_, _, op) in KIND_OPS.iter() {
+    for &(_, _, op) in CLASS_OPS.iter() {
         if equipment.iter().any(|e| e.operations.contains(&op)) {
             continue;
         }

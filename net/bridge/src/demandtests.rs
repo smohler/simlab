@@ -83,7 +83,7 @@ fn rounds_spread_across_the_processing_kinds() {
     let text = r#"[{"time":0.0,"experiment_id":0,"samples":1,"steps":3,"priority":0}]"#;
     let kinds: Vec<String> =
         submission(text, &MIX).unwrap().experiments[0].steps.iter().map(|s| s.kind.clone()).collect();
-    assert_eq!(kinds, vec!["liquid", "liquidslow", "incubate"], "in table order");
+    assert_eq!(kinds, vec!["Multi/Short", "Multi/Long", "Single/Long"], "in table order");
     for (kind, _) in PROCESSING_KINDS {
         assert!(crate::lab::operation_for(kind).is_ok(), "'{kind}' must map to an operation");
     }
@@ -98,10 +98,10 @@ fn rounds_follow_all_four_class_mix_weights() {
     let only_single_short = kinds([0.0, 0.0, 0.0, 1.0], 4);
     assert_eq!(only_single_short, vec!["Single/Short"; 4], "the fourth weight alone");
     let weighted = kinds([2.0, 1.0, 0.0, 1.0], 8);
-    let spread = ["incubate", "liquid", "liquidslow", "Single/Short"].map(|k| count(&weighted, k));
+    let spread = ["Single/Long", "Multi/Short", "Multi/Long", "Single/Short"].map(|k| count(&weighted, k));
     assert_eq!(spread, [4, 2, 0, 2], "Single/Long 2 : Multi/Short 1 : Multi/Long 0 : Single/Short 1");
     for (kind, _) in PROCESSING_KINDS {
-        assert!(!matches!(kind, "storage" | "trash"), "'{kind}' is not a processing class");
+        assert!(!matches!(kind, "Storage" | "Trash"), "'{kind}' is not a processing class");
     }
 }
 
@@ -131,11 +131,11 @@ fn a_zero_workload_still_yields_one_sample_and_one_round() {
 #[test]
 fn an_object_is_a_submission_and_keeps_its_declared_stages() {
     let text = r#"{"experiments":[{"samples":2,"steps":[
-        {"kind":"measure","samples":[0,1],"deps":[]},
-        {"kind":"trash","samples":[0,1],"deps":[0]}]}]}"#;
+        {"kind":"Single/Long","samples":[0,1],"deps":[]},
+        {"kind":"Trash","samples":[0,1],"deps":[0]}]}]}"#;
     let sub = submission(text, &MIX).expect("the object form parses");
     let kinds: Vec<&str> = sub.experiments[0].steps.iter().map(|s| s.kind.as_str()).collect();
-    assert_eq!(kinds, vec!["measure", "trash"], "declared kinds survive untouched");
+    assert_eq!(kinds, vec!["Single/Long", "Trash"], "declared kinds survive untouched");
     assert!(submission("[]", &MIX).expect("an empty array is not a parse error").experiments.is_empty());
     assert!(submission("7", &MIX).is_err(), "a bare scalar is neither form");
 }
