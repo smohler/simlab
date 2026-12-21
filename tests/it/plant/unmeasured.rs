@@ -23,10 +23,10 @@ instruments = [
 ]
 "#;
 
-const WASH: &str = r#"{"samples":1,"measure":[],"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+const WASH: &str = r#"{"samples":1,"measure":[],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
 /// No `measure`, but its one plate is discarded after the wash: nothing is left to measure.
-const WASH_AND_BIN: &str = r#"{"samples":1,"trash":[0],"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
-const WASH_AND_READ: &str = r#"{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+const WASH_AND_BIN: &str = r#"{"samples":1,"trash":[0],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+const WASH_AND_READ: &str = r#"{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
 
 fn file(entries: &[&str]) -> String {
     format!(r#"{{"experiments":[{}]}}"#, entries.join(","))

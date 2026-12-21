@@ -5,6 +5,7 @@
 // Pure on purpose: no DOM, no WASM. Every edit returns a NEW lab and refuses (returns a
 // reason) rather than produce one the engine cannot walk, so a lab on screen always runs.
 import { instrumentNames } from "./labsheet/classes.js";
+import { followRename, measureRefusal } from "./labsheet/measure.js";
 import type { Graph, NodeTraits } from "./types.js";
 import type { DistValue } from "./settings/types.js";
 
@@ -83,14 +84,16 @@ export function classKey(i: Instrument): ClassKey | null {
   return `${i.capacity === "single" ? "s" : "m"}${i.duration === "long" ? "l" : "s"}` as ClassKey;
 }
 
-/** The random facility on screen, as a lab to edit: same benches, same instruments, each
- * named for its class and numbered (`instrumentNames`), each timed by its class's default until edited. */
+/** The facility on screen, as a lab to edit: same benches, same instruments, each named for its
+ * class and numbered (`instrumentNames`), each timed by its class's default until edited, and
+ * measured where its lab measures (`[lab] measure`; the random layout names none). */
 export function fromGraph(graph: Graph): Lab {
   const benches = Math.max(...graph.nodes.map((n) => n.bench)) + 1;
   const bench: Bench[] = Array.from({ length: benches }, (_, b) => ({ name: `Bench ${b + 1}`, instruments: [] }));
   const names = instrumentNames(graph);
   for (const node of graph.nodes) bench[node.bench].instruments.push({ name: names.get(node.id)!, ...classOf(node.traits), ...(node.type ? { type: node.type } : {}) });
-  return { lab: { name: "Browser lab" }, transit: {}, bench };
+  const measure = graph.lab?.measure?.length ? { measure: [...graph.lab.measure] } : {};
+  return { lab: { name: "Browser lab", ...measure }, transit: {}, bench };
 }
 
 /** How many times a bench is built: its zone's `copies` (`[[zone]]`), else once (`graph/copies.rs`). */
@@ -142,13 +145,14 @@ function copy(lab: Lab): Lab {
 
 /** Every walk starts and ends at a storage instrument (`capacity = "storage"`; a Single/Short one is a
  * processing instrument, not storage), and a lab has trash (`graph/lab.rs` `walkable`); an edit
- * removing the last of either is refused. A Single/Long is not required here: only measured work
- * needs one, and the engine refuses a run whose work does (by the experiment). */
+ * removing the last of either is refused, and so is one leaving a type the lab measures at
+ * (`[lab] measure`) with no instrument (`labsheet/measure.ts`). A Single/Long is not required here:
+ * only measured work needs one, and the engine refuses a run whose work does (by the experiment). */
 export function walkable(lab: Lab): string | null {
   const all = lab.bench.flatMap((b) => b.instruments);
   if (!all.some((i) => i.capacity === "storage")) return "a lab needs a Storage instrument: every experiment starts and ends at one";
   if (!all.some((i) => i.capacity === "trash")) return "a lab needs a Trash instrument";
-  return null;
+  return measureRefusal(lab);
 }
 
 function commit(lab: Lab, ref: Ref): Edit {
@@ -166,7 +170,7 @@ export function update(lab: Lab, ref: Ref, patch: Partial<Instrument>): Edit {
   if (patch.processing_time === undefined && "processing_time" in patch) delete inst.processing_time;
   dropInvalid(inst);
   next.bench[ref.bench].instruments[ref.index] = inst;
-  return commit(next, ref);
+  return commit(followRename(lab, next, lab.bench[ref.bench].instruments[ref.index], inst), ref);
 }
 
 /** Fields the instrument's class cannot have, after a change of class: a batch is a multi

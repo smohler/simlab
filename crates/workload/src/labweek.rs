@@ -118,6 +118,19 @@ mod tests {
         }
     }
 
+    /// A lab whose only reader is Single/Short and that names no measuring type is refused a
+    /// generated week with every remedy named, `[lab] measure` among them; naming it runs.
+    #[test]
+    fn a_lab_that_cannot_measure_is_told_it_may_name_its_measuring_types() {
+        let readers = |head: &str| manifest(&format!("{head}[[bench]]\nname = \"B\"\ninstruments = [{{ name = \"h\", capacity = \"storage\" }}, \
+            {{ name = \"r\", type = \"Plate reader\", capacity = \"single\", duration = \"short\" }}, {{ name = \"k\", capacity = \"multi\", duration = \"long\" }}, {{ name = \"b\", capacity = \"trash\" }}]"));
+        let mut p = Parameters { class_mix: [0.0, 0.0, 1.0, 0.0], ..Default::default() };
+        let e = scenario(&readers(""), &mut p, 4).expect_err("nothing measures");
+        assert!(e.contains("no single/long instrument") && e.contains("[lab] table") && e.contains("measure = [\"Plate reader\"]") && e.contains("\"measure\": []"), "{e}");
+        let mut p = Parameters { class_mix: [0.0, 0.0, 1.0, 0.0], ..Default::default() };
+        assert!(scenario(&readers("[lab]\nmeasure = [\"Plate reader\"]\n"), &mut p, 4).is_ok());
+    }
+
     #[test]
     fn a_layout_too_small_for_storage_and_measurement_is_refused_not_built() {
         let p = Parameters { bpa_num: 1, ipb_num: 1, ..Default::default() };

@@ -23,8 +23,8 @@ use crate::harness::{Run, chain, file, run};
 /// The three experiments: experiment 2's one step is `urgent`, and it is due at `deadline`.
 fn contest(urgent: (&str, f64), deadline: f64) -> Run {
     let f = file(vec![
-        due(chain(0.0, &[("incubate", 100.0)]), 5000.0),
-        due(chain(10.0, &[("incubate", 100.0)]), 2000.0),
+        due(chain(0.0, &[("Single/Long", 100.0)]), 5000.0),
+        due(chain(10.0, &[("Single/Long", 100.0)]), 2000.0),
         due(chain(20.0, &[urgent]), deadline),
     ]);
     run("edf", LAB, &f)
@@ -51,7 +51,7 @@ fn both_waiting_one_first(r: &Run) -> f64 {
 /// only after exp 1's 100 minutes and measurement.
 #[test]
 fn the_earliest_deadline_waiting_step_takes_the_freed_instrument() {
-    let r = contest(("incubate", 10.0), 200.0);
+    let r = contest(("Single/Long", 10.0), 200.0);
     let t = both_waiting_one_first(&r);
     let (urgent, other, blocker_measure) = (visit(&r, 2, INC, 0).start, visit(&r, 1, INC, 0).start, visit(&r, 0, INC, 1).start);
     assert_eq!(urgent, t, "EDF: when the Incubator frees at {t} the earliest-deadline waiting step (exp 2, due 200) starts on it; it started at {urgent}");
@@ -71,7 +71,7 @@ fn the_earliest_deadline_waiting_step_takes_the_freed_instrument() {
 /// discriminates. Today exp 2 finishes 237, missing by 37.
 #[test]
 fn a_feasible_instance_meets_every_deadline() {
-    let r = contest(("liquid", 0.0), 200.0);
+    let r = contest(("Multi/Short", 0.0), 200.0);
     both_waiting_one_first(&r);
     let missed: Vec<(usize, f64)> = [(0, 5000.0), (1, 2000.0), (2, 200.0)].into_iter().filter(|&(e, d)| !met(&r, e, d)).collect();
     let finishes: Vec<f64> = (0..3).map(|e| r.finish(e)).collect();
@@ -87,7 +87,7 @@ fn a_feasible_instance_meets_every_deadline() {
 /// both ways: its deadline never reaches the instrument.
 #[test]
 fn a_jobs_own_deadline_decides_its_place_at_the_instrument() {
-    let (tight, loose) = (contest(("liquid", 0.0), 200.0), contest(("liquid", 0.0), 5050.0));
+    let (tight, loose) = (contest(("Multi/Short", 0.0), 200.0), contest(("Multi/Short", 0.0), 5050.0));
     both_waiting_one_first(&tight);
     both_waiting_one_first(&loose);
     let (a, b) = (tight.finish(2), loose.finish(2));

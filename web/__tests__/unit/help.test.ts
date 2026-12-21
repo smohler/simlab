@@ -25,8 +25,8 @@ describe("the help topics", () => {
   it("states every class as capacity x duration, never as a kind", () => {
     expect(helpTopic("classes").items!.map((i) => i.name)).toEqual(["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
     const kinds = helpTopic("exp").tables!.find((t) => t.title === "Step kinds")!.rows;
-    expect(kinds.map((k) => [k.name, k.text])).toContainEqual(["liquidslow", "Multi/Long"]);
-    expect(kinds.map((k) => [k.name, k.text])).toContainEqual(["incubate, measure", "Single/Long"]);
+    expect(kinds.map((k) => k.name).slice(0, 6)).toEqual(["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
+    expect(kinds.map((k) => k.name).join(" ")).not.toMatch(/liquid|incubate|measure/);
   });
 
   it("explains utilization, execution efficiency and balance as the geometric mean", () => {
@@ -38,7 +38,7 @@ describe("the help topics", () => {
   it("shows an experiment file and a settings file that parse", () => {
     const exp = JSON.parse(code("exp"));
     expect(Object.keys(exp.experiments[0])).toEqual(["submit_time", "samples", "deadline", "steps"]);
-    expect(exp.experiments[0].steps.map((s: { kind: string }) => s.kind)).toEqual(["liquid", "incubate"]);
+    expect(exp.experiments[0].steps.map((s: { kind: string }) => s.kind)).toEqual(["Multi/Long", "Single/Long"]);
     expect(readParamsFile(code("params"))).toMatchObject({ ignored: [] });
   });
 

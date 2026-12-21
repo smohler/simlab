@@ -50,10 +50,10 @@ instruments = [ { name = "Reader", capacity = "single", duration = "long", proce
 /// The three equivalent instruments of [`SPLIT_LAB`], in file order.
 pub const SPLIT: [&str; 3] = ["LA1", "LA2", "LB"];
 
-/// 30 identical one-step experiments (one `liquidslow` at the instrument's own 60 min), all
+/// 30 identical one-step experiments (one `Multi/Long` at the instrument's own 60 min), all
 /// submitted at t=0, on [`SPLIT_LAB`] with admission out of the way.
 pub fn burst(rule: &str) -> Run {
-    let e = file((0..30).map(|_| chain(0.0, &[("liquidslow", 0.0)])).collect());
+    let e = file((0..30).map(|_| chain(0.0, &[("Multi/Long", 0.0)])).collect());
     run_with(rule, SPLIT_LAB, &e, crate::harness::SEED, |p, _| p.storage_capacity = 100)
 }
 
@@ -110,10 +110,10 @@ pub struct Twin {
 pub fn twin(rule: &str, long: usize, shift: f64) -> Twin {
     let d = |i: usize| if i == long { 9500.0 - shift } else { 10.0 };
     let e = file(vec![
-        chain(0.0, &[("liquid", d(0))]),
-        chain(1.0, &[("liquid", d(1))]),
-        chain(7990.0 - shift, &[("liquid", 10.0)]),
-        chain(8990.0 - shift, &[("liquid", 10.0)]),
+        chain(0.0, &[("Multi/Short", d(0))]),
+        chain(1.0, &[("Multi/Short", d(1))]),
+        chain(7990.0 - shift, &[("Multi/Short", 10.0)]),
+        chain(8990.0 - shift, &[("Multi/Short", 10.0)]),
     ]);
     let r = run_with(rule, TWIN_LAB, &e, crate::harness::SEED, |p, _| p.storage_capacity = 50);
     twin_state(&r, long)

@@ -55,3 +55,33 @@ fn without_the_setting_or_on_a_file_plan_nothing_changes() {
     let file = ExperimentDag { drawn: false, ..drawn(&p) };
     assert!(name_measurement(&file, &g, &p, 1).is_none());
 }
+
+fn week(p: &Parameters) -> Vec<DemandEvent> {
+    crate::demand::generate(&Parameters { total_experiments: 12, samples_max: 3, steps_max: 2, ..p.clone() }, 5)
+}
+
+/// A named week is named once: naming it again moves neither the type nor the minutes (a run on
+/// a week that sizing or the preview already named must not restate its minutes a second time).
+#[test]
+fn a_named_week_is_not_named_again() {
+    let (g, p) = graph("measure = [\"Plate reader\", \"Stacker reader\"]");
+    let once = name_week(&week(&p), &g, &p, 9);
+    let twice = name_week(&once, &g, &p, 9);
+    let measurement = |w: &[DemandEvent]| w.iter().map(|e| e.dag.as_deref().map(|d| (d.measurement_type().map(str::to_string), d.steps[d.steps.len() - 2].duration))).collect::<Vec<_>>();
+    assert!(once.iter().all(|e| e.dag.as_deref().is_some_and(|d| d.measurement_type().is_some())));
+    assert_eq!(measurement(&once), measurement(&twice));
+}
+
+/// The week is named experiment by experiment from the run's own stream: exactly what
+/// [`for_run`] names for each experiment when the run starts.
+#[test]
+fn a_week_is_named_as_each_experiment_is_for_its_run() {
+    let (g, p) = graph("measure = [\"Plate reader\", \"Stacker reader\"]");
+    let week = week(&p);
+    for (e, named) in week.iter().zip(name_week(&week, &g, &p, 9)) {
+        let run = for_run(e.dag.as_deref().expect("a plan"), &g, &p, 9, e.experiment_id).expect("named");
+        let m = run.steps.len() - 2;
+        let named = named.dag.expect("a plan");
+        assert_eq!((named.measurement_type(), named.measurement_class(), named.steps[m].duration), (run.measurement_type(), run.measurement_class(), run.steps[m].duration));
+    }
+}

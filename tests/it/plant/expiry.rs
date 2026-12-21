@@ -11,7 +11,7 @@ use crate::harness::run;
 /// finish (E2's plate goes home unimaged).
 #[test]
 fn a_step_not_started_by_its_expiry_is_skipped() {
-    let one = r#"{"samples":1,"measure":[],"steps":[{"kind":"incubate","samples":[0],"deps":[],"release_at":60,"expires":45}]}"#;
+    let one = r#"{"samples":1,"measure":[],"steps":[{"kind":"Single/Long","samples":[0],"deps":[],"release_at":60,"expires":45}]}"#;
     let r = run("fcfs", LAB, &format!(r#"{{"experiments":[{one},{one},{one}]}}"#));
     let starts: Vec<f64> = r.at("Imager").iter().map(|v| v.start).collect();
     assert_eq!(starts, [60.5, 90.5]);
@@ -28,7 +28,7 @@ fn a_step_not_started_by_its_expiry_is_skipped() {
 #[test]
 fn an_overloaded_daily_step_misses_a_bounded_share() {
     let plate = r#"{"samples":1,"measure":[],"repeat":{"every":1440,"times":20},
-        "steps":[{"kind":"incubate","samples":[0],"deps":[],"release_at":0,"expires":1440}]}"#;
+        "steps":[{"kind":"Single/Long","samples":[0],"deps":[],"release_at":0,"expires":1440}]}"#;
     let file = format!(r#"{{"experiments":[{}]}}"#, vec![plate; 50].join(","));
     let r = run("fcfs", LAB, &file);
     assert_eq!(r.results.expired, 40);
@@ -40,10 +40,10 @@ fn an_overloaded_daily_step_misses_a_bounded_share() {
 /// missed. E1's image expires (as above), and its feed, on the same imager here, runs after.
 #[test]
 fn a_dependent_of_a_skipped_step_still_runs() {
-    let first = r#"{"samples":1,"measure":[],"steps":[{"kind":"incubate","samples":[0],"deps":[],"release_at":60}]}"#;
+    let first = r#"{"samples":1,"measure":[],"steps":[{"kind":"Single/Long","samples":[0],"deps":[],"release_at":60}]}"#;
     let second = r#"{"samples":1,"measure":[],"steps":[
-        {"kind":"incubate","samples":[0],"deps":[],"release_at":60,"expires":10},
-        {"kind":"incubate","samples":[0],"deps":[0]}]}"#;
+        {"kind":"Single/Long","samples":[0],"deps":[],"release_at":60,"expires":10},
+        {"kind":"Single/Long","samples":[0],"deps":[0]}]}"#;
     let r = run("fcfs", LAB, &format!(r#"{{"experiments":[{first},{second}]}}"#));
     assert_eq!(r.results.expired, 1);
     assert_eq!(r.order_at("Imager"), [0, 1], "E0's image, then E1's feed");

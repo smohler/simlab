@@ -23,7 +23,7 @@ pub const ONE_ARM: &str = "[[carrier]]\nname = \"Arm\"\nkind = \"robot\"\ncount 
 
 /// `n` one-plate experiments at 0, each incubating 5 min, none measured.
 pub fn week(n: usize) -> Vec<serde_json::Value> {
-    let step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": 5.0 });
+    let step = serde_json::json!({ "kind": "Single/Long", "samples": [0], "deps": [], "duration": 5.0 });
     vec![serde_json::json!({ "samples": 1, "submit_time": 0.0, "steps": [step], "measure": [] }); n]
 }
 

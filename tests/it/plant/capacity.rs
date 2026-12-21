@@ -6,7 +6,7 @@ use simlab::sizing::{capacity, Stop, Week};
 
 /// `n` one-image plates over the week, each due within a day of arriving.
 fn file(n: usize) -> String {
-    let plate = r#"{"samples":1,"measure":[],"count":N,"due_in":1440,"steps":[{"name":"image","kind":"incubate","samples":[0],"deps":[]}]}"#;
+    let plate = r#"{"samples":1,"measure":[],"count":N,"due_in":1440,"steps":[{"name":"image","kind":"Single/Long","samples":[0],"deps":[]}]}"#;
     format!(r#"{{"experiments":[{}]}}"#, plate.replace("N", &n.to_string()))
 }
 

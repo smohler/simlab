@@ -50,7 +50,7 @@ fn incubated(r: &crate::harness::Run, e: usize) -> (String, f64) {
 /// (starting at 24, 15 minutes later than on Inc2); with D = 40, 84 against 79, so it goes to Inc2.
 #[test]
 fn a_move_only_a_person_can_make_costs_thirty_minutes() {
-    let week = || vec![chain(&[("incubate", 0.0)]); 2];
+    let week = || vec![chain(&[("Single/Long", 0.0)]); 2];
     let (short, long) = (arm_or_person(20.0), arm_or_person(40.0));
     assert_eq!(incubated(&run("srtf", &short, week()), 1), ("Inc2".into(), 9.0), "earliest start");
     assert_eq!(incubated(&run("car", &short, week()), 0), ("Inc1".into(), 4.0));
@@ -90,7 +90,7 @@ instruments = [
 fn typed() -> Vec<serde_json::Value> {
     ["Incubator", "Reader"]
         .map(|t| {
-            let mut e = chain(&[("incubate", 0.0)]);
+            let mut e = chain(&[("Single/Long", 0.0)]);
             e["steps"][0]["type"] = t.into();
             e
         })
@@ -136,7 +136,7 @@ instruments = [
   { name = "Bin", capacity = "trash" },
 ]
 "#;
-    let week = || vec![chain(&[("incubate", 0.0)]); 2];
+    let week = || vec![chain(&[("Single/Long", 0.0)]); 2];
     assert_eq!(incubated(&run("car", lab, week()), 1), ("Fast".into(), 8.0));
     assert_eq!(incubated(&run("srtf", lab, week()), 1), ("Slow".into(), 6.0));
 }

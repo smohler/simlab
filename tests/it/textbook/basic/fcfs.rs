@@ -26,9 +26,9 @@ const RULE: &str = "fcfs";
 #[test]
 fn fcfs_serves_the_plate_that_waited_longest() {
     let experiments = vec![
-        chain(0.0, &[("incubate", 100.0), ("liquid", 10.0), ("incubate", 100.0)]),
-        chain(1.0, &[("incubate", 100.0)]),
-        chain(2.0, &[("incubate", 100.0)]),
+        chain(0.0, &[("Single/Long", 100.0), ("Multi/Short", 10.0), ("Single/Long", 100.0)]),
+        chain(1.0, &[("Single/Long", 100.0)]),
+        chain(2.0, &[("Single/Long", 100.0)]),
     ];
     let r = run(RULE, &one(), &file(experiments));
     let first = r.at("Inc")[0];
@@ -63,7 +63,7 @@ fn fcfs_serves_the_plate_that_waited_longest() {
 #[test]
 fn fcfs_a_late_plate_goes_before_the_long_jobs_next_step() {
     for t in [10.0, 150.0] {
-        let experiments = vec![chain(0.0, &[("incubate", 100.0); 6]), chain(t, &[("incubate", 10.0)])];
+        let experiments = vec![chain(0.0, &[("Single/Long", 100.0); 6]), chain(t, &[("Single/Long", 10.0)])];
         let r = run(RULE, &one(), &file(experiments));
         let s = r.at("Inc").into_iter().find(|v| v.experiment_id == 1).expect("S visits Inc");
         let held = r.at("Inc").into_iter().find(|v| v.experiment_id == 0 && v.start <= s.arrive && s.arrive < v.end);

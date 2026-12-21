@@ -29,9 +29,9 @@ use simlab::report::schedule::Row;
 /// independent unit jobs E2-E5 (submitted 10, 20, 30, 40) and a four-step unit chain E6
 /// (submitted 50), all waiting by 108.
 fn chain_behind_singletons() -> Vec<serde_json::Value> {
-    let mut v = vec![chain(0.0, &[("liquid", 104.0)]), chain(0.0, &[("liquid", 100.0)])];
-    v.extend([10.0, 20.0, 30.0, 40.0].map(|t| chain(t, &[("liquid", 0.0)])));
-    v.push(chain(50.0, &[("liquid", 0.0); 4]));
+    let mut v = vec![chain(0.0, &[("Multi/Short", 104.0)]), chain(0.0, &[("Multi/Short", 100.0)])];
+    v.extend([10.0, 20.0, 30.0, 40.0].map(|t| chain(t, &[("Multi/Short", 0.0)])));
+    v.push(chain(50.0, &[("Multi/Short", 0.0); 4]));
     v
 }
 

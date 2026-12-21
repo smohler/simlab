@@ -42,7 +42,7 @@ impl Session for Stay {
 #[test]
 fn the_first_repair_in_a_class_takes_the_work_waiting_at_a_still_down_one() {
     let lab = lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
-    let mut s = scenario(&lab, (0..3).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
+    let mut s = scenario(&lab, (0..3).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 200.0;
     let mut busy = Busy::new(4);
     let mut devices = Failing::each(&mut busy, vec![(INC1, 1), (INC2, 2)]);

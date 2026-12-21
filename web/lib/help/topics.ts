@@ -82,12 +82,12 @@ const EXPERIMENTS: HelpTopic = {
   rows: [
     { code: '{ "experiments": [\n  { "submit_time": 0,\n    "samples": 2,', note: "One entry per experiment. submit_time is minutes from the start of the week; samples is its plates." },
     { code: '    "deadline": 480,', note: "Optional: the minute of the week to finish by." },
-    { code: '    "steps": [\n      { "kind": "liquid",\n        "samples": [0, 1], "deps": [] },', note: "The kind of instrument, its plates (from 0), and deps, the steps that must finish first." },
-    { code: '      { "kind": "incubate",\n        "samples": [0], "deps": [0],\n        "duration": 240 }\n    ] }\n] }', note: "Minutes; without it, the instrument’s own time." },
+    { code: '    "steps": [\n      { "kind": "Multi/Long",\n        "samples": [0, 1], "deps": [] },', note: "The class of instrument, its plates (from 0), and deps, the steps that must finish first." },
+    { code: '      { "kind": "Single/Long",\n        "samples": [0], "deps": [0],\n        "duration": 240 }\n    ] }\n] }', note: "Minutes; without it, the instrument’s own time." },
   ],
   // crates/workload/src/protocol/mod.rs: a file's deadline goes into the event as it is, an absolute minute (as
-  // the deadline stream's are), not a slack; `KINDS` and the match under it name liquidfast
-  // as liquid's other name.
+  // the deadline stream's are), not a slack. kinds.rs: a step's kind is its class (`CLASSES`); the old
+  // instrument words (`RETIRED`) are refused, naming the classes.
   // crates/workload/src/protocol/format.rs `Protocol` and validate.rs: the optional labels, the plate fields
   // (rebuild slice 4) and their checks;
   // crates/workload/src/inputs.rs: the rules that refuse a file lacking one.
@@ -95,12 +95,13 @@ const EXPERIMENTS: HelpTopic = {
     {
       title: "Step kinds",
       rows: [
-        { tone: "st", name: "storage", text: "Storage" },
-        { tone: "sl", name: "incubate, measure", text: "Single/Long" },
-        { tone: "ms", name: "liquid, liquidfast", text: "Multi/Short" },
-        { tone: "ml", name: "liquidslow", text: "Multi/Long" },
-        { tone: "tr", name: "trash", text: "Trash" },
-        { name: "or the class", text: "Single/Short, Single/Long, Multi/Short, Multi/Long, any case" },
+        { tone: "st", name: "Storage", text: "where every plate starts and ends" },
+        { tone: "ss", name: "Single/Short", text: "one plate at a time, a short step (a plate reader)" },
+        { tone: "sl", name: "Single/Long", text: "one plate at a time, a long step (an incubator, a washer)" },
+        { tone: "ms", name: "Multi/Short", text: "several plates at once, a short step (a centrifuge)" },
+        { tone: "ml", name: "Multi/Long", text: "several plates at once, a long step (a liquid handler)" },
+        { tone: "tr", name: "Trash", text: "where discarded plates go" },
+        { name: "any case", text: "single/long is Single/Long; spaces around the slash are allowed" },
       ],
     },
     {

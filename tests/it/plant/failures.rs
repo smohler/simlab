@@ -20,7 +20,7 @@ instruments = [
 
 /// `n` one-image plates, a day apart.
 fn daily(n: usize) -> String {
-    let one = |d: usize| format!(r#"{{"samples":1,"measure":[],"submit_time":{},"steps":[{{"kind":"incubate","samples":[0],"deps":[]}}]}}"#, d * 1440);
+    let one = |d: usize| format!(r#"{{"samples":1,"measure":[],"submit_time":{},"steps":[{{"kind":"Single/Long","samples":[0],"deps":[]}}]}}"#, d * 1440);
     format!(r#"{{"experiments":[{}]}}"#, (0..n).map(one).collect::<Vec<_>>().join(","))
 }
 

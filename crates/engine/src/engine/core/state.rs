@@ -47,7 +47,7 @@ impl<'a> Setup<'a> {
             let stream = crate::engine::helpers::experiment_seed(seed, e.experiment_id);
             let named = if typed { typed::name_types(dag, graph, stream ^ typed::TYPE_SEED_SALT) } else { None };
             let named = named.as_ref().unwrap_or(dag);
-            let measured = measured::name_measurement(named, graph, params, stream ^ measured::MEASURE_SEED_SALT);
+            let measured = measured::for_run(named, graph, params, seed, e.experiment_id);
             Arc::new(Plan::from_dag(measured.as_ref().unwrap_or(named), graph, params))
         };
         Self { graph, params, events, seed, plans: events.iter().map(plan).collect() }

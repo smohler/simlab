@@ -26,7 +26,7 @@ fn screens(rule: &str) -> Parameters {
 
 /// The week written for the random layout `params` builds, as the page writes it.
 fn saved(events: &[DemandEvent], params: &Parameters) -> String {
-    export::to_text(&export::week(events, (&Graph::build(params), params)).expect("the week exports"))
+    export::to_text(&export::week(events, (&Graph::build(params), params), 42).expect("the week exports"))
 }
 
 fn run(params: &Parameters, events: &[DemandEvent]) -> engine::Results {
@@ -73,9 +73,9 @@ fn a_saved_week_runs_exactly_as_the_week_it_came_from_under_each_rule_that_reads
 fn a_file_declaring_every_field_writes_back_to_itself() {
     let text = r#"{"experiments":[
         {"samples":2,"submit_time":0.0,"priority":0,"deadline":900.0,"tickets":3,"class":2,"task":"qc","period":120.0,"measure":[1],
-         "steps":[{"kind":"liquid","samples":[0,1],"deps":[],"duration":0.0},
-                  {"kind":"incubate","samples":[0],"deps":[0],"duration":30.0,"max_wait":0.0}]},
-        {"samples":1,"submit_time":120.0,"task":"qc","period":120.0,"steps":[{"kind":"liquidslow","samples":[0],"deps":[],"duration":0.0}]}]}"#;
+         "steps":[{"kind":"Multi/Short","samples":[0,1],"deps":[],"duration":0.0},
+                  {"kind":"Single/Long","samples":[0],"deps":[0],"duration":30.0,"max_wait":0.0}]},
+        {"samples":1,"submit_time":120.0,"task":"qc","period":120.0,"steps":[{"kind":"Multi/Long","samples":[0],"deps":[],"duration":0.0}]}]}"#;
     let params = Parameters::default();
     let events = from_json(text, &params, 42).expect("valid");
     assert_eq!((events[0].priority, events[1].priority), (Some(0), None), "an explicit 0 and an absent priority stay apart");
@@ -104,10 +104,10 @@ fn a_share_a_file_cannot_hold_is_refused_at_export_not_written() {
     let params = screens("lottery");
     let mut events = simlab::demand::generate(&params, 42);
     events[3].tickets = Some(0);
-    let e = export::week(&events, (&Graph::build(&params), &params)).map(|_| ()).unwrap_err();
+    let e = export::week(&events, (&Graph::build(&params), &params), 42).map(|_| ()).unwrap_err();
     assert!(e.starts_with("experiment 3: carries 0 tickets") && e.contains("ticket_min"), "{e}");
     events[3].tickets = Some(u32::MAX as usize + 1);
-    assert!(export::week(&events, (&Graph::build(&params), &params)).map(|_| ()).unwrap_err().contains("more than a file holds"));
+    assert!(export::week(&events, (&Graph::build(&params), &params), 42).map(|_| ()).unwrap_err().contains("more than a file holds"));
 }
 
 fn lab(text: &str) -> lab_manifest::Manifest {
@@ -121,11 +121,11 @@ const NO_MULTI_LONG: &str = "[[bench]]\nname = \"A\"\ninstruments = [{ name = \"
 /// scheduler's panic.
 #[test]
 fn a_step_on_a_class_the_lab_lacks_is_refused_by_name() {
-    let file = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]},
-        {"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]},{"kind":"liquidslow","samples":[0],"deps":[0]}]}]}"#;
+    let file = r#"{"experiments":[{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]},
+        {"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]},{"kind":"Multi/Long","samples":[0],"deps":[0]}]}]}"#;
     let e = scenario(&mut Parameters::default(), file, Some(&lab(NO_MULTI_LONG)), 42).map(|_| ()).unwrap_err();
     assert_eq!(e, "experiment 1: step 1 needs a Multi/Long instrument, and this lab has none");
-    let ok = file.replace("liquidslow", "liquid");
+    let ok = file.replace("Multi/Long", "Multi/Short");
     let (g, events) = scenario(&mut Parameters::default(), &ok, Some(&lab(NO_MULTI_LONG)), 42).expect("held classes run");
     assert_eq!((g.nodes.len(), events.len()), (4, 2));
 }
@@ -170,7 +170,7 @@ fn a_lab_week_is_written_in_the_labs_own_times() {
         let mut p = Parameters { class_mix: [1.0, 0.0, 0.0, 0.0], ..screens("fcfs") };
         let (g, events) = simlab::labweek::scenario(&readers(slow), &mut p, 3).expect("a walkable lab");
         assert_eq!(export::caveats(&events, (&g, &p)).len(), caveats, "readers at 6 and {slow}");
-        let text = export::to_text(&export::week(&events, (&g, &p)).expect("the week exports"));
+        let text = export::to_text(&export::week(&events, (&g, &p), 42).expect("the week exports"));
         let back = from_json(&text, &p, 42).expect("a saved week loads");
         assert_eq!(stamps(&engine::run(&g, &p, &back, 42, &*scheduler::from_name("fcfs"))) == stamps(&engine::run(&g, &p, &events, 42, &*scheduler::from_name("fcfs"))), caveats == 0);
     }
@@ -198,7 +198,7 @@ fn load_ok(text: &str) -> Vec<DemandEvent> {
 #[test]
 fn declared_labels_reach_the_event_and_measure_decides_the_measured_plates() {
     let text = r#"{"experiments":[{"samples":3,"priority":0,"tickets":7,"class":1,"task":"qc","period":30.0,"measure":[2],
-        "steps":[{"kind":"liquid","samples":[0,1,2],"deps":[],"max_wait":4.0}]}]}"#;
+        "steps":[{"kind":"Multi/Short","samples":[0,1,2],"deps":[],"max_wait":4.0}]}]}"#;
     let e = &load_ok(text)[0];
     assert_eq!((e.priority, e.tickets, e.class, e.task.as_deref(), e.period), (Some(0), Some(7), Some(1), Some("qc"), Some(30.0)));
     let dag = e.dag.as_ref().unwrap();
@@ -213,10 +213,10 @@ fn declared_labels_reach_the_event_and_measure_decides_the_measured_plates() {
 /// A file's instrument types are written back, so a saved week asks for the same instruments.
 #[test]
 fn instrument_types_round_trip() {
-    let text = r#"{"experiments":[{"samples":1,"measure_type":"Reader","steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":5.0}]}]}"#;
+    let text = r#"{"experiments":[{"samples":1,"measure_type":"Reader","steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":5.0}]}]}"#;
     let params = Parameters::default();
     let events = from_json(text, &params, 1).unwrap();
-    let back = export::week(&events, (&Graph::build(&params), &params)).unwrap();
+    let back = export::week(&events, (&Graph::build(&params), &params), 42).unwrap();
     let e = &back.experiments[0];
     assert_eq!((e.steps[0].instrument_type.as_deref(), e.measure_type.as_deref()), (Some("Incubator"), Some("Reader")));
 }

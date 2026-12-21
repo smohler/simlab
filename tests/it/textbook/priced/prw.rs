@@ -93,7 +93,7 @@ instruments = [
 /// 122), and so does fcfs (B joined first).
 #[test]
 fn an_experiment_whose_work_lies_in_an_idle_pool_goes_first() {
-    let jobs = || vec![chain(0.0, &[("incubate", 100.0)]), chain(1.0, &[("liquid", 300.0)]), chain(20.0, &[("incubate", 20.0), ("liquid", 50.0)]), chain(30.0, &[("incubate", 20.0), ("liquidslow", 100.0)])];
+    let jobs = || vec![chain(0.0, &[("Single/Long", 100.0)]), chain(1.0, &[("Multi/Short", 300.0)]), chain(20.0, &[("Single/Long", 20.0), ("Multi/Short", 50.0)]), chain(30.0, &[("Single/Long", 20.0), ("Multi/Long", 100.0)])];
     let srtf = run("srtf", FOUR_POOLS, jobs());
     assert_eq!(srtf.at("Inc")[0].end, 104.0, "precondition: E0 frees Inc at 104");
     assert_eq!(srtf.at("Liq")[0].end, 308.0, "precondition: E1 holds Liq until 308");

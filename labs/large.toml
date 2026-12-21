@@ -84,10 +84,10 @@ instruments = [
   { name = "384-Channel Handler N-4", type = "Liquid handler", capacity = "multi",  duration = "long",  processing_time = { distribution = "normal", mean = 9.3, std_dev = 1.1 } },
   { name = "Acoustic Dispenser N-1", type = "Acoustic dispenser",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 5.9, std_dev = 0.7 } },
   { name = "Acoustic Dispenser N-2", type = "Acoustic dispenser",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 5.4, std_dev = 0.6 } },
-  { name = "Plate Stacker N-1",       capacity = "storage", processing_time = 2.7 },
-  { name = "Plate Stacker N-2",       capacity = "storage", processing_time = 2.5 },
-  { name = "Plate Stacker N-3",       capacity = "storage", processing_time = 1.9 },
-  { name = "Plate Stacker N-4",       capacity = "storage", processing_time = 2.4 },
+  { name = "Plate hotel N-1",         capacity = "storage", processing_time = 2.7 },
+  { name = "Plate hotel N-2",         capacity = "storage", processing_time = 2.5 },
+  { name = "Plate hotel N-3",         capacity = "storage", processing_time = 1.9 },
+  { name = "Plate hotel N-4",         capacity = "storage", processing_time = 2.4 },
   { name = "Tip Waste N",             capacity = "trash" },
 ]
 
@@ -107,10 +107,10 @@ instruments = [
   { name = "384-Channel Handler S-4", type = "Liquid handler", capacity = "multi",  duration = "long",  processing_time = { distribution = "normal", mean = 9.0, std_dev = 1.1 } },
   { name = "Acoustic Dispenser S-1", type = "Acoustic dispenser",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 4.6, std_dev = 0.6 } },
   { name = "Acoustic Dispenser S-2", type = "Acoustic dispenser",  capacity = "multi",  duration = "short", processing_time = { distribution = "normal", mean = 6.5, std_dev = 0.8 } },
-  { name = "Plate Stacker S-1",       capacity = "storage", processing_time = 2.6 },
-  { name = "Plate Stacker S-2",       capacity = "storage", processing_time = 2.4 },
-  { name = "Plate Stacker S-3",       capacity = "storage", processing_time = 2.8 },
-  { name = "Plate Stacker S-4",       capacity = "storage", processing_time = 2.0 },
+  { name = "Plate hotel S-1",         capacity = "storage", processing_time = 2.6 },
+  { name = "Plate hotel S-2",         capacity = "storage", processing_time = 2.4 },
+  { name = "Plate hotel S-3",         capacity = "storage", processing_time = 2.8 },
+  { name = "Plate hotel S-4",         capacity = "storage", processing_time = 2.0 },
   { name = "Tip Waste S",             capacity = "trash" },
 ]
 

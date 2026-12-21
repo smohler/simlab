@@ -1,59 +1,11 @@
-use simlab::{engine, graph, parameters};
+//! What the CLI prints of a run's results. The facility half (the lab banner, the class counts
+//! and the `-v` layout) moved to `lab.rs` when this file crossed the file limit; the move was
+//! behaviour-preserving.
 
-pub fn print_graph_summary(g: &graph::Graph, params: &parameters::Parameters, show_traits: bool) {
-    println!("Graph: {} nodes, {} edges", g.nodes.len(), g.edges.len());
-    let node_types = params.node_types();
-    for (i, &traits) in node_types.iter().enumerate() {
-        let count = g.nodes_of_traits(traits).len();
-        print_node_type(i, traits, count, show_traits);
-    }
-    print_lab_layout(g);
-}
+use simlab::{engine, parameters};
 
-/// One line saying the run is on a declared lab, and how many of its instruments are not
-/// timed by the manifest — those draw from their kind's parameter default.
-pub fn print_lab_banner(g: &graph::Graph) {
-    let Some(lab) = &g.lab else { return };
-    let name = lab.name.as_deref().unwrap_or("(unnamed)");
-    let defaulted = match lab.defaulted.len() {
-        0 => String::new(),
-        n => format!(", {n} timed by their class's default"),
-    };
-    let count = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
-    let (benches, instruments) =
-        (count(lab.benches.len(), "bench", "benches"), count(g.nodes.len(), "instrument", "instruments"));
-    println!("Lab: {name} ({benches}, {instruments}{defaulted})");
-}
-
-/// `-v` on a declared lab: every bench, every instrument, its kind and its mean time.
-fn print_lab_layout(g: &graph::Graph) {
-    let Some(lab) = &g.lab else { return };
-    println!("    {:<5} {:32} {:<12} {:>11}", "node", "instrument", "class", "mean time");
-    for (b, bench) in lab.benches.iter().enumerate() {
-        println!("  Bench {}: {bench}", b + 1);
-        for n in g.nodes.iter().filter(|n| n.bench == b) {
-            let mean = n.processing.as_ref().map_or(0.0, |d| d.mean());
-            let note = if lab.defaulted.contains(&n.id) { "  (default)" } else { "" };
-            let name = n.name.as_deref().unwrap_or("");
-            println!("    #{:<4} {name:32} {:<12} {mean:>7.1} min{note}", n.id, n.traits.display_name());
-        }
-    }
-}
-
-fn print_node_type(index: usize, traits: graph::NodeTraits, count: usize, show_traits: bool) {
-    if show_traits {
-        println!(
-            "  Type {}:      {} ({:?}, {:?})",
-            index + 1,
-            count,
-            traits.capacity,
-            traits.duration
-        );
-    } else {
-        let name = traits.display_name();
-        println!("  {:15} {}", format!("{}:", name), count);
-    }
-}
+mod lab;
+pub use lab::{print_graph_summary, print_lab_banner};
 
 pub fn print_experiments(results: &engine::Results) {
     for o in &results.experiments {

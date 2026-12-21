@@ -18,7 +18,7 @@ use crate::harness::{Run, chain};
 
 /// L = E0: six 100-min steps from t=0. S = E1: one 10-min step submitted at `at`.
 fn long_then_short(at: f64) -> Run {
-    run("srtf", vec![chain(0.0, &[("incubate", 100.0); 6]), chain(at, &[("incubate", 10.0)])])
+    run("srtf", vec![chain(0.0, &[("Single/Long", 100.0); 6]), chain(at, &[("Single/Long", 10.0)])])
 }
 
 /// When `Inc` must start S: at the end of the L step running when S reached `Inc`, or at
@@ -70,7 +70,7 @@ fn a_short_arrival_takes_the_instrument_at_the_next_step_boundary() {
 /// Today: M 305-365, then L 366-376.
 #[test]
 fn the_least_remaining_work_goes_next_not_the_least_total() {
-    let jobs = vec![chain(0.0, &[("incubate", 300.0)]), chain(1.0, &[("incubate", 60.0)]), chain(2.0, &[("liquid", 200.0), ("incubate", 10.0)])];
+    let jobs = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(1.0, &[("Single/Long", 60.0)]), chain(2.0, &[("Multi/Short", 200.0), ("Single/Long", 10.0)])];
     let r = run("srtf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");

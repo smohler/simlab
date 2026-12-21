@@ -24,7 +24,7 @@ instruments = [
 
 /// Two plates submitted at 0 and 10, joining the stainer at 3 and 13.
 fn plates() -> String {
-    let one = |t: u32| format!(r#"{{"samples":1,"measure":[],"submit_time":{t},"steps":[{{"kind":"liquidslow","samples":[0],"deps":[]}}]}}"#);
+    let one = |t: u32| format!(r#"{{"samples":1,"measure":[],"submit_time":{t},"steps":[{{"kind":"Multi/Long","samples":[0],"deps":[]}}]}}"#);
     format!(r#"{{"experiments":[{},{}]}}"#, one(0), one(10))
 }
 

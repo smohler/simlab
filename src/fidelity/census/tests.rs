@@ -27,7 +27,7 @@ fn one(device: &str, device_type: &str) -> Registered {
 #[test]
 fn every_class_the_fleet_registers_reads_back_as_the_slot_it_stands_for() {
     for (slot, traits) in default_node_types().iter().enumerate() {
-        let read = kind_from_name(SLOT_NAMES[slot]).expect("the host must know its own classes");
+        let read = device_kind(SLOT_NAMES[slot]).expect("the host must know its own classes");
         assert_eq!(read, *traits, "slot {slot} is '{}', which is another slot", SLOT_NAMES[slot]);
     }
     assert_eq!(SLOT_NAMES.len(), default_node_types().len(), "one name per slot");

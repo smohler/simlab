@@ -28,7 +28,7 @@ const RULE: &str = "shortestqueue";
 /// are not counted.
 #[test]
 fn shortestqueue_spreads_a_burst_evenly() {
-    let r = run(RULE, &three(), &file((0..12).map(|_| chain(0.0, &[("incubate", 60.0)])).collect()));
+    let r = run(RULE, &three(), &file((0..12).map(|_| chain(0.0, &[("Single/Long", 60.0)])).collect()));
     let all: Vec<_> = ["Inc1", "Inc2", "Inc3"].iter().flat_map(|n| lasting(&r, n, 60.0)).collect();
     assert_eq!(all.len(), 12, "precondition: twelve 60-min incubations");
     assert!(all.iter().all(|v| v.arrive < 63.0), "precondition: every plate arrives before any incubation can end");

@@ -46,7 +46,7 @@ fn a_declared_lab_refuses_a_cloud_run() {
 fn an_experiment_file_in_the_body_is_the_demand() {
     let params = parameters::Parameters { samples_min: 2, samples_max: 3, steps_min: 3, steps_max: 5, ..small() };
     let events = demand::generate(&params, 42);
-    let text = crate::protocol::export::to_text(&crate::protocol::export::week(&events, (&crate::graph::Graph::build(&params), &params)).unwrap());
+    let text = crate::protocol::export::to_text(&crate::protocol::export::week(&events, (&crate::graph::Graph::build(&params), &params), 42).unwrap());
     let body = format!(r#"{{"params": {}, "experiments": {text}}}"#, serde_json::to_string(&params).unwrap());
     let req: SimRequest = serde_json::from_str(&body).expect("the page's body parses");
     let out = dispatch(&req).expect("a saved week runs");
@@ -57,7 +57,7 @@ fn an_experiment_file_in_the_body_is_the_demand() {
 /// A bad file is refused with `protocol`'s own words, on the lab path and off it.
 #[test]
 fn a_bad_experiment_file_is_refused_with_its_reason() {
-    let slow = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquidslow","samples":[0],"deps":[]}]}]}"#;
+    let slow = r#"{"experiments":[{"samples":1,"steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}]}"#;
     assert!(run_file(&small(), slow, Some(&lab()), 42, "local").unwrap_err().contains("Multi/Long"));
     assert!(run_file(&small(), slow, Some(&lab()), 42, "cloud").unwrap_err().contains("locally"));
     assert!(run_file(&small(), r#"{"experiments":[]}"#, None, 42, "local").unwrap_err().contains("no experiments"));

@@ -34,8 +34,8 @@ const RULE: &str = "multilevel";
 /// **Assumes:** the bands above, and Q1.
 #[test]
 fn multilevel_a_waiting_higher_class_goes_first() {
-    let mut experiments: Vec<_> = [1u8, 2, 1, 2, 1].iter().map(|&p| with_priority(p, chain(0.0, &[("incubate", 60.0)]))).collect();
-    experiments.push(with_priority(9, chain(30.0, &[("incubate", 60.0)])));
+    let mut experiments: Vec<_> = [1u8, 2, 1, 2, 1].iter().map(|&p| with_priority(p, chain(0.0, &[("Single/Long", 60.0)]))).collect();
+    experiments.push(with_priority(9, chain(30.0, &[("Single/Long", 60.0)])));
     let r = run(RULE, &one(), &file(experiments));
     let first = lasting(&r, "Inc", 60.0)[0];
     assert!(first.experiment_id < 5 && (first.start, first.end) == (3.0, 63.0), "precondition: a low-band plate incubates 3-63");
@@ -64,7 +64,7 @@ fn multilevel_a_waiting_higher_class_goes_first() {
 /// **Assumes:** the bands above; FCFS by id for simultaneous arrivals (Q2).
 #[test]
 fn multilevel_keeps_arrival_order_inside_a_class() {
-    let experiments = [1u8, 2, 9, 10].iter().map(|&p| with_priority(p, chain(0.0, &[("incubate", 60.0)]))).collect();
+    let experiments = [1u8, 2, 9, 10].iter().map(|&p| with_priority(p, chain(0.0, &[("Single/Long", 60.0)]))).collect();
     let r = run(RULE, &one(), &file(experiments));
     assert_eq!(lasting(&r, "Inc", 60.0).len(), 4, "precondition: four 60-min incubations at Inc");
     let (start, order) = (|e| r.start(e, "Inc"), order_lasting(&r, "Inc", 60.0));

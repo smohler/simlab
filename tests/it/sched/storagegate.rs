@@ -90,9 +90,9 @@ fn assert_causal(r: &Run) {
 #[test]
 fn hol_a_committed_pick_that_does_not_fit_blocks_and_storage_never_overfills() {
     let experiments = vec![
-        chain(0.0, &[("incubate", 100.0); 5]),
-        serde_json::json!({ "samples": 2, "submit_time": 1.0, "steps": [{ "kind": "incubate", "samples": [0, 1], "deps": [], "duration": 100.0 }] }),
-        chain(2.0, &[("incubate", 100.0)]),
+        chain(0.0, &[("Single/Long", 100.0); 5]),
+        serde_json::json!({ "samples": 2, "submit_time": 1.0, "steps": [{ "kind": "Single/Long", "samples": [0, 1], "deps": [], "duration": 100.0 }] }),
+        chain(2.0, &[("Single/Long", 100.0)]),
     ];
     let r = gated("fcfs", 2, experiments);
     assert_causal(&r);
@@ -120,9 +120,9 @@ fn retro_a_waiter_enters_when_the_slot_frees_not_at_the_next_arrival() {
         e
     };
     let experiments = vec![
-        with(chain(0.0, &[("incubate", 150.0)]), 5000.0),
-        with(chain(10.0, &[("incubate", 100.0)]), 5000.0),
-        with(chain(250.0, &[("incubate", 100.0)]), 400.0),
+        with(chain(0.0, &[("Single/Long", 150.0)]), 5000.0),
+        with(chain(10.0, &[("Single/Long", 100.0)]), 5000.0),
+        with(chain(250.0, &[("Single/Long", 100.0)]), 400.0),
     ];
     let r = gated("edf", 1, experiments);
     assert_causal(&r);
@@ -142,7 +142,7 @@ fn retro_a_waiter_enters_when_the_slot_frees_not_at_the_next_arrival() {
 /// **Before 5b:** the stack was consulted at 700, picked E2, and back-dated E1 over capacity.
 #[test]
 fn adm_700_a_job_submitted_after_the_slot_freed_is_not_picked_for_it() {
-    let experiments = vec![chain(0.0, &[("incubate", 100.0); 6]), chain(1.0, &[("incubate", 100.0)]), chain(700.0, &[("incubate", 100.0)])];
+    let experiments = vec![chain(0.0, &[("Single/Long", 100.0); 6]), chain(1.0, &[("Single/Long", 100.0)]), chain(700.0, &[("Single/Long", 100.0)])];
     let r = gated("lcfs", 1, experiments);
     assert_causal(&r);
     assert_eq!(peak_slots(&r), 1, "one slot, one plate in it at a time");
@@ -162,7 +162,7 @@ fn adm_700_a_job_submitted_after_the_slot_freed_is_not_picked_for_it() {
 /// **Before 5b:** sjf admitted E2 before it had arrived and back-dated E1, over capacity.
 #[test]
 fn wc_the_shortest_job_is_not_admitted_before_it_arrives() {
-    let experiments = vec![chain(0.0, &[("incubate", 300.0)]), chain(10.0, &[("incubate", 40.0); 3]), chain(400.0, &[("incubate", 10.0)])];
+    let experiments = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(10.0, &[("Single/Long", 40.0); 3]), chain(400.0, &[("Single/Long", 10.0)])];
     let r = gated("sjf", 1, experiments);
     assert_causal(&r);
     assert_eq!(peak_slots(&r), 1, "one slot, one plate in it at a time");

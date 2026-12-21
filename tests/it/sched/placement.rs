@@ -36,7 +36,7 @@ instruments = [ { name = "Reader", capacity = "single", duration = "long", proce
 /// Where the probe's liquid step ran: a long job at t=0 (it lands on LA1, the lowest id of an
 /// all-idle class), then a 10-minute probe at `at`.
 fn probe_on(rule: &str, long: f64, at: f64) -> String {
-    let e = file(vec![chain(0.0, &[("liquid", long)]), chain(at, &[("liquid", 10.0)])]);
+    let e = file(vec![chain(0.0, &[("Multi/Short", long)]), chain(at, &[("Multi/Short", 10.0)])]);
     let r = run(rule, LAB, &e);
     assert_eq!(r.path(0)[1], "LA1", "precondition: the long job takes the lowest id of an idle class");
     assert!(r.of(0)[1].end > at + 100.0, "precondition: the long job is still running when the probe's step is routed");
@@ -70,7 +70,7 @@ fn momentum_penalizes_a_bench_only_while_its_load_is_rising() {
 #[test]
 fn adaptive_prefers_the_instrument_that_worked_less_lately() {
     let probe = |rule: &str, at: f64| {
-        let r = run(rule, LAB, &file(vec![chain(0.0, &[("liquid", 30.0)]), chain(at, &[("liquid", 10.0)])]));
+        let r = run(rule, LAB, &file(vec![chain(0.0, &[("Multi/Short", 30.0)]), chain(at, &[("Multi/Short", 10.0)])]));
         assert_eq!(r.path(0)[1], "LA1", "precondition: the first job takes the lowest id");
         assert!(r.of(0)[1].end + 20.0 < at, "precondition: LA1 is idle again when the probe is routed");
         r.path(1)[1].clone()
@@ -104,7 +104,7 @@ instruments = [
 /// (whose precondition now excludes E2's own visit); the check here is on the choice and the start.
 #[test]
 fn balanced_and_shortestqueue_join_the_incubator_with_nothing_present() {
-    let e = file(vec![chain(0.0, &[("incubate", 450.0)]), chain(0.0, &[("liquid", 395.0), ("incubate", 600.0)]), chain(20.0, &[("incubate", 50.0)])]);
+    let e = file(vec![chain(0.0, &[("Single/Long", 450.0)]), chain(0.0, &[("Multi/Short", 395.0), ("Single/Long", 600.0)]), chain(20.0, &[("Single/Long", 50.0)])]);
     for rule in ["balanced", "shortestqueue"] {
         let r = run(rule, BASIC, &e);
         let (e0, e2) = (r.of(0)[1], r.of(2)[1]);
@@ -128,7 +128,7 @@ fn balanced_and_shortestqueue_join_the_incubator_with_nothing_present() {
 #[test]
 fn heft_ranks_the_longest_chain_not_the_longest_step() {
     use super::roundrobin::LAB as FLAT;
-    let e = file(vec![chain(0.0, &[("incubate", 200.0)]), chain(0.0, &[("incubate", 50.0)]), chain(0.0, &[("incubate", 30.0); 3])]);
+    let e = file(vec![chain(0.0, &[("Single/Long", 200.0)]), chain(0.0, &[("Single/Long", 50.0)]), chain(0.0, &[("Single/Long", 30.0); 3])]);
     let r = run("heft", FLAT, &e);
     let first = r.at("Inc").into_iter().find(|w| w.start >= 203.0 && w.end - w.start > 20.0).expect("a step after the blocker");
     assert_eq!(first.experiment_id, 2, "the longest chain goes first, started at {}", first.start);
@@ -151,7 +151,7 @@ fn readers_lab(types: bool) -> String {
 /// untyped lab the same two steps name no type.
 fn incubation_beside_a_long_read(rule: &str, types: bool) -> String {
     let step = |kind: &str, minutes: f64| {
-        let mut s = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": minutes });
+        let mut s = serde_json::json!({ "kind": "Single/Long", "samples": [0], "deps": [], "duration": minutes });
         if types { s["type"] = kind.into() }
         s
     };

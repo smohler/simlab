@@ -24,9 +24,9 @@ instruments = [
 /// 120 minutes after it is collected. `feed` is extra fields on the feed step.
 fn plate(feed: &str) -> String {
     format!(r#"{{"samples":1,"measure":[],"steps":[
-        {{"kind":"incubate","samples":[0],"deps":[]}},
-        {{"kind":"liquid","samples":[0],"deps":[0]{feed},"spawns":{{"name":"media","samples":1,"measure":[],"due_in":120,
-            "steps":[{{"kind":"liquidslow","samples":[0],"deps":[]}}]}}}}]}}"#)
+        {{"kind":"Single/Long","samples":[0],"deps":[]}},
+        {{"kind":"Multi/Short","samples":[0],"deps":[0]{feed},"spawns":{{"name":"media","samples":1,"measure":[],"due_in":120,
+            "steps":[{{"kind":"Multi/Long","samples":[0],"deps":[]}}]}}}}]}}"#)
 }
 
 /// Worked by hand: retrieved 0-3, imaged 3-33, fed 33-53. The media arrives at 53; the plate's

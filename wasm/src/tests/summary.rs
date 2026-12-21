@@ -88,8 +88,8 @@ fn malformed_params_are_an_error_not_a_panic() {
 }
 
 const FILE: &str = r#"{"experiments": [
-  {"submit_time": 0, "samples": 2, "steps": [{"kind": "liquid", "samples": [0, 1], "deps": []}]},
-  {"submit_time": 5, "samples": 1, "steps": [{"kind": "incubate", "samples": [0], "deps": []}]}
+  {"submit_time": 0, "samples": 2, "steps": [{"kind": "Multi/Short", "samples": [0, 1], "deps": []}]},
+  {"submit_time": 5, "samples": 1, "steps": [{"kind": "Single/Long", "samples": [0], "deps": []}]}
 ]}"#;
 
 /// An experiment file in force is the week: the summary runs it as `simulate_experiments` does.

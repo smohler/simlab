@@ -27,19 +27,21 @@
 //!   minutes literally. [`week`] writes each at its class's mean on the lab, which is exact where
 //!   a class's instruments share one constant time, and an average where they differ or where
 //!   one declares a distribution (the file then runs that average every time).
-//! - On a lab that states instrument types, a generated step takes a type only when the week
-//!   runs (`paths::plan::typed`), so the file's steps name none.
+//! - On a lab that states instrument types, a generated processing step takes a type only when
+//!   the week runs (`paths::plan::typed`), so the file's steps name none. Its MEASUREMENT is named
+//!   before it is written, as the run names it (`paths::plan::measured`), so the file states the
+//!   measuring type and class.
 
-use super::{Protocol, Step, Submission, kind_name};
+use super::{Protocol, Step, Submission, class_label};
 use crate::demand::DemandEvent;
 use crate::parameters::Parameters;
 use crate::graph::{Graph, MEASUREMENT_TRAITS, NodeTraits, STORAGE_TRAITS};
 use crate::paths::dag::{DagStep, ExperimentDag};
-use crate::paths::plan::in_class_units;
+use crate::paths::plan::{in_served_units, measured};
 use lab_manifest::Timing;
 
 /// The facility the week was drawn for, and its parameters: what a drawn figure is restated
-/// against when it is written (`in_class_units`).
+/// against when it is written (`in_served_units`).
 pub type Facility<'a> = (&'a Graph, &'a Parameters);
 
 /// The whole week as a submission, in event order; refused by name when an experiment carries
@@ -52,8 +54,13 @@ pub type Facility<'a> = (&'a Graph, &'a Parameters);
 /// a declared lab exactly what every instrument of a class runs when they share one constant time
 /// ([`caveats`] says when they do not).
 ///
+/// Each generated measurement is first named as a run of `seed` on `at` names it
+/// (`paths::plan::measured`, #130), so on a lab that names its measuring types the file states the
+/// type and class each experiment is measured at, in that type's units.
+///
 /// Derived work (`spawn.rs`) is written back where it came from, as its parent step's `spawns`.
-pub fn week(events: &[DemandEvent], at: Facility) -> Result<Submission, String> {
+pub fn week(events: &[DemandEvent], at: Facility, seed: u64) -> Result<Submission, String> {
+    let events = &measured::name_week(events, at.0, at.1, seed);
     let mut experiments = Vec::new();
     for (i, e) in events.iter().enumerate().filter(|(_, e)| !super::spawn::is_child(e)) {
         let mut p = protocol(e, at).map_err(|m| format!("experiment {i}: {m}"))?;
@@ -77,15 +84,15 @@ fn tickets(t: Option<usize>) -> Result<Option<u32>, String> {
 fn protocol(e: &DemandEvent, at: Facility) -> Result<Protocol, String> {
     let dag = e.dag.as_deref().ok_or("carries no plan")?;
     let derived = dag.spawned.map(|s| s.due_in);
-    let units = |m: f64, class: NodeTraits| if dag.drawn { in_class_units(m, class, at.0, at.1) } else { m };
-    let steps = processing(dag).iter().map(|s| step(s, units(s.duration, s.kind))).collect();
-    let storage = |v: &Option<Vec<f64>>| v.as_ref().map(|v| v.iter().map(|&m| units(m, STORAGE_TRAITS)).collect());
+    let units = |m: f64, (class, wanted): (NodeTraits, Option<&str>)| if dag.drawn { in_served_units(m, class, wanted, at.0, at.1) } else { m };
+    let steps = processing(dag).iter().map(|s| step(s, units(s.duration, (s.kind, s.instrument_type.as_deref())))).collect();
+    let storage = |v: &Option<Vec<f64>>| v.as_ref().map(|v| v.iter().map(|&m| units(m, (STORAGE_TRAITS, None))).collect());
     Ok(Protocol {
         name: None, count: None, due_in: derived.flatten(), samples: dag.samples as usize, steps, submit_time: if derived.is_some() { 0.0 } else { e.time }, priority: e.priority, deadline: e.deadline,
         tickets: tickets(e.tickets)?, class: e.class, task: e.task.clone(), period: e.period, measure: dag.measure.clone(),
         trash: (!dag.trash.is_empty()).then(|| dag.trash.clone()), retrieve_min: storage(&dag.retrieve),
-        measure_type: dag.measurement_type().map(str::to_string), return_min: storage(&dag.returns), measure_min: dag.measurement_minutes().map(|m| units(m, dag.measurement_class())),
-        measure_kind: (dag.measurement_class() != MEASUREMENT_TRAITS).then(|| kind_name(dag.measurement_class()).to_string()),
+        measure_type: dag.measurement_type().map(str::to_string), return_min: storage(&dag.returns), measure_min: dag.measurement_minutes().map(|m| units(m, (dag.measurement_class(), dag.measurement_type()))),
+        measure_kind: (dag.measurement_class() != MEASUREMENT_TRAITS).then(|| class_label(dag.measurement_class()).to_string()),
         repeat: None, zone: dag.zone.clone(),
     })
 }
@@ -105,7 +112,7 @@ fn step(s: &DagStep, minutes: f64) -> Step {
     let duration = s.spread.clone().map_or(Timing::Fixed(minutes), Timing::Distribution);
     let w = &s.window;
     let (name, release_at, expires, due) = (w.name.clone(), w.release_at, w.expires, w.due);
-    Step { name, instrument_type: s.instrument_type.clone(), kind: kind_name(s.kind).to_string(), samples: s.samples.clone(), deps, duration, max_wait: s.max_wait, release_at, expires, due, spawns: None }
+    Step { name, instrument_type: s.instrument_type.clone(), kind: class_label(s.kind).to_string(), samples: s.samples.clone(), deps, duration, max_wait: s.max_wait, release_at, expires, due, spawns: None }
 }
 
 /// Why a file written from `events` for `at`'s facility may not reproduce their run under its
@@ -119,9 +126,6 @@ pub fn caveats(events: &[DemandEvent], at: Facility) -> Vec<&'static str> {
     }
     if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && crate::paths::plan::typed::has_types(graph) {
         out.push("This lab states instrument types. A generated step takes a type when the week runs, drawn from the run's seed, and the file is written before that, so its steps name no type and run anywhere in their class.");
-    }
-    if any(|e| e.dag.as_deref().is_some_and(|d| d.drawn)) && !graph.measure_types().is_empty() {
-        out.push("This lab names the types that measure. A generated measurement takes one of them when the week runs, and the file is written before that, so its measurements name no type and run on any Single/Long instrument.");
     }
     out
 }

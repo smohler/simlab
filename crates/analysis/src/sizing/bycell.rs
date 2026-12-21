@@ -132,7 +132,7 @@ instruments = [{ name = "Spare", capacity = "storage", processing_time = 1.0 }]
 
     /// Four plates at 0, each kept in the cell.
     fn file() -> String {
-        let one = r#"{"samples":1,"zone":"cell","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+        let one = r#"{"samples":1,"zone":"cell","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
         format!(r#"{{"experiments":[{}]}}"#, [one; 4].join(","))
     }
 

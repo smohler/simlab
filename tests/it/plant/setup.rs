@@ -39,7 +39,7 @@ fn file(plates: &[String]) -> String {
 /// waits for 06:00, and pays a fresh one then, the old one thrown away at night (1800-1830).
 #[test]
 fn a_preparation_serves_its_items_and_dies_at_close() {
-    let plates = [plate("liquid", 360.0), plate("liquid", 360.0), plate("liquid", 360.0), plate("liquid", 1420.0)];
+    let plates = [plate("Multi/Short", 360.0), plate("Multi/Short", 360.0), plate("Multi/Short", 360.0), plate("Multi/Short", 1420.0)];
     let r = run("fcfs", LAB, &file(&plates));
     let runs: Vec<(f64, f64)> = r.at("Feeder").iter().map(|v| (v.start, v.end)).collect();
     assert_eq!(runs, [(363.0, 393.0), (393.0, 413.0), (413.0, 443.0), (1800.0, 1830.0)]);
@@ -50,7 +50,7 @@ fn a_preparation_serves_its_items_and_dies_at_close() {
 /// 3-63; the second and third, both waiting at 63, share the next run, 63-123.
 #[test]
 fn a_batch_takes_plates_of_different_experiments_together() {
-    let r = run("fcfs", LAB, &file(&[plate("liquidslow", 0.0), plate("liquidslow", 0.0), plate("liquidslow", 0.0)]));
+    let r = run("fcfs", LAB, &file(&[plate("Multi/Long", 0.0), plate("Multi/Long", 0.0), plate("Multi/Long", 0.0)]));
     let runs: Vec<(usize, f64, f64)> = r.at("Analyzer").iter().map(|v| (v.experiment_id, v.start, v.end)).collect();
     assert_eq!(runs, [(0, 3.0, 63.0), (1, 63.0, 123.0), (2, 63.0, 123.0)]);
 }

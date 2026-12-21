@@ -23,8 +23,8 @@ fn tens(r: &Run) -> Vec<(usize, f64)> {
 }
 
 fn week() -> String {
-    let two = json!({ "samples": 2, "submit_time": 0.0, "steps": [{ "kind": "incubate", "samples": [0, 1], "deps": [], "duration": 10.0 }] });
-    file(vec![two, chain(0.0, &[("incubate", 10.0)])])
+    let two = json!({ "samples": 2, "submit_time": 0.0, "steps": [{ "kind": "Single/Long", "samples": [0, 1], "deps": [], "duration": 10.0 }] });
+    file(vec![two, chain(0.0, &[("Single/Long", 10.0)])])
 }
 
 /// Class 0 takes one step per turn: B goes between A's two plates.

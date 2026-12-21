@@ -95,7 +95,7 @@ mod tests {
     use crate::parameters::Parameters;
     use crate::protocol::from_json;
 
-    const STEPS: &str = r#""steps":[{"kind":"liquid","samples":[0],"deps":[]}]"#;
+    const STEPS: &str = r#""steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]"#;
 
     fn file(entries: &[String]) -> String {
         format!("{{\"experiments\":[{}]}}", entries.join(","))
@@ -180,7 +180,7 @@ mod tests {
     /// Names are labels: the week with them is the week without.
     #[test]
     fn names_change_nothing() {
-        let named = r#"{"experiments":[{"name":"Viability","samples":1,"count":9,"steps":[{"name":"Dispense","type":"Liquid handler","kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+        let named = r#"{"experiments":[{"name":"Viability","samples":1,"count":9,"steps":[{"name":"Dispense","type":"Liquid handler","kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
         let plain = file(&[entry("\"count\":9,")]);
         let week = |t: &str| from_json(t, &Parameters::default(), 1).unwrap().iter().map(|e| (e.time, e.samples, e.steps)).collect::<Vec<_>>();
         assert_eq!(week(named), week(&plain));

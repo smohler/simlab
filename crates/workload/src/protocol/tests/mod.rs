@@ -4,14 +4,14 @@
 //! became a folder for its export, kind table and scenario (`src/` root was at 16 of 16 files).
 
 use super::*;
-use super::kinds::KINDS;
+use super::kinds::CLASSES;
 
 /// One experiment, four samples, a diverging pair that both depend on step 0.
 const FORK: &str = r#"{"experiments":[{"samples":4,"steps":[
-    {"kind":"liquid","samples":[0,1,2,3],"deps":[]},
-    {"kind":"incubate","samples":[0,1],"deps":[0]},
-    {"kind":"incubate","samples":[2,3],"deps":[0]},
-    {"kind":"liquid","samples":[0,1,2,3],"deps":[1,2]}]}]}"#;
+    {"kind":"Multi/Short","samples":[0,1,2,3],"deps":[]},
+    {"kind":"Single/Long","samples":[0,1],"deps":[0]},
+    {"kind":"Single/Long","samples":[2,3],"deps":[0]},
+    {"kind":"Multi/Short","samples":[0,1,2,3],"deps":[1,2]}]}]}"#;
 
 fn load_ok(text: &str) -> Vec<DemandEvent> {
     from_json(text, &Parameters::default(), 42).expect("valid submission")
@@ -46,8 +46,8 @@ fn deps_are_reindexed_by_one_and_the_fork_survives() {
 #[test]
 fn a_declared_duration_reaches_the_dag_and_an_omitted_one_stays_zero() {
     let text = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"incubate","samples":[0],"deps":[],"duration":240.0},
-        {"kind":"liquid","samples":[0],"deps":[0]}]}]}"#;
+        {"kind":"Single/Long","samples":[0],"deps":[],"duration":240.0},
+        {"kind":"Multi/Short","samples":[0],"deps":[0]}]}]}"#;
     let dag = load_ok(text)[0].dag.clone().unwrap();
     assert_eq!(dag.steps[1].duration, 240.0);
     assert_eq!(dag.steps[2].duration, 0.0, "an omitted duration must defer to the instrument");
@@ -57,8 +57,8 @@ fn a_declared_duration_reaches_the_dag_and_an_omitted_one_stays_zero() {
 fn submit_time_and_deadline_come_from_the_file_and_no_stream_overwrites_them() {
     let text = r#"{"experiments":[
         {"samples":1,"submit_time":90.0,"deadline":600.0,"priority":3,
-         "steps":[{"kind":"liquid","samples":[0],"deps":[]}]},
-        {"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+         "steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]},
+        {"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     let ev = load_ok(text);
     assert_eq!(ev[0].time, 0.0, "events are time-sorted, so the default-0.0 one leads");
     assert_eq!(ev[0].experiment_id, 0);
@@ -71,22 +71,22 @@ fn submit_time_and_deadline_come_from_the_file_and_no_stream_overwrites_them() {
 #[test]
 fn a_forward_dependency_is_rejected() {
     let text = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[1]},
-        {"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[1]},
+        {"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     assert!(err(text).contains("not earlier"), "{}", err(text));
 }
 
 #[test]
 fn a_self_dependency_is_rejected() {
     let text = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[0]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[0]}]}]}"#;
     assert!(err(text).contains("not earlier"), "{}", err(text));
 }
 
 #[test]
 fn an_out_of_range_sample_is_rejected() {
     let text = r#"{"experiments":[{"samples":2,"steps":[
-        {"kind":"liquid","samples":[0,5],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0,5],"deps":[]}]}]}"#;
     assert!(err(text).contains("outside 0..2"), "{}", err(text));
 }
 
@@ -96,14 +96,14 @@ fn an_unknown_kind_is_rejected_and_names_the_valid_set() {
         {"kind":"centrifuge","samples":[0],"deps":[]}]}]}"#;
     let e = err(text);
     assert!(e.contains("unknown kind 'centrifuge'"), "{e}");
-    assert!(e.contains("incubate"), "the error must list the valid kinds: {e}");
+    assert!(e.contains("Single/Long") && e.contains("Multi/Long"), "the error must list the valid kinds: {e}");
 }
 
 #[test]
 fn zero_samples_no_steps_and_an_empty_file_are_all_rejected() {
     let empty_steps = r#"{"experiments":[{"samples":1,"steps":[]}]}"#;
     let zero = r#"{"experiments":[{"samples":0,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     assert!(err(empty_steps).contains("no steps"), "{}", err(empty_steps));
     assert!(err(zero).contains("at least 1"), "{}", err(zero));
     assert!(err(r#"{"experiments":[]}"#).contains("no experiments"));
@@ -114,16 +114,16 @@ fn zero_samples_no_steps_and_an_empty_file_are_all_rejected() {
 #[test]
 fn an_empty_sample_list_and_an_unknown_field_are_both_rejected() {
     let bare = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[],"deps":[]}]}]}"#;
     let typo = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[],"durration":5.0}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[],"durration":5.0}]}]}"#;
     assert!(err(bare).contains("names no samples"), "{}", err(bare));
     assert!(err(typo).contains("durration"), "{}", err(typo));
 }
 
 #[test]
 fn every_advertised_kind_resolves() {
-    for name in KINDS {
+    for name in CLASSES {
         assert!(kind_from_name(name).is_ok(), "advertised kind '{name}' does not resolve");
     }
 }
@@ -140,7 +140,7 @@ fn a_submission_round_trips_through_json_to_itself() {
 
 #[test]
 fn many_graphs_load_from_one_file() {
-    let one = r#"{"samples":2,"steps":[{"kind":"liquid","samples":[0,1],"deps":[]}]}"#;
+    let one = r#"{"samples":2,"steps":[{"kind":"Multi/Short","samples":[0,1],"deps":[]}]}"#;
     let text = format!(r#"{{"experiments":[{}]}}"#, [one; 12].join(","));
     let ev = load_ok(&text);
     assert_eq!(ev.len(), 12);
@@ -150,7 +150,7 @@ fn many_graphs_load_from_one_file() {
 /// Rebuild slice 3's labels: each one validated, each refusal naming the field.
 #[test]
 fn a_bad_label_is_refused_by_name() {
-    let one = |extra: &str, step: &str| format!(r#"{{"experiments":[{{"samples":2,{extra}"steps":[{{"kind":"liquid","samples":[0,1],"deps":[]{step}}}]}}]}}"#);
+    let one = |extra: &str, step: &str| format!(r#"{{"experiments":[{{"samples":2,{extra}"steps":[{{"kind":"Multi/Short","samples":[0,1],"deps":[]{step}}}]}}]}}"#);
     let cases = [
         (one(r#""tickets":0,"#, ""), "tickets must be at least 1"),
         (one(r#""period":0.0,"#, ""), "period 0 must be a positive number of minutes"),
@@ -165,7 +165,7 @@ fn a_bad_label_is_refused_by_name() {
 
 #[test]
 fn two_periods_under_one_task_are_refused() {
-    let job = |t: f64, period: f64| format!(r#"{{"samples":1,"submit_time":{t},"task":"qc","period":{period},"steps":[{{"kind":"liquid","samples":[0],"deps":[]}}]}}"#);
+    let job = |t: f64, period: f64| format!(r#"{{"samples":1,"submit_time":{t},"task":"qc","period":{period},"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[]}}]}}"#);
     let text = format!(r#"{{"experiments":[{},{},{}]}}"#, job(0.0, 60.0), job(60.0, 60.0), job(90.0, 90.0));
     assert!(err(&text).contains("experiments 0 and 2 are both task \"qc\" but declare periods 60 and 90"), "{}", err(&text));
 }

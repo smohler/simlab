@@ -22,6 +22,8 @@ export interface LabInfo {
   defaulted: number[];
   /** The `[[zone]]` tables: each zone's copies and batch limit. */
   zones?: { name: string; copies: number; batches?: number }[];
+  /** `[lab] measure`: the types a generated experiment is measured at; absent when it names none. */
+  measure?: string[];
 }
 export interface Graph {
   nodes: Node[];

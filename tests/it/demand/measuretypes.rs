@@ -92,3 +92,25 @@ fn a_file_measures_on_the_class_it_names() {
     let e = simlab::protocol::scenario(&mut p, bad, Some(&lab_manifest::parse(LAB).unwrap()), 1).unwrap_err();
     assert!(e.contains("measure_kind 'storage' is not a class that measures"), "{e}");
 }
+
+/// A generated week saved as a file states each measurement's type and class as its run takes them
+/// (#130), in that type's own minutes, so the file runs exactly as the week it came from. Before,
+/// the file named no measuring type, measured at Single/Long, and its run sent every measurement to
+/// the incubator.
+#[test]
+fn a_saved_week_states_the_measurement_its_run_takes() {
+    let m = lab_manifest::parse(&format!("[lab]\nmeasure = [\"Plate reader\", \"Stacker reader\"]\n{LAB}")).expect("lab");
+    let mut p = Parameters { total_experiments: 30, samples_max: 3, steps_max: 2, class_mix: [0.0, 1.0, 0.0, 0.0], ..crate::harness::params("fcfs") };
+    let (g, events) = simlab::labweek::scenario(&m, &mut p, 9).expect("a runnable week");
+    let sub = simlab::protocol::export::week(&events, (&g, &p), 9).expect("the week exports");
+    let class = |t: Option<&str>| g.nodes.iter().find(|n| n.instrument_type.as_deref() == t).map(|n| simlab::protocol::class_label(n.traits));
+    for e in &sub.experiments {
+        assert!(matches!(e.measure_type.as_deref(), Some("Plate reader" | "Stacker reader")), "{:?}", e.measure_type);
+        let kind = e.measure_kind.as_deref().map(|k| simlab::protocol::class_label(simlab::protocol::kind_from_name(k).expect("a class")));
+        assert_eq!(kind, class(e.measure_type.as_deref()));
+    }
+    let back = simlab::protocol::from_json(&simlab::protocol::export::to_text(&sub), &p, 9).expect("the saved week loads");
+    let run = |w: &[simlab::demand::DemandEvent]| simlab::report::schedule::rows(&simlab::engine::run(&g, &p, w, 9, &*simlab::scheduler::from_name("fcfs")), &g);
+    let at = |rows: Vec<Row>| rows.into_iter().map(|r| (r.experiment_id, r.instrument, r.start, r.end)).collect::<Vec<_>>();
+    assert_eq!(at(run(&back)), at(run(&events)));
+}

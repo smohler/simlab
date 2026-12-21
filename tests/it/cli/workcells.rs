@@ -15,6 +15,18 @@ fn the_workcell_example_runs() {
     assert!(out.contains("Completed:       150"), "{out}");
 }
 
+/// A generated week on the example measures at its plate reader (`[lab] measure`), so a step mix
+/// of the classes it holds runs (#138); before, it was refused for want of a Single/Long to measure
+/// at. The default mix weights Single/Long and Multi/Short, which the cells hold none of, and the
+/// refusal names the class and both remedies.
+#[test]
+fn a_generated_week_runs_on_the_classes_the_cells_hold() {
+    let out = ok(&["--lab", LAB, "--class-mix", "0,0,1"]);
+    assert!(out.contains("; measures on Plate reader") && out.contains("Completed:"), "{out}");
+    let why = super::sizing::refused(&["--lab", LAB]);
+    assert!(why.contains("the lab has no Single/Long instrument") && why.contains("set that weight to 0"), "{why}");
+}
+
 /// The time a comparison ranks on includes the wait at the gate: on one cell (copies = 1) every
 /// batch queues for it, so time to result is far above time from admission, and the comparison's
 /// first column is that figure. Its rows are sorted by it, and the cells note is under the table.

@@ -39,7 +39,7 @@ fn sixties(r: &Run) -> Vec<(usize, f64)> {
 /// same order, because with one plate per experiment no entry is held back: [0, 1, 0, 2].
 #[test]
 fn with_one_plate_per_experiment_roundrobin_is_fcfs() {
-    let exps = || file(vec![chain(0.0, &[("incubate", 60.0); 2]), chain(0.0, &[("incubate", 60.0)]), chain(70.0, &[("incubate", 60.0)])]);
+    let exps = || file(vec![chain(0.0, &[("Single/Long", 60.0); 2]), chain(0.0, &[("Single/Long", 60.0)]), chain(70.0, &[("Single/Long", 60.0)])]);
     for rule in ["roundrobin", "fcfs"] {
         let r = run(rule, LAB, &exps());
         let got = sixties(&r);
@@ -63,8 +63,8 @@ fn with_one_plate_per_experiment_roundrobin_is_fcfs() {
 /// the second A step after B's other work: one step per experiment per turn.
 #[test]
 fn a_multi_plate_experiment_takes_one_step_per_turn() {
-    let two = json!({ "samples": 2, "submit_time": 0.0, "steps": [{ "kind": "incubate", "samples": [0, 1], "deps": [], "duration": 60.0 }] });
-    let exps = || file(vec![two.clone(), chain(0.0, &[("incubate", 60.0)])]);
+    let two = json!({ "samples": 2, "submit_time": 0.0, "steps": [{ "kind": "Single/Long", "samples": [0, 1], "deps": [], "duration": 60.0 }] });
+    let exps = || file(vec![two.clone(), chain(0.0, &[("Single/Long", 60.0)])]);
     let rr = sixties(&run("roundrobin", LAB, &exps()));
     assert_eq!(rr, [(1, 6.0), (0, 66.0), (0, 131.0)], "roundrobin");
     let fcfs = sixties(&run("fcfs", LAB, &exps()));

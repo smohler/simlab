@@ -6,7 +6,7 @@ use super::*;
 
 /// One experiment of `samples` plates and one liquid step on plate 0, with `extra` fields.
 fn plates(samples: usize, extra: &str) -> String {
-    format!(r#"{{"experiments":[{{"samples":{samples}{extra},"steps":[{{"kind":"liquid","samples":[0],"deps":[]}}]}}]}}"#)
+    format!(r#"{{"experiments":[{{"samples":{samples}{extra},"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[]}}]}}]}}"#)
 }
 
 #[test]
@@ -27,7 +27,7 @@ fn a_file_whose_plate_visits_pass_the_ceiling_is_refused_by_name() {
 #[test]
 fn a_repeat_whose_product_overflows_is_refused() {
     let text = format!(r#"{{"experiments":[{{"samples":1,"repeat":{{"every":60,"times":{}}},"steps":[
-        {{"kind":"liquid","samples":[0],"deps":[]}},{{"kind":"liquid","samples":[0],"deps":[0]}}]}}]}}"#, usize::MAX / 2 + 1);
+        {{"kind":"Multi/Short","samples":[0],"deps":[]}},{{"kind":"Multi/Short","samples":[0],"deps":[0]}}]}}]}}"#, usize::MAX / 2 + 1);
     let p = parse(&text).unwrap().experiments.remove(0);
     let e = super::super::repeat::expand(p.steps, p.repeat).unwrap_err();
     assert!(e.contains("repeat makes too many steps"), "{e}");

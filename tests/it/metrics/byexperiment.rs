@@ -27,7 +27,7 @@ instruments = [
 
 /// One plate incubated for `minutes`, read for 5, with `extra` fields on the entry.
 fn entry(minutes: f64, extra: Value) -> Value {
-    let mut e = chain(0.0, &[("incubate", minutes)]);
+    let mut e = chain(0.0, &[("Single/Long", minutes)]);
     e["steps"][0]["type"] = "Incubator".into();
     e["measure_type"] = "Plate reader".into();
     e["measure_min"] = 5.0.into();

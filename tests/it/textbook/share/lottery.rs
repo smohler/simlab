@@ -105,8 +105,8 @@ fn big_mean_rank(r: &Run) -> f64 {
 }
 
 fn mixed_sizes(seed: u64) -> Run {
-    let big = serde_json::json!({ "samples": 4, "steps": [{ "kind": "incubate", "samples": [0, 1, 2, 3], "deps": [], "duration": 30.0 }] });
-    let small = crate::harness::chain(0.0, &[("incubate", 7.5); 4]);
+    let big = serde_json::json!({ "samples": 4, "steps": [{ "kind": "Single/Long", "samples": [0, 1, 2, 3], "deps": [], "duration": 30.0 }] });
+    let small = crate::harness::chain(0.0, &[("Single/Long", 7.5); 4]);
     let exps = (0..20).map(|i| if i % 2 == 0 { big.clone() } else { small.clone() }).collect();
     run_with("lottery", LAB, &file(exps), seed, |p, ev| {
         p.storage_capacity = 4;

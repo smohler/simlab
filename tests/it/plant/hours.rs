@@ -22,7 +22,7 @@ instruments = [
 
 /// Image then feed, submitted at `at`.
 fn plate(at: f64) -> String {
-    format!(r#"{{"samples":1,"measure":[],"submit_time":{at},"steps":[{{"kind":"incubate","samples":[0],"deps":[]}},{{"kind":"liquid","samples":[0],"deps":[0]}}]}}"#)
+    format!(r#"{{"samples":1,"measure":[],"submit_time":{at},"steps":[{{"kind":"Single/Long","samples":[0],"deps":[]}},{{"kind":"Multi/Short","samples":[0],"deps":[0]}}]}}"#)
 }
 
 /// Worked by hand: E0 at 0 is imaged 3.5-33.5 (the imager's hours are the whole day) and its

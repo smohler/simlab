@@ -32,7 +32,7 @@ const RULE: &str = "priority";
 #[test]
 fn priority_the_highest_waiting_priority_goes_next() {
     let priority = [1u8, 5, 3, 9, 2, 7];
-    let experiments = priority.iter().map(|&p| with_priority(p, chain(0.0, &[("incubate", 60.0)]))).collect();
+    let experiments = priority.iter().map(|&p| with_priority(p, chain(0.0, &[("Single/Long", 60.0)]))).collect();
     let r = run(RULE, &one(), &file(experiments));
     let first = lasting(&r, "Inc", 60.0)[0];
     assert_eq!((first.experiment_id, first.end), (3, 63.0), "precondition: E3 (p9) incubates first, until 63");
@@ -59,8 +59,8 @@ fn priority_the_highest_waiting_priority_goes_next() {
 /// **Assumes:** Q1, non-preemptive within a step.
 #[test]
 fn priority_a_late_urgent_plate_goes_next() {
-    let mut experiments: Vec<_> = (0..5).map(|_| with_priority(1, chain(0.0, &[("incubate", 60.0)]))).collect();
-    experiments.push(with_priority(9, chain(30.0, &[("incubate", 60.0)])));
+    let mut experiments: Vec<_> = (0..5).map(|_| with_priority(1, chain(0.0, &[("Single/Long", 60.0)]))).collect();
+    experiments.push(with_priority(9, chain(30.0, &[("Single/Long", 60.0)])));
     let r = run(RULE, &one(), &file(experiments));
     let first = lasting(&r, "Inc", 60.0)[0];
     assert_eq!((first.experiment_id, first.start, first.end), (0, 3.0, 63.0), "precondition: E0 incubates 3-63");

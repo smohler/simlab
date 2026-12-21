@@ -37,10 +37,10 @@ use crate::harness::chain;
 #[test]
 fn the_highest_response_ratio_runs_at_each_free_instant() {
     let jobs = vec![
-        chain(0.0, &[("incubate", 400.0)]),
-        chain(204.0, &[("incubate", 150.0)]),
-        chain(224.0, &[("incubate", 120.0)]),
-        chain(394.0, &[("incubate", 90.0)]),
+        chain(0.0, &[("Single/Long", 400.0)]),
+        chain(204.0, &[("Single/Long", 150.0)]),
+        chain(224.0, &[("Single/Long", 120.0)]),
+        chain(394.0, &[("Single/Long", 90.0)]),
     ];
     let r = run("hrrn", jobs);
     let free = step(&r, "Inc", 0).end;

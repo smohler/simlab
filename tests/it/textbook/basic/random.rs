@@ -60,7 +60,7 @@ fn durations(r: &Run, experiments: usize) -> Vec<Vec<f64>> {
 /// reorder them.
 #[test]
 fn random_routing_never_changes_the_workload() {
-    let experiments = file((0..4).map(|i| chain(f64::from(i), &[("incubate", 0.0), ("incubate", 0.0)])).collect());
+    let experiments = file((0..4).map(|i| chain(f64::from(i), &[("Single/Long", 0.0), ("Single/Long", 0.0)])).collect());
     for seed in 1..=5 {
         let rand = run_with(RULE, DRAWN, &experiments, seed, |_, _| {});
         let fcfs = run_with("fcfs", DRAWN, &experiments, seed, |_, _| {});

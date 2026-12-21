@@ -2,7 +2,7 @@
 use crate::*;
 
 const PARAMS: &str = r#"{"total_experiments": 60, "fail_rate": 0.0}"#;
-const FILE: &str = r#"{"experiments":[{"name":"A","count":20,"samples":1,"steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":300}],"measure_type":"Plate reader","measure_min":5}]}"#;
+const FILE: &str = r#"{"experiments":[{"name":"A","count":20,"samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":300}],"measure_type":"Plate reader","measure_min":5}]}"#;
 
 fn json(s: &str) -> serde_json::Value {
     serde_json::from_str(s).expect("valid JSON out")
@@ -48,7 +48,7 @@ fn a_count_names_its_window_and_how_fixed_minutes_were_scaled() {
 #[test]
 fn a_zone_grows_by_its_copies() {
     let lab = json(&crate::lab_from_toml(CELL)).to_string();
-    let cell = r#"{"samples":1,"zone":"cell","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let cell = r#"{"samples":1,"zone":"cell","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
     let file = format!(r#"{{"experiments":[{cell},{cell}]}}"#);
     let step = |copies| json(&zone_step(PARAMS, &lab, &file, 7, "cell", copies, 50));
     let one = step(1);

@@ -71,7 +71,7 @@ pub(super) const INC2: NodeId = 3;
 
 pub(super) fn five() -> (simlab::graph::Graph, simlab::parameters::Parameters, Vec<simlab::demand::DemandEvent>) {
     let lab = lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
-    let mut s = scenario(&lab, (0..5).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
+    let mut s = scenario(&lab, (0..5).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 50.0;
     assert_eq!((s.0.nodes[INC1].name.as_deref(), s.0.nodes[INC2].name.as_deref()), (Some("Inc1"), Some("Inc2")));
     s
@@ -160,7 +160,7 @@ fn failures(r: &Ran) -> String {
 /// serves E0 first, 53-153, and E1 after, 153-253.
 #[test]
 fn a_job_whose_whole_class_is_down_waits_in_a_queue_for_the_repair() {
-    let mut s = scenario(&super::lab::one(), (0..2).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
+    let mut s = scenario(&super::lab::one(), (0..2).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 50.0;
     let inc = s.0.nodes.iter().position(|n| n.name.as_deref() == Some("Inc")).expect("the lab has Inc");
     let mut busy = Busy::new(3);
@@ -177,7 +177,7 @@ fn a_job_whose_whole_class_is_down_waits_in_a_queue_for_the_repair() {
 /// never get the plate out of storage.
 #[test]
 fn only_a_processing_step_draws_a_failure() {
-    let mut s = scenario(&super::lab::one(), vec![chain(0.0, &[("incubate", 100.0)], None)]);
+    let mut s = scenario(&super::lab::one(), vec![chain(0.0, &[("Single/Long", 100.0)], None)]);
     (s.1.fail_rate, s.1.downtime) = (1.0, 10.0);
     let r = super::lab::run_local(&Spy::default(), s);
     assert_eq!(r.path(0), ["Store", "Inc", "Store"], "retrieve, measure, return; the incubation was never performed");
@@ -193,7 +193,7 @@ fn only_a_processing_step_draws_a_failure() {
 /// Counting the 7 drains as E1's attempts made that failure its 8th and gave E1 up too.
 #[test]
 fn a_waiter_moved_by_others_failures_is_never_given_up_on() {
-    let mut s = scenario(&super::lab::one(), (0..2).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
+    let mut s = scenario(&super::lab::one(), (0..2).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 10.0;
     let inc = s.0.nodes.iter().position(|n| n.name.as_deref() == Some("Inc")).expect("the lab has Inc");
     let mut busy = Busy::new(3);
@@ -209,7 +209,7 @@ fn a_waiter_moved_by_others_failures_is_never_given_up_on() {
 #[test]
 fn a_pinned_entry_refused_to_the_limit_is_withdrawn_once() {
     let spy = Spy::default();
-    let s = scenario(&super::lab::one(), vec![chain(0.0, &[("incubate", 100.0)], None)]);
+    let s = scenario(&super::lab::one(), vec![chain(0.0, &[("Single/Long", 100.0)], None)]);
     let r = run_on(&spy, s, &mut Fleet::new(3, (1..=8).map(|k| (0, k)).collect()));
     assert_eq!(r.results.abandoned, 1);
     let left: Vec<(usize, NodeId)> = spy.0.lock().unwrap().withdrawn.iter().map(|w| (w.0, w.1)).collect();

@@ -1,4 +1,5 @@
-/* Workcells: a zone's copies and batch limit in the Lab sheet's Exact (editor/zones.ts), a copy of
+/* Workcells: a zone's copies and batch limit in the Lab sheet's Exact (editor/zones.ts) and the
+ * types the lab measures at (editor/measure.ts), a copy of
  * a zone as one group of tiles in the bench overview (shell/benchgrid.ts) and in the drill-in's
  * crumb, and in the Work list an experiment's zone and a step's minutes as a range or a
  * distribution (work/stages.ts, work/listpane.ts). */
@@ -59,6 +60,35 @@
 
 input.num.zone-num {
   width: 60px;
+}
+
+/* Exact: the types a generated experiment is measured at (editor/measure.ts), over the benches. */
+.measure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.measure-row[hidden] {
+  display: none;
+}
+
+.measure-title {
+  font-weight: var(--weight-bold);
+}
+
+.measure-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.measure-type[hidden] {
+  display: none;
 }
 
 /* The overview: one copy of a zone is its benches' tiles together, under the copy's name. */

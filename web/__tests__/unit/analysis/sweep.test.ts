@@ -10,7 +10,7 @@ const INSTRUMENTS = pts([[10, 71.1, 41.8, 54.5], [15, 70.3, 40.7, 53.5], [25, 68
 const STORAGE = pts([[5, 74.0, 34.1, 50.2], [10, 71.8, 37.3, 51.7], [25, 70.0, 38.4, 51.9], [50, 68.4, 38.2, 51.1], [100, 66.8, 38.2, 50.5], [200, 62.9, 38.1, 49.0], [400, 61.3, 38.0, 48.3]]);
 
 /** A file that puts its one experiment at a minute of its own. */
-const FIXED = '{"experiments":[{"samples":1,"submit_time":5,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}';
+const FIXED = '{"experiments":[{"samples":1,"submit_time":5,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}';
 
 describe("sweeping one lever", () => {
   it("steps around the lab's own value and marks it", () => {

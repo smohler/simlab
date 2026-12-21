@@ -72,9 +72,9 @@ pub fn with_priority(priority: u8, mut experiment: serde_json::Value) -> serde_j
 /// the Liquid handler before a 600-min incubation; E2 at 20 incubates 50.
 pub fn gap_probe() -> String {
     file(vec![
-        chain(0.0, &[("incubate", 450.0)]),
-        chain(0.0, &[("liquid", 395.0), ("incubate", 600.0)]),
-        chain(20.0, &[("incubate", 50.0)]),
+        chain(0.0, &[("Single/Long", 450.0)]),
+        chain(0.0, &[("Multi/Short", 395.0), ("Single/Long", 600.0)]),
+        chain(20.0, &[("Single/Long", 50.0)]),
     ])
 }
 

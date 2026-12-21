@@ -33,10 +33,10 @@ const URGENT_DUE: f64 = 100.0;
 /// due `urgent`; 3 declares no deadline. The Incubator is the contested instrument.
 fn jobs(urgent: f64) -> String {
     file(vec![
-        due(chain(0.0, &[("incubate", 100.0)]), 5000.0),
-        due(chain(10.0, &[("incubate", 100.0)]), 2000.0),
-        due(chain(20.0, &[("incubate", 10.0)]), urgent),
-        chain(30.0, &[("incubate", 10.0)]),
+        due(chain(0.0, &[("Single/Long", 100.0)]), 5000.0),
+        due(chain(10.0, &[("Single/Long", 100.0)]), 2000.0),
+        due(chain(20.0, &[("Single/Long", 10.0)]), urgent),
+        chain(30.0, &[("Single/Long", 10.0)]),
     ])
 }
 
@@ -64,6 +64,6 @@ fn an_impossible_deadline_is_missed_by_the_shortfall() {
 /// A week with no deadline reports none: `with` is 0 and nothing is counted met.
 #[test]
 fn a_week_without_deadlines_reports_none() {
-    let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("incubate", 10.0)])]));
+    let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("Single/Long", 10.0)])]));
     assert_eq!(r.results.deadlines, simlab::engine::Deadlines::default());
 }

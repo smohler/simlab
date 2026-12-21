@@ -22,7 +22,7 @@ mod spawn;
 pub use format::{Protocol, Step};
 pub use repeat::Repeat;
 mod scenario;
-pub use kinds::{class_label, kind_from_name, kind_name};
+pub use kinds::{class_label, device_kind, kind_from_name};
 pub use scenario::{Described, describe, scenario};
 
 /// One submitted file: any number of experiment graphs.

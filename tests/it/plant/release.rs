@@ -13,7 +13,7 @@ use crate::harness::run;
 #[test]
 fn a_repeated_step_starts_at_each_release() {
     let exp = r#"{"experiments":[{"samples":1,"measure":[],"repeat":{"every":1440,"times":3},
-        "steps":[{"name":"image","kind":"incubate","type":"Imager","samples":[0],"deps":[],"release_at":360}]}]}"#;
+        "steps":[{"name":"image","kind":"Single/Long","type":"Imager","samples":[0],"deps":[],"release_at":360}]}]}"#;
     let r = run("fcfs", LAB, exp);
     let starts: Vec<f64> = r.at("Imager").iter().map(|v| v.start).collect();
     assert_eq!(starts, [360.5, 1800.5, 3240.5]);
@@ -27,7 +27,7 @@ fn a_repeated_step_starts_at_each_release() {
 #[test]
 fn the_wait_for_a_release_is_not_overhead() {
     let exp = r#"{"experiments":[{"samples":1,"measure":[],"repeat":{"every":1440,"times":3},
-        "steps":[{"kind":"incubate","samples":[0],"deps":[],"release_at":360}]}]}"#;
+        "steps":[{"kind":"Single/Long","samples":[0],"deps":[],"release_at":360}]}]}"#;
     let r = run("fcfs", LAB, exp);
     let dot = &r.results.experiments[0].path.dots[0];
     assert_eq!(dot.sync_wait, 0.0);
@@ -40,8 +40,8 @@ fn the_wait_for_a_release_is_not_overhead() {
 #[test]
 fn a_dependent_step_waits_for_its_own_release() {
     let exp = r#"{"experiments":[{"samples":1,"measure":[],"steps":[
-        {"kind":"incubate","samples":[0],"deps":[],"release_at":360},
-        {"kind":"incubate","samples":[0],"deps":[0],"release_at":480}]}]}"#;
+        {"kind":"Single/Long","samples":[0],"deps":[],"release_at":360},
+        {"kind":"Single/Long","samples":[0],"deps":[0],"release_at":480}]}]}"#;
     let r = run("fcfs", LAB, exp);
     let starts: Vec<f64> = r.at("Imager").iter().map(|v| v.start).collect();
     assert_eq!(starts, [360.5, 480.5]);
@@ -51,7 +51,7 @@ fn a_dependent_step_waits_for_its_own_release() {
 #[test]
 fn a_past_release_holds_nothing() {
     let exp = r#"{"experiments":[{"samples":1,"measure":[],"submit_time":100,"steps":[
-        {"kind":"incubate","samples":[0],"deps":[],"release_at":0}]}]}"#;
+        {"kind":"Single/Long","samples":[0],"deps":[],"release_at":0}]}]}"#;
     let r = run("fcfs", LAB, exp);
     assert_eq!(r.at("Imager")[0].start, 103.5);
 }

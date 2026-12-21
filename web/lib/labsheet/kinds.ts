@@ -7,6 +7,7 @@
 // random layout's `dist_balance` does. A lab of workcells is left to the Lab sheet.
 import { classKey, type Instrument, type Lab } from "../labmodel.js";
 import { CLASS_ROWS, exampleName, type ClassId } from "./classes.js";
+import { measuredAt, sameType } from "./measure.js";
 import { readClass, type ListExperiment, type ReadClass } from "../work/explist.js";
 
 /** The name of the lab `labForWork` starts from, until someone changes it. */
@@ -75,16 +76,19 @@ function asked(cls: ReadClass, type: string): Kind {
 }
 
 /** A lab to start from for this work: one of every instrument its steps and readings use, two plate
- * hotels and a trash (every lab has both), on two benches, mixed. */
+ * hotels and a trash (every lab has both), on two benches, mixed; measured at the types its readings
+ * name (`[lab] measure`, #130), so a generated week on it is read where the work reads. */
 export function labForWork(list: readonly ListExperiment[]): Lab {
   const want = new Map<string, Kind>();
-  for (const e of list.filter((x) => !x.off)) {
+  const on = list.filter((x) => !x.off);
+  for (const e of on) {
     for (const k of [...e.stages.flat().map((s) => asked(s.cls, s.type)), asked(readClass(e.read), e.read.type)]) want.set(`${k.id}|${k.name}`, k);
   }
   const hotel: Kind = { name: exampleName("st"), id: "st", n: 2, like: { name: "", capacity: "storage" } };
   const trash: Kind = { name: exampleName("tr"), id: "tr", n: 1, like: { name: "", capacity: "trash" } };
   const kinds = [hotel, ...want.values(), trash].sort(byClass);
-  return withKinds({ lab: { name: WORK_LAB }, transit: {}, bench: [] }, kinds, 2, 0);
+  const reads = on.map((e) => e.read.type.trim()).filter((t, i, all) => t && all.findIndex((o) => sameType(o, t)) === i);
+  return withKinds(measuredAt({ lab: { name: WORK_LAB }, transit: {}, bench: [] }, reads), kinds, 2, 0);
 }
 
 /** One of every class, as people call it: what can always be added. */

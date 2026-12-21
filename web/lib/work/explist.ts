@@ -14,9 +14,8 @@ export const STEP_CLASSES = ["ss", "sl", "ms", "ml"] as const;
 export type StepClass = (typeof STEP_CLASSES)[number];
 
 export const CLASS_NAME: Readonly<Record<StepClass, string>> = { ss: "Single/Short", sl: "Single/Long", ms: "Multi/Short", ml: "Multi/Long" };
-/** The file format's name for each (crates/workload/src/protocol/kinds.rs). Single/Short has no kind
- * word there, so the file names it by its class label, which the engine reads as well. */
-const KIND: Readonly<Record<StepClass, string>> = { ss: "Single/Short", sl: "incubate", ms: "liquid", ml: "liquidslow" };
+/** The file format's name for each: its class (crates/workload/src/protocol/kinds.rs). */
+const KIND: Readonly<Record<StepClass, string>> = { ss: "Single/Short", sl: "Single/Long", ms: "Multi/Short", ml: "Multi/Long" };
 
 /** The classes a measurement may run on: the same four. A reader of one plate at a time (Single/Short,
  * or Single/Long for a long read), or one loaded with several plates before its read (a stacker reader, Multi). */

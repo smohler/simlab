@@ -70,7 +70,7 @@ fn with_a_hotel_the_instrument_starts_the_next_plate_without_waiting_for_a_picku
 
 /// `n` one-plate experiments at 0, each incubating 10 min, none measured.
 fn long_week(n: usize) -> Vec<serde_json::Value> {
-    let step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": 10.0 });
+    let step = serde_json::json!({ "kind": "Single/Long", "samples": [0], "deps": [], "duration": 10.0 });
     vec![serde_json::json!({ "samples": 1, "submit_time": 0.0, "steps": [step], "measure": [] }); n]
 }
 

@@ -110,8 +110,8 @@ instruments = [
 "#;
 
 const FILE: &str = r#"{"experiments":[{"samples":2,"measure":[1],"steps":[
-    {"kind":"liquid","samples":[0,1],"deps":[]},
-    {"kind":"incubate","samples":[0,1],"deps":[0],"duration":240.0,"max_wait":5.0}]}]}"#;
+    {"kind":"Multi/Short","samples":[0,1],"deps":[]},
+    {"kind":"Single/Long","samples":[0,1],"deps":[0],"duration":240.0,"max_wait":5.0}]}]}"#;
 
 fn lab_plan() -> (Graph, Parameters, Plan) {
     let mut params = Parameters::default();

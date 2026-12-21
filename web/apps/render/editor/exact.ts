@@ -17,6 +17,7 @@ import { currentLab, edit, labDraft, onViewChange, select, selection, setLab } f
 import { classIcon } from "../widgets/classicon.js";
 import { button, el, textButton } from "./dom.js";
 import { zoneField, zoneRows } from "./zones.js";
+import { measureRow } from "./measure.js";
 
 const classMean = (key: ClassKey): number => meanMinutes(fromDist(classDefault(key)));
 const same = (a: Ref | null, b: Ref): boolean => !!a && a.bench === b.bench && a.index === b.index;
@@ -119,7 +120,7 @@ export function mountExact(): [HTMLElement, () => void] {
     const benches = lab ? lab.bench.map((_, b) => bench(lab, b, card)) : [el("p", "sheet-note", "Nothing has run yet.")];
     const more = el("span", "");
     more.appendChild(button("Add a bench", () => edit(addBench)));
-    table.replaceChildren(...(lab ? zoneRows(lab) : []), ...benches, more);
+    table.replaceChildren(...(lab ? [...measureRow(lab), ...zoneRows(lab)] : []), ...benches, more);
     if (card.isConnected) card.scrollIntoView({ block: "nearest" });
   };
   onViewChange(paint);

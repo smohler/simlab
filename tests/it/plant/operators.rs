@@ -25,7 +25,7 @@ instruments = [
 "#;
 
 fn plates(at: &[f64]) -> String {
-    let one = |t: &f64| format!(r#"{{"samples":1,"measure":[],"submit_time":{t},"steps":[{{"kind":"liquidslow","samples":[0],"deps":[]}}]}}"#);
+    let one = |t: &f64| format!(r#"{{"samples":1,"measure":[],"submit_time":{t},"steps":[{{"kind":"Multi/Long","samples":[0],"deps":[]}}]}}"#);
     format!(r#"{{"experiments":[{}]}}"#, at.iter().map(one).collect::<Vec<_>>().join(","))
 }
 

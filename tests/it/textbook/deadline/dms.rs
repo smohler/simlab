@@ -19,10 +19,10 @@ use crate::harness::{chain, file, run};
 /// The blocker and the three jobs of the table below, in submit order (ids = file order).
 fn jobs() -> String {
     file(vec![
-        due(chain(0.0, &[("incubate", 100.0)]), 5000.0),
-        due(chain(10.0, &[("incubate", 20.0)]), 310.0),
-        due(chain(20.0, &[("incubate", 20.0)]), 340.0),
-        due(chain(80.0, &[("incubate", 20.0)]), 360.0),
+        due(chain(0.0, &[("Single/Long", 100.0)]), 5000.0),
+        due(chain(10.0, &[("Single/Long", 20.0)]), 310.0),
+        due(chain(20.0, &[("Single/Long", 20.0)]), 340.0),
+        due(chain(80.0, &[("Single/Long", 20.0)]), 360.0),
     ])
 }
 
