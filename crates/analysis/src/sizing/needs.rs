@@ -2,7 +2,8 @@
 
 use super::Week;
 use crate::demand::{self, DemandEvent};
-use crate::graph::{every_class, lab::traits_of, same_type, Node, NodeCapacity, NodeDuration, NodeTraits, MIX_CLASSES, STORAGE_TRAITS, TRASH_TRAITS};
+use crate::graph::{every_class, lab::traits_of, Graph, same_type, Node, NodeCapacity, NodeDuration, NodeTraits, MIX_CLASSES, STORAGE_TRAITS, TRASH_TRAITS};
+use crate::paths::plan::measured;
 use crate::{protocol, scheduler};
 use lab_manifest::{Bench, Capacity, Duration, Instrument, Lab, Manifest, Transit};
 
@@ -83,7 +84,8 @@ fn of_class(found: &[Kind], class: NodeTraits) -> Vec<Kind> {
 }
 
 /// The classes a generated week may draw (`class_mix`), whether or not this one drew a step of each:
-/// a lab without one is refused (`labweek::check_classes`). Every week is measured at a Single/Long.
+/// a lab without one is refused (`labweek::check_classes`). Its measurement is a kind its steps ask
+/// for: [`events`] names it as the run on the lab on hand does.
 fn weighted(week: &Week) -> Vec<NodeTraits> {
     if week.experiments.is_some() {
         return Vec::new();
@@ -91,17 +93,26 @@ fn weighted(week: &Week) -> Vec<NodeTraits> {
     MIX_CLASSES.iter().zip(week.params.class_mix).filter(|(_, w)| *w > 0.0).map(|(c, _)| *c).collect()
 }
 
+/// The week's experiments, each generated measurement named as a run on the lab on hand names it
+/// (`paths::plan::measured`, #130): on a lab that names its measuring types the week asks for them,
+/// not for an untyped Single/Long.
 fn events(week: &Week) -> Result<Vec<DemandEvent>, String> {
     if let Some(text) = week.experiments {
         return protocol::from_submission(protocol::parse(text)?, week.params, week.seed);
     }
     scheduler::inputs::check_week(&week.params.scheduler_type, week.params)?;
-    Ok(demand::generate(week.params, week.seed))
+    let events = demand::generate(week.params, week.seed);
+    let Some(m) = week.lab.filter(|m| m.lab.measure.is_some()) else { return Ok(events) };
+    let mut params = week.params.clone();
+    crate::graph::lab::apply(&mut params, m);
+    let graph = Graph::from_lab(m, &params)?;
+    Ok(measured::name_week(&events, &graph, &params, week.seed))
 }
 
 /// A lab of `counts[k]` instruments of each kind: benches as big as the parameters', each kind dealt
 /// across them, and the transit of the lab on hand. Its benches are new, so the lab's carriers,
-/// which name benches, are not carried over: a sized lab's moves take their transit.
+/// which name benches, are not carried over: a sized lab's moves take their transit. Its name and
+/// the types it measures on are the lab on hand's, each measuring type it holds (#130).
 pub(super) fn lab_of(kinds: &[Kind], counts: &[usize], week: &Week) -> Manifest {
     let per_bench = week.params.ipb_num.max(1);
     let all: Vec<Instrument> = kinds.iter().zip(counts).flat_map(|(k, &n)| (1..=n).map(|i| k.instrument(i, week.lab))).collect();
@@ -112,5 +123,14 @@ pub(super) fn lab_of(kinds: &[Kind], counts: &[usize], week: &Week) -> Manifest 
     }
     let transit = week.lab.map_or_else(Transit::default, |m| m.transit.clone());
     let operators = week.lab.and_then(|m| m.operators.clone());
-    Manifest { lab: Lab::default(), transit, benches, operators, zones: Vec::new(), carriers: Vec::new() }
+    let lab = Lab { name: week.lab.and_then(|m| m.lab.name.clone()), measure: measure(week.lab, kinds) };
+    Manifest { lab, transit, benches, operators, zones: Vec::new(), carriers: Vec::new() }
+}
+
+/// The lab on hand's measuring types that `kinds` holds as a single or multi instrument, or none.
+fn measure(lab: Option<&Manifest>, kinds: &[Kind]) -> Option<Vec<String>> {
+    let works = |k: &&Kind| matches!(k.class.capacity, NodeCapacity::SingleSample | NodeCapacity::MultiSample);
+    let held = |t: &&String| kinds.iter().filter(works).any(|k| k.is(Some(t.as_str())));
+    let kept: Vec<String> = lab?.lab.measure.as_ref()?.iter().filter(held).cloned().collect();
+    (!kept.is_empty()).then_some(kept)
 }

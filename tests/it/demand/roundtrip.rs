@@ -26,7 +26,7 @@ fn screens(rule: &str) -> Parameters {
 
 /// The week written for the random layout `params` builds, as the page writes it.
 fn saved(events: &[DemandEvent], params: &Parameters) -> String {
-    export::to_text(&export::week(events, (&Graph::build(params), params)).expect("the week exports"))
+    export::to_text(&export::week(events, (&Graph::build(params), params), 42).expect("the week exports"))
 }
 
 fn run(params: &Parameters, events: &[DemandEvent]) -> engine::Results {
@@ -104,10 +104,10 @@ fn a_share_a_file_cannot_hold_is_refused_at_export_not_written() {
     let params = screens("lottery");
     let mut events = simlab::demand::generate(&params, 42);
     events[3].tickets = Some(0);
-    let e = export::week(&events, (&Graph::build(&params), &params)).map(|_| ()).unwrap_err();
+    let e = export::week(&events, (&Graph::build(&params), &params), 42).map(|_| ()).unwrap_err();
     assert!(e.starts_with("experiment 3: carries 0 tickets") && e.contains("ticket_min"), "{e}");
     events[3].tickets = Some(u32::MAX as usize + 1);
-    assert!(export::week(&events, (&Graph::build(&params), &params)).map(|_| ()).unwrap_err().contains("more than a file holds"));
+    assert!(export::week(&events, (&Graph::build(&params), &params), 42).map(|_| ()).unwrap_err().contains("more than a file holds"));
 }
 
 fn lab(text: &str) -> lab_manifest::Manifest {
@@ -170,7 +170,7 @@ fn a_lab_week_is_written_in_the_labs_own_times() {
         let mut p = Parameters { class_mix: [1.0, 0.0, 0.0, 0.0], ..screens("fcfs") };
         let (g, events) = simlab::labweek::scenario(&readers(slow), &mut p, 3).expect("a walkable lab");
         assert_eq!(export::caveats(&events, (&g, &p)).len(), caveats, "readers at 6 and {slow}");
-        let text = export::to_text(&export::week(&events, (&g, &p)).expect("the week exports"));
+        let text = export::to_text(&export::week(&events, (&g, &p), 42).expect("the week exports"));
         let back = from_json(&text, &p, 42).expect("a saved week loads");
         assert_eq!(stamps(&engine::run(&g, &p, &back, 42, &*scheduler::from_name("fcfs"))) == stamps(&engine::run(&g, &p, &events, 42, &*scheduler::from_name("fcfs"))), caveats == 0);
     }
@@ -216,7 +216,7 @@ fn instrument_types_round_trip() {
     let text = r#"{"experiments":[{"samples":1,"measure_type":"Reader","steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":5.0}]}]}"#;
     let params = Parameters::default();
     let events = from_json(text, &params, 1).unwrap();
-    let back = export::week(&events, (&Graph::build(&params), &params)).unwrap();
+    let back = export::week(&events, (&Graph::build(&params), &params), 42).unwrap();
     let e = &back.experiments[0];
     assert_eq!((e.steps[0].instrument_type.as_deref(), e.measure_type.as_deref()), (Some("Incubator"), Some("Reader")));
 }

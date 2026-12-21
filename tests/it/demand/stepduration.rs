@@ -111,7 +111,7 @@ fn a_step_distribution_is_written_back_on_save() {
     let mut p = params("fcfs");
     let manifest = lab_manifest::parse(LAB).expect("lab");
     let (graph, events) = protocol::scenario(&mut p, &file, Some(&manifest), SEED).expect("file");
-    let saved = export::to_text(&export::week(&events, (&graph, &p)).expect("the week exports"));
+    let saved = export::to_text(&export::week(&events, (&graph, &p), SEED).expect("the week exports"));
     let back: serde_json::Value = serde_json::from_str(&saved).expect("the saved file reads");
     let declared = serde_json::json!({ "distribution": "uniform", "min": 10.0, "max": 20.0 });
     assert_eq!(back["experiments"][0]["steps"][0]["duration"], declared, "{saved}");

@@ -25,7 +25,7 @@ fn derived_work_is_linked_to_its_renumbered_parent() {
 fn derived_work_round_trips_through_a_file() {
     let params = Parameters::default();
     let graph = crate::graph::Graph::simple(&params);
-    let sub = export::week(&load_ok(FILE), (&graph, &params)).expect("writable");
+    let sub = export::week(&load_ok(FILE), (&graph, &params), 42).expect("writable");
     assert_eq!(sub.experiments.len(), 2);
     let again = load_ok(&serde_json::to_string(&sub).unwrap());
     let links: Vec<_> = again.iter().map(|e| e.dag.as_ref().unwrap().spawned.map(|s| (s.parent, s.step, s.due_in))).collect();

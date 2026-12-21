@@ -91,6 +91,33 @@ fn a_generated_week_grows_by_class() {
     assert_eq!(week(&p, None).goal(), Goal::TimeToResult);
 }
 
+/// On a lab on hand that names its measuring types, a generated week is measured where its run
+/// measures it (#130): the sized lab asks for the Single/Short plate reader, not an untyped
+/// Single/Long, and keeps the lab's name and its `measure`. Before, it asked for a Single/Long and
+/// dropped both, so the sized lab measured on whatever Single/Long it held.
+#[test]
+fn a_sized_lab_measures_where_the_lab_on_hand_does() {
+    let m = lab_manifest::parse(r#"
+[lab]
+name = "Core"
+measure = ["Plate reader"]
+[[bench]]
+name = "X"
+instruments = [
+  { name = "Hotel", capacity = "storage" },
+  { name = "Cytomat", type = "Incubator", capacity = "single", duration = "long" },
+  { name = "Reader", type = "Plate reader", capacity = "single", duration = "short", processing_time = 3 },
+  { name = "Handler", capacity = "multi", duration = "short" },
+  { name = "Bin", capacity = "trash" },
+]
+"#).unwrap();
+    let p = Parameters { class_mix: [0.0, 1.0, 0.0, 0.0], total_experiments: 12, ..params() };
+    let r = rung(&Week { lab: Some(&m), ..week(&p, None) }, &[]).unwrap();
+    let names: Vec<_> = held(&r).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(names, ["Storage", "Plate reader", "Multi/Short", "Trash"]);
+    assert_eq!((r.lab.lab.name.as_deref(), r.lab.lab.measure.clone()), (Some("Core"), Some(vec!["Plate reader".to_string()])));
+}
+
 /// The lab on hand lends its times and its transit; benches are the parameters' size, which a lab
 /// on hand sets on the command line (`graph::lab::apply`).
 #[test]

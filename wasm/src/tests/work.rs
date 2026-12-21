@@ -94,6 +94,19 @@ fn a_lab_week_saves_and_runs_on_the_lab() {
     assert_eq!(json(&simulate_experiments(LAB_SCREENS, text, LAB, 7)), json(&simulate_lab(LAB_SCREENS, LAB, 7)));
 }
 
+/// On a lab that names its measuring types the preview draws each measurement on the class its
+/// run measures at (#130): `LAB` with a Single/Short plate reader named in `[lab] measure`, so no
+/// measurement is drawn Single/Long. Before, the preview drew every measurement Single/Long.
+#[test]
+fn the_preview_draws_the_measurement_its_run_takes() {
+    let lab = LAB.replacen("{ \"bench\"", "{ \"lab\": { \"measure\": [\"Plate reader\"] }, \"bench\"", 1).replacen(
+        "{ \"name\": \"Bin\"", "{ \"name\": \"Plate\", \"type\": \"Plate reader\", \"capacity\": \"single\", \"duration\": \"short\", \"processing_time\": 3 },\n  { \"name\": \"Bin\"", 1);
+    let out = json(&sample_dags(LAB_SCREENS, &lab, 7, 10));
+    let dags = out["dags"].as_array().unwrap_or_else(|| panic!("{out}"));
+    let measured = |d: &serde_json::Value| d["steps"].as_array().map(|s| s[s.len() - 2]["class"].clone());
+    assert!(dags.len() == 10 && dags.iter().all(|d| measured(d) == Some(serde_json::json!("Single/Short"))), "{out}");
+}
+
 #[test]
 fn a_bad_file_answers_with_the_reason() {
     let forward = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[1]}]}]}"#;

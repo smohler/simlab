@@ -75,6 +75,19 @@ fn a_lab_run_says_which_lab_and_reports_results() {
     assert!(stdout.contains("Completed:"), "{stdout}");
 }
 
+/// The banner names the types the lab measures at, and `-v` counts every class the lab holds
+/// (its two Single/Short readers and its storage too) and states each instrument's type (#130).
+/// Before, neither showed, and `-v` counted the readers nowhere.
+#[test]
+fn a_lab_run_says_where_it_measures_and_counts_every_class() {
+    let run = simlab(&["--lab", SMALL, "-v"]);
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    let stdout = String::from_utf8_lossy(&run.stdout);
+    assert!(stdout.contains("instruments); measures on Plate reader, Imager"), "{stdout}");
+    assert!(stdout.contains("  Single/Short:   2\n") && stdout.contains("  Storage:        3\n"), "{stdout}");
+    assert!(stdout.lines().any(|l| l.contains("Absorbance Reader") && l.contains("Single/Short Plate reader")), "{stdout}");
+}
+
 /// A fixed (default 1x1) workload and a widened one. Both walk a plan drawn at arrival since
 /// rebuild slice 4, whose figures scale each instrument's own draw (`Graph::served_on`); this
 /// pins that a lab instrument's stated time is the time it runs when the class bin is the

@@ -46,7 +46,7 @@ fn a_declared_lab_refuses_a_cloud_run() {
 fn an_experiment_file_in_the_body_is_the_demand() {
     let params = parameters::Parameters { samples_min: 2, samples_max: 3, steps_min: 3, steps_max: 5, ..small() };
     let events = demand::generate(&params, 42);
-    let text = crate::protocol::export::to_text(&crate::protocol::export::week(&events, (&crate::graph::Graph::build(&params), &params)).unwrap());
+    let text = crate::protocol::export::to_text(&crate::protocol::export::week(&events, (&crate::graph::Graph::build(&params), &params), 42).unwrap());
     let body = format!(r#"{{"params": {}, "experiments": {text}}}"#, serde_json::to_string(&params).unwrap());
     let req: SimRequest = serde_json::from_str(&body).expect("the page's body parses");
     let out = dispatch(&req).expect("a saved week runs");

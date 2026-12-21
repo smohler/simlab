@@ -8,6 +8,7 @@
 
 use simlab::demand::DemandEvent;
 use simlab::paths::DagStep;
+use simlab::paths::plan::measured;
 use simlab::protocol::{self, export};
 use simlab::{demand, engine, graph, labweek, parameters, scheduler};
 use wasm_bindgen::prelude::*;
@@ -24,9 +25,11 @@ fn answer(out: Result<serde_json::Value, String>) -> String {
 }
 
 /// The week a run would generate: on a declared lab its plans drawn from the parameters and seed, exactly as `simulate_lab` runs them; on the random layout refused where
-/// `simulate` would refuse.
+/// `simulate` would refuse. Each generated measurement is named as the run names it
+/// (`paths::plan::measured`, #130), so on a lab that names its measuring types the preview
+/// draws it on their class, not on Single/Long.
 fn week(p: &mut parameters::Parameters, lab_json: &str, seed: u64) -> Result<Vec<DemandEvent>, String> {
-    facility_week(p, lab_json, seed).map(|(_, events)| events)
+    facility_week(p, lab_json, seed).map(|(g, events)| measured::name_week(&events, &g, p, seed))
 }
 
 /// [`week`] with the facility it was drawn for, which a saved file restates its times against.
@@ -95,7 +98,7 @@ pub fn describe_experiments(params_json: &str, experiments_json: &str, lab_json:
 pub fn week_file(params_json: &str, lab_json: &str, seed: u64) -> String {
     answer(params(params_json).and_then(|mut p| {
         let (g, events) = facility_week(&mut p, lab_json, seed)?;
-        let text = export::to_text(&export::week(&events, (&g, &p))?);
+        let text = export::to_text(&export::week(&events, (&g, &p), seed)?);
         Ok(serde_json::json!({ "text": text, "experiments": events.len(), "caveats": export::caveats(&events, (&g, &p)) }))
     }))
 }
