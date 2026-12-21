@@ -17,6 +17,7 @@ fn spec(bpa_num: usize, ipb_num: usize, dist_balance: f64) -> Facility {
         time_factor: 1.0,
         time_budget_secs: 60,
         node_type_ratios: [0.2; 5],
+        class_mix: crate::input::default_class_mix(),
         poll_interval_ms: 1000,
         scheduler: "fcfs".to_string(),
     }
@@ -88,7 +89,7 @@ fn an_unknown_kind_is_rejected_and_names_it() {
     let err = operation_for("centrifuge").expect_err("an unmapped kind must not resolve");
     assert!(err.contains("unknown kind 'centrifuge'"), "{err}");
     assert!(err.contains("liquidslow"), "the error must list the valid kinds: {err}");
-    assert_eq!(KIND_OPS.len(), 7, "the host advertises exactly 7 kinds");
+    assert_eq!(KIND_OPS.len(), 8, "the host's 7 kinds and the Single/Short class");
     assert!(kind_names().iter().all(|k| operation_for(k).is_ok()), "every listed kind resolves");
 }
 
@@ -124,11 +125,29 @@ fn every_kind_maps_to_its_pinned_operation() {
         ("liquidfast", Operation::Transfer),
         ("liquidslow", Operation::Dispense),
         ("trash", Operation::Wait),
+        ("Single/Short", Operation::Read),
     ];
     for (kind, op) in want {
         assert_eq!(operation_for(kind).unwrap(), op, "kind '{kind}'");
     }
     assert_eq!(kind_names().len(), want.len(), "a kind was added without pinning its operation");
+}
+
+/// #135: storage is named storage, and Single/Short is a reader of its own. The slot the
+/// ratios call first is the storage hotel (`device_type` "storage", advertising only Wait);
+/// Single/Short is a slot of its own whose device registers under the host's name for the
+/// class and reads, so a second class reads besides Single/Long. The random layout holds no
+/// Single/Short instrument, so no layout of these ratios builds one.
+#[test]
+fn storage_is_named_storage_and_single_short_is_a_reader() {
+    assert_eq!((slot_type(0), slot_ops(0)), ("storage", vec![Operation::Wait]));
+    assert_eq!((slot_type(5), slot_ops(5)), ("Single/Short", vec![Operation::Read]));
+    let readers: Vec<usize> = (0..=5).filter(|&s| slot_ops(s).contains(&Operation::Read)).collect();
+    assert_eq!(readers, [1, 5], "Single/Long and Single/Short read");
+    for balance in [0.0, 0.5, 1.0] {
+        let lab = build(&spec(6, 6, balance)).unwrap();
+        assert!(lab.equipment.iter().all(|e| e.device_type != "Single/Short"), "balance {balance}");
+    }
 }
 
 /// T-234 addresses devices by this convention, and so does

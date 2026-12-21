@@ -20,18 +20,58 @@
 
 use crate::workflow::{Protocol, Step, Submission};
 
-/// The kinds a synthesized processing round cycles through, in order.
+/// The kinds a synthesized processing round may take, one per processing class, each with
+/// the index of its weight in the host's `class_mix` (Single/Long, Multi/Short, Multi/Long,
+/// Single/Short). Storage and trash are not processing and have no weight.
 ///
-/// The host draws each step's class from its own plan stream, weighted by instrument counts
-/// (`paths::plan::draw`), and the bridge cannot reproduce those draws — different rng, different
-/// call order. Cycling is the deterministic stand-in that keeps the CLASS spread right:
-/// pinning every round to one kind would pile the whole run onto one instrument class and
-/// misreport facility utilization, which is half of what a distributed run is for.
+/// The host draws each step's class from its own plan stream, weighted by `class_mix`
+/// (`paths::plan::draw`), and the bridge cannot reproduce those draws — different rng,
+/// different call order. [`Rounds`] is the deterministic stand-in that keeps the CLASS
+/// spread right by the same four weights (#135; it used to cycle through the first three
+/// classes and ignore the weights). Pinning every round to one kind would pile the whole
+/// run onto one instrument class and misreport facility utilization.
 ///
-/// Three, not four: the fourth processing class, Single/Short, has no device in the fleet's
-/// facility (laid out from `default_node_types`, whose first slot is storage, its own capacity),
-/// so a round of it would have nowhere to run.
-const PROCESSING_KINDS: [&str; 3] = ["liquid", "liquidslow", "incubate"];
+/// Table order breaks ties, so equal weights on the first three give `liquid`, `liquidslow`,
+/// `incubate`, the order the cycle had.
+const PROCESSING_KINDS: [(&str, usize); 4] =
+    [("liquid", 1), ("liquidslow", 2), ("incubate", 0), ("Single/Short", 3)];
+
+/// Smooth weighted round-robin over [`PROCESSING_KINDS`]: each round adds every kind's
+/// weight to its credit and takes the kind with the most, which pays the total back. Over
+/// any stretch of rounds the counts track the weights as closely as whole rounds can, a
+/// kind of weight 0 is never taken, and the sequence is a function of the mix alone.
+struct Rounds {
+    weights: [f64; 4],
+    credit: [f64; 4],
+    total: f64,
+}
+
+impl Rounds {
+    /// The host's own `check_class_mix`, restated: finite, not negative, not all zero.
+    fn new(mix: &[f64; 4]) -> Result<Self, String> {
+        if mix.iter().any(|w| !w.is_finite() || *w < 0.0) {
+            return Err(format!("class_mix {mix:?}: every weight must be finite and not negative"));
+        }
+        let weights = PROCESSING_KINDS.map(|(_, i)| mix[i]);
+        let total: f64 = weights.iter().sum();
+        if total <= 0.0 {
+            return Err("class_mix is all zero: no class would be drawn for a round".to_string());
+        }
+        Ok(Self { weights, credit: [0.0; 4], total })
+    }
+
+    fn draw(&mut self) -> &'static str {
+        let mut best = 0;
+        for (i, w) in self.weights.iter().enumerate() {
+            self.credit[i] += w;
+            if self.credit[i] > self.credit[best] {
+                best = i;
+            }
+        }
+        self.credit[best] -= self.total;
+        PROCESSING_KINDS[best].0
+    }
+}
 
 /// One staged demand event. Only the five fields a protocol needs; the scheduler-input
 /// streams (`tickets`, `period`) are the HOST scheduler's
@@ -49,28 +89,31 @@ pub struct Event {
     pub deadline: Option<f64>,
 }
 
-/// Either staged form: an ARRAY is demand (counts, synthesized here), an OBJECT is a
-/// hand-authored submission (stages already declared, passed through untouched).
-pub fn submission(text: &str) -> Result<Submission, String> {
+/// Either staged form: an ARRAY is demand (counts, synthesized here, each round's class
+/// drawn by `mix`, the staged facility's `class_mix`), an OBJECT is a hand-authored
+/// submission (stages already declared, passed through untouched).
+pub fn submission(text: &str, mix: &[f64; 4]) -> Result<Submission, String> {
     let value: serde_json::Value =
         serde_json::from_str(text).map_err(|e| format!("experiments file: {e}"))?;
     if value.is_array() {
         let events: Vec<Event> =
             serde_json::from_value(value).map_err(|e| format!("demand events: {e}"))?;
-        return Ok(Submission { experiments: events.iter().enumerate().map(protocol).collect() });
+        let mut rounds = Rounds::new(mix)?;
+        return Ok(Submission { experiments: events.iter().map(|e| protocol(e, &mut rounds)).collect() });
     }
     serde_json::from_value(value).map_err(|e| format!("submission: {e}"))
 }
 
-/// `steps` sequential rounds over every sample. `duration` is left at zero — "however
-/// long that instrument takes" — instrument time is the host's to draw and to send
-/// (S-38); re-deriving it here would put a second source of truth for it on the far
+/// `steps` sequential rounds over every sample, their classes the next ones `rounds`
+/// gives, so the spread runs on across experiments. `duration` is left at zero —
+/// "however long that instrument takes" — instrument time is the host's to draw and to
+/// send (S-38); re-deriving it here would put a second source of truth for it on the far
 /// side of the boundary.
-fn protocol((index, event): (usize, &Event)) -> Protocol {
+fn protocol(event: &Event, rounds: &mut Rounds) -> Protocol {
     let samples: Vec<u16> = (0..event.samples.max(1) as u16).collect();
     let steps = (0..event.steps.max(1))
         .map(|round| Step {
-            kind: PROCESSING_KINDS[(index + round) % PROCESSING_KINDS.len()].to_string(),
+            kind: rounds.draw().to_string(),
             samples: samples.clone(),
             deps: if round == 0 { Vec::new() } else { vec![round - 1] },
             duration: 0.0,

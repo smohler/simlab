@@ -41,24 +41,30 @@ fn the_task_type_follows_the_nodes_traits() {
     assert!(seen.len() >= 3, "a 5x5 mixed facility must span operations, got {seen:?}");
 }
 
-/// S-126: a Single/Long instrument is the facility's measurement device AND its incubator,
-/// so the visit decides which of the two the fleet is asked for. Every other trait class
-/// has one operation and `measuring` must not move it — a run's op mix reporting
-/// `read` for an incubation is a wrong measurement, silently.
+/// #135: a measurement is a role, not a class. A lab names the types that measure, so the
+/// measurement may land on a Single/Short reader or a Multi/Long stacker reader as well as
+/// a Single/Long station, and on each of them the fleet must be asked for a `read`. A visit
+/// that is NOT the measurement keeps its class's own operation: a Single/Long incubation is
+/// still `incubate` (S-126), so a run's op mix never reports a read for an incubation.
+/// Storage and trash never measure and always wait.
+///
+/// Replaces S-126's pin that only a Single/Long node reads the measuring flag, which held
+/// while only a Single/Long instrument could measure; on it a measurement on a stacker
+/// reader was posted as `dispense`.
 #[test]
-fn only_a_single_long_node_reads_the_measuring_flag() {
-    let graph = facility(5, 5);
-    for node in &graph.nodes {
-        let (incubating, measuring) =
-            (operation_name(node.traits, false), operation_name(node.traits, true));
-        let long_single = node.traits == crate::graph::MEASUREMENT_TRAITS;
-        assert_eq!(
-            long_single, incubating != measuring,
-            "node {} is {:?}: '{incubating}' vs '{measuring}'", node.id, node.traits
-        );
-        if long_single {
-            assert_eq!((incubating, measuring), ("incubate", "read"), "node {}", node.id);
-        }
+fn a_measuring_visit_reads_on_every_processing_class() {
+    // `every_class` order: Storage, Single/Short, Single/Long, Multi/Short, Multi/Long, Trash.
+    let want = [
+        ("wait", "wait"),
+        ("read", "read"),
+        ("incubate", "read"),
+        ("transfer", "read"),
+        ("dispense", "read"),
+        ("wait", "wait"),
+    ];
+    for (traits, (visiting, measuring)) in crate::graph::every_class().into_iter().zip(want) {
+        assert_eq!(operation_name(traits, false), visiting, "{traits:?}, not measuring");
+        assert_eq!(operation_name(traits, true), measuring, "{traits:?}, measuring");
     }
 }
 

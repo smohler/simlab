@@ -33,10 +33,19 @@ pub struct Facility {
     pub time_factor: f64,
     pub time_budget_secs: u64,
     /// The host's instrument mix, one share per trait slot in
-    /// `graph::default_node_types()` order — Single/Short, Single/Long, Multi/Short,
-    /// Multi/Long, Trash. `lab.rs` lays benches out with these; assuming the default
-    /// `[0.2; 5]` builds a different facility at any other ratio (T-237).
+    /// `graph::default_node_types()` order — storage, Single/Long, Multi/Short,
+    /// Multi/Long, trash. Storage is its own class, not Single/Short (#124): the random
+    /// layout these shares describe holds no Single/Short instrument. `lab.rs` lays benches
+    /// out with these; assuming the default `[0.2; 5]` builds a different facility at any
+    /// other ratio (T-237).
     pub node_type_ratios: [f64; 5],
+    /// The host's step mix (`Parameters::class_mix`): the weights of the four processing
+    /// classes in ITS order — Single/Long, Multi/Short, Multi/Long, Single/Short — which
+    /// `demand.rs` draws a synthesized round's class by (#135). Three weights read with the
+    /// fourth at 0, as the host reads them; absent, the host's own default, so a facility
+    /// file older than the field synthesizes the same rounds it did.
+    #[serde(default = "default_class_mix", deserialize_with = "class_mix")]
+    pub class_mix: [f64; 4],
     /// Real milliseconds between a device's polls for work (S-119). Defaulted, because a
     /// host older than the parameter must keep working — and 1000 is what the client did
     /// on its own, so the default changes nothing.
@@ -49,6 +58,22 @@ pub struct Facility {
     /// Defaulted, like `poll_interval_ms`, so a host older than the field still deploys.
     #[serde(default = "default_scheduler")]
     pub scheduler: String,
+}
+
+/// The host's `parameters::defaults::default_class_mix`, spelled out for the reason
+/// `default_scheduler` below is: equal weight on the three classes of the random layout.
+pub fn default_class_mix() -> [f64; 4] {
+    [1.0, 1.0, 1.0, 0.0]
+}
+
+/// The host's `parameters::mix` reader, restated: 3 weights or 4, nothing else.
+fn class_mix<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 4], D::Error> {
+    use serde::{Deserialize, de::Error};
+    match Vec::<f64>::deserialize(d)?[..] {
+        [a, b, c] => Ok([a, b, c, 0.0]),
+        [a, b, c, e] => Ok([a, b, c, e]),
+        ref v => Err(D::Error::custom(format!("class_mix has {} weights; give 3 or 4", v.len()))),
+    }
 }
 
 fn default_poll_interval_ms() -> u64 {

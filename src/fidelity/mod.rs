@@ -97,8 +97,8 @@ pub fn parse(s: &str) -> Result<Fidelity, String> {
 /// that knows a run can leave the process.
 ///
 /// `node_type_ratios` is positional over the five trait slots in
-/// `graph::default_node_types()` order — Single/Short, Single/Long, Multi/Short,
-/// Multi/Long, Trash. It is not informational (T-237): without it the far side must
+/// `graph::default_node_types()` order — storage, Single/Long, Multi/Short,
+/// Multi/Long, trash. It is not informational (T-237): without it the far side must
 /// assume the default mix, so any other mix silently builds a facility nobody asked
 /// for. Per-slot means used to travel beside it so the guest's own re-enactment had
 /// a duration to hold; that re-enactment is gone (S-21..S-23) and real per-operation
@@ -110,6 +110,7 @@ pub fn spec(p: &Parameters, seed: u64, time_factor: f64, time_budget_secs: u64) 
         downtime: p.downtime, sim_duration: p.duration(),
         seed, time_factor, time_budget_secs,
         node_type_ratios: p.node_type_ratios,
+        class_mix: p.class_mix,
         poll_interval_ms: polling(p, time_factor),
         scheduler: p.scheduler_type.clone(),
     }
