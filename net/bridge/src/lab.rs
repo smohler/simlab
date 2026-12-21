@@ -5,7 +5,8 @@
 //! deliberately does NOT depend on the host crate (T-211 cut that edge):
 //!
 //! 1. **The kind vocabulary.** Kinds arrive as strings (`crates/workload/src/protocol/kinds.rs` `KINDS`),
-//!    so the 7 are restated in [`KIND_OPS`] — ONE table, because a wrong entry
+//!    so the 7, and `Single/Short` (the host's `kind_name` for that class, which has no
+//!    kind word), are restated in [`KIND_OPS`] — ONE table, because a wrong entry
 //!    produces a plausible number rather than a failure. An unknown kind is a hard
 //!    error naming it; a default would silently run a step on the wrong instrument.
 //! 2. **The `dist_balance` interpolation.** Re-derived from the host's
@@ -14,12 +15,14 @@
 //!    each bench specialized. Getting it wrong means distributed mode reports a
 //!    number for a facility layout the host never asked for.
 //!
-//! The 7 kinds collapse onto **5** slots, because that is the host's actual layout
-//! axis: `graph::default_node_types()` is 5 `NodeTraits` and `dist_balance` spreads
-//! THOSE across benches. So one device can advertise two operations — a Single/Long
-//! instrument is the host's measurement device *and* its incubator (`traits.rs:180`),
-//! a Multi/Short one covers `liquid` and `liquidfast`. Grouping by kind instead would
-//! give 7 equal shares of a bench where the host gives 5, i.e. a different facility.
+//! The 8 kinds collapse onto **6** slots, one per instrument class, and the first 5 are
+//! the host's actual layout axis: `graph::default_node_types()` is 5 `NodeTraits` and
+//! `dist_balance` spreads THOSE across benches. So one device can advertise two
+//! operations — a Single/Long instrument is the host's measurement device *and* its
+//! incubator (`traits.rs:180`), a Multi/Short one covers `liquid` and `liquidfast`.
+//! Grouping by kind instead would give 8 equal shares of a bench where the host gives 5,
+//! i.e. a different facility. The sixth slot, Single/Short, has no share: the random
+//! layout holds no Single/Short instrument, so no facility built here does either.
 
 use crate::input::Facility;
 use shared::models::device::lab::{EquipmentEntry, LabConfig};
@@ -27,10 +30,21 @@ use shared::models::operation::Operation;
 
 /// Host node kind -> (bench slot, net operation). The one table.
 ///
-/// Slot is the index into the host's `default_node_types()`, so it decides both the
-/// bench proportions and which kinds share an instrument: 0 Single/Short, 1
-/// Single/Long, 2 Multi/Short, 3 Multi/Long, 4 Trash. Order within a slot matters
-/// once — the first kind names the `device_type`.
+/// Slots 0-4 index the host's `default_node_types()`, so they decide both the bench
+/// proportions and which kinds share an instrument: 0 storage, 1 Single/Long, 2
+/// Multi/Short, 3 Multi/Long, 4 trash. Slot 5 is Single/Short, a single-plate reader
+/// (#124); it has no share in `node_type_ratios`, so a layout builds none, but its kind
+/// resolves and its device type is the host's own name for the class. Order within a
+/// slot matters once — the first kind names the `device_type`.
+///
+/// `Read` is advertised by the two single-plate classes that read: the Single/Long
+/// station, the measurement of the random layout, and the Single/Short reader, whose
+/// one operation it is. A measurement is a role (`stamps::operation_name` on the host
+/// posts `read` for it on any class); the fleet's facility measures at Single/Long. The
+/// shared op has one cost, stated rather than hidden: net matches a SUBMITTED step by
+/// operation, so a hand-submitted `Single/Short` step on a facility with no Single/Short
+/// device is read at a Single/Long station. The host refuses such a week before it is
+/// staged (`labweek::check_classes`), and the host's own dispatch names the device.
 ///
 /// The operation column MUST equal `workflow::operation`'s, which maps a submitted
 /// STEP to the op it requests while this maps a DEVICE to the op set it advertises.
@@ -40,7 +54,7 @@ use shared::models::operation::Operation;
 /// completes on the wrong instrument class and only the numbers are wrong.
 /// `storage` and `trash` are both `Wait` because none of the 11 net operations is
 /// labware MOTION — nothing is done to the plate, time just passes.
-static KIND_OPS: [(&str, usize, Operation); 7] = [
+static KIND_OPS: [(&str, usize, Operation); 8] = [
     ("storage", 0, Operation::Wait),
     ("measure", 1, Operation::Read),
     ("incubate", 1, Operation::Incubate),
@@ -48,9 +62,11 @@ static KIND_OPS: [(&str, usize, Operation); 7] = [
     ("liquidfast", 2, Operation::Transfer),
     ("liquidslow", 3, Operation::Dispense),
     ("trash", 4, Operation::Wait),
+    ("Single/Short", 5, Operation::Read),
 ];
 
-/// The host's `NODE_TYPE_COUNT`, restated: the number of distinct slots above.
+/// The host's `NODE_TYPE_COUNT`, restated: the slots above that `node_type_ratios` lays
+/// out, which is every slot but Single/Short's.
 const SLOTS: usize = 5;
 
 /// `devices.json` (`cluster::manifest`) names devices this way, 1-based. T-234 looks them

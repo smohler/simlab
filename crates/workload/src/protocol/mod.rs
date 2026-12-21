@@ -92,6 +92,11 @@ pub struct FacilitySpec {
     pub storage_capacity: usize, pub fail_rate: f64, pub downtime: f64,
     pub sim_duration: f64, pub seed: u64, pub time_factor: f64,
     pub time_budget_secs: u64, pub node_type_ratios: [f64; 5],
+    /// The step mix (`Parameters::class_mix`), in its own wire form (3 weights or 4), so the
+    /// bridge draws a synthesized round's class by the host's weights (#135). `default` so an
+    /// older facility.json still loads, with the default mix.
+    #[serde(default = "crate::parameters::defaults::default_class_mix", with = "crate::parameters::mix")]
+    pub class_mix: [f64; 4],
     /// Real milliseconds between a device's polls for work. `default` so an older
     /// facility.json still loads against `deny_unknown_fields`' stricter sibling — a
     /// missing field here means the fleet's own 1000 ms, which is what it did before.

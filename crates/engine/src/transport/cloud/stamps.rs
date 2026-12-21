@@ -92,23 +92,25 @@ pub(super) fn payload(op: &Operation) -> String {
     )
 }
 
-/// Node traits -> the net operation the device at that node advertises. The host half
-/// of `net/bridge/src/lab.rs`'s `KIND_OPS`, keyed on traits because that is what a
-/// graph node carries: storage waits, Single/Long is measurement, Multi/Short is the fast
-/// liquid handler, Multi/Long the slow one. Single/Short is a single-plate short process, a
-/// read (the fleet's own facility, laid out from `default_node_types`, holds none). A disagreement with
-/// that table is the silent failure — the task lands on whichever device advertises
-/// the op instead, so the run completes on the wrong instrument class.
+/// Node traits and the visit's role -> the net operation asked of the device at that node.
+/// The host half of `net/bridge/src/lab.rs`'s `KIND_OPS`, keyed on traits because that is
+/// what a graph node carries: storage and trash wait, Single/Long incubates, Multi/Short is
+/// the fast liquid handler, Multi/Long the slow one, and Single/Short is a single-plate
+/// reader, whose one operation is a read. A disagreement with that table is the silent
+/// failure — the task lands on whichever device advertises the op instead, so the run
+/// completes on the wrong instrument class.
 ///
-/// Single/Long advertises Read AND Incubate (`lab.rs` slot 1) and the traits alone cannot
-/// say which: the PATH knows measure from incubate, the graph node does not. So
-/// `Operation::measuring` decides it (S-126) — before that field existed this sent `read`
-/// for both, and a fleet's op mix reported zero `incubate` for a run that was mostly
-/// incubation. Capability matching was never the problem: one device advertises both.
+/// A measurement is a ROLE, not a class (#135): a lab names the types that measure, and one
+/// may be a Single/Short reader or a Multi/Long stacker reader as well as a Single/Long
+/// station. So `Operation::measuring` (set by the walk at the measurement step, S-126) is
+/// read before the class and makes the visit a `read` on whatever processing instrument
+/// serves it. It used to be read only on single-plate instruments, so a measurement on a
+/// stacker reader was posted as `dispense`. The traits alone cannot decide it either way:
+/// a Single/Long instrument is both a measurement station and an incubator.
 pub(super) fn operation_name(t: NodeTraits, measuring: bool) -> &'static str {
     match t.capacity {
         NodeCapacity::Trash | NodeCapacity::Storage => "wait",
-        NodeCapacity::SingleSample if measuring => "read",
+        _ if measuring => "read",
         NodeCapacity::SingleSample => by_duration(t, "read", "incubate"),
         NodeCapacity::MultiSample => by_duration(t, "transfer", "dispense"),
     }

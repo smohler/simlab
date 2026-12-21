@@ -123,6 +123,23 @@ fn the_facility_spec_parses_and_tolerates_a_field_the_host_added_later() {
         .expect("an unknown host field must NOT break an older bridge");
 }
 
+/// #135: the step mix crosses the boundary in the host's own form — 3 weights or 4, the
+/// fourth Single/Short's — and a facility file older than the field reads as the host's
+/// default mix, which synthesizes the rounds it always did.
+#[test]
+fn the_class_mix_crosses_in_the_hosts_form() {
+    let dir = tmp("mix");
+    let read = |name: &str, mix: &str| {
+        let text = SPEC.replace(r#""seed":7"#, &format!(r#""seed":7,"class_mix":{mix}"#));
+        input::facility(&write(&dir, name, &text)).map(|f| f.class_mix)
+    };
+    assert_eq!(read("four.json", "[1,2,3,4]").unwrap(), [1.0, 2.0, 3.0, 4.0]);
+    assert_eq!(read("three.json", "[1,2,3]").unwrap(), [1.0, 2.0, 3.0, 0.0], "no Single/Short");
+    assert!(read("two.json", "[1,2]").is_err(), "two weights name no class mix");
+    let old = input::facility(&write(&dir, FACILITY_FILE, SPEC)).expect("the spec parses");
+    assert_eq!(old.class_mix, [1.0, 1.0, 1.0, 0.0], "absent: the host's default");
+}
+
 /// S-127: the id the log archive files lines under must be spelled the way the HOST stamps
 /// every task (`simlab`'s `fidelity/queue.rs::workflow`, pinned to `simtile-edf-11` in
 /// `queuetests.rs`). Neither side can import the other, so both are pinned to the same

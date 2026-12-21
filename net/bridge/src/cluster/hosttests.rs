@@ -13,7 +13,8 @@ fn facility() -> Facility {
     Facility {
         bpa_num: 2, ipb_num: 5, dist_balance: 0.5, storage_capacity: 8, fail_rate: 0.05,
         downtime: 60.0, sim_duration: 480.0, seed: 42, time_factor: 20.0, time_budget_secs: 900,
-        node_type_ratios: [0.2; 5], poll_interval_ms: 100, scheduler: "edf".to_string(),
+        node_type_ratios: [0.2; 5], class_mix: crate::input::default_class_mix(),
+        poll_interval_ms: 100, scheduler: "edf".to_string(),
     }
 }
 

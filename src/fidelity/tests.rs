@@ -47,6 +47,17 @@ fn the_spec_carries_the_resolved_window_the_seed_and_both_clocks() {
     assert_eq!((s.fail_rate, s.downtime, s.dist_balance), (p.fail_rate, p.downtime, p.dist_balance));
 }
 
+/// #135: the bridge draws a synthesized round's class by the host's step mix, so the staged
+/// facility carries all four weights, Single/Short's included, and reads back the same.
+#[test]
+fn the_spec_carries_all_four_class_mix_weights() {
+    let p = Parameters { class_mix: [2.0, 1.0, 0.0, 3.0], ..Default::default() };
+    let text = serde_json::to_string(&spec_for(&p)).expect("serializes");
+    assert!(text.contains(r#""class_mix":[2.0,1.0,0.0,3.0]"#), "{text}");
+    let back: FacilitySpec = serde_json::from_str(&text).expect("reads back");
+    assert_eq!(back.class_mix, p.class_mix);
+}
+
 /// `--fidelity local|cloud`: every advertised name round-trips, and — the anti-`from_name`
 /// test — a typo is refused by name, because a mistyped fidelity that quietly ran in
 /// memory makes the finding unattributable.
