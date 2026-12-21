@@ -1,6 +1,6 @@
 // The Lab sheet's "Approximate": the random layout's benches, instruments per bench
 // and spread, and the classes it draws instruments from — each with its share and its
-// time (Single/Short, which shares storage's time, says so). Every control is bound to
+// own time (storage has its own, apart from Single/Short). Every control is bound to
 // the params store, the same values All settings edits.
 //
 // While a declared lab is in force these describe a facility that is not the one running, so

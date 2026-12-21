@@ -11,8 +11,9 @@
 //! The manifest states each instrument's class as `capacity` × `duration`, which IS
 //! `NodeTraits` — nothing is inferred from what an instrument is called. Storage, where an
 //! experiment starts and ends, is stated as `capacity = "storage"`, and trash, disposal, as
-//! `capacity = "trash"`; the four classes of the 2×2 are processing (Single/Long is also where a
-//! generated experiment is measured, the same pool as incubation — S-137).
+//! `capacity = "trash"`; the four classes of the 2×2 are processing. Measuring is a role, not a
+//! class: a generated experiment is measured at the types the lab names (`[lab] measure`, of any
+//! class), else at any Single/Long instrument, the same pool as incubation.
 
 use std::path::Path;
 
@@ -160,8 +161,9 @@ pub const NO_STORAGE: &str = "the lab has no storage instrument; every experimen
 /// Storage, which every walk visits, and trash, without which no lab is run (user ruling,
 /// 2026-11-30). The statistical builder repairs a facility missing one by converting a node
 /// (`ensure_essentials`); a declared lab is the user's own statement, so it is refused instead
-/// of quietly rewritten. The measurement station (Single/Long) is NOT required here: only
-/// measured work needs one, and the work is not known yet. A generated week measures every
+/// of quietly rewritten. A measurement station (a type `[lab] measure` names, else a Single/Long)
+/// is NOT required here: only measured work needs one, and the work is not known yet. A generated
+/// week measures every
 /// experiment (`labweek::check_classes` refuses the lab then); an experiment file measures
 /// every entry that does not say `"measure": []` (`protocol::scenario` refuses the first by
 /// its index).

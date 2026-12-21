@@ -162,7 +162,9 @@ pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
     duration: NodeDuration::ShortDuration,
 };
 
-/// Standard measurement node traits (one sample measured per experiment).
+/// The DEFAULT measurement class: where a generated experiment is measured when the lab names no
+/// measuring types. Measuring is a role, not a class; a lab that states `[lab] measure` measures
+/// on those types, of any class (`paths::plan::measured`).
 ///
 /// Byte-identical to `DEFAULT_PROCESSING_TYPES[3]`, the incubator bin, and deliberately: an
 /// instrument's identity in this facility IS its traits, so ONE Single/Long pool serves both

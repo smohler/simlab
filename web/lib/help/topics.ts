@@ -44,10 +44,11 @@ const LAB: HelpTopic = {
   intro: "Every bench and instrument, in TOML. Opens here, and runs with simlab --lab my-lab.toml.",
   rows: [
     { code: '[lab]\nname = "Small Screening Lab"', note: "Optional name." },
+    { code: 'measure = ["Plate reader"]', note: "Optional: the instrument types that measure a generated experiment, of any class; each must be a type the lab holds. Without it, any Single/Long instrument measures. An experiment file names its own." },
     { code: "[transit]\nwithin_bench = 0.5\nbetween_benches = 2.5", note: "Optional: minutes to carry a plate, on one bench or between two." },
     { code: '[[bench]]\nname = "Prep"\ninstruments = [', note: "One block per bench, one instrument per line." },
-    { code: '  { name = "Plate Hotel 1", capacity = "storage", processing_time = 2 },', note: "name is a label. capacity (single, multi) and duration (short, long) make the class; storage and trash are capacities with no duration. An optional type (\"Incubator\") is what a step may require. processing_time is in minutes." },
-    { code: '  { name = "96-Channel Handler", capacity = "multi", duration = "short", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },', note: "Or a distribution: normal, uniform, lognormal, exponential, gamma, beta." },
+    { code: '  { name = "Plate Hotel 1", capacity = "storage", processing_time = 2 },', note: "name is a label. capacity (single, multi) and duration (short, long) make the class: a liquid handler is multi, long; a plate reader single, short. Storage and trash are capacities with no duration. An optional type (\"Plate reader\") is what a step may require. processing_time is in minutes." },
+    { code: '  { name = "Absorbance Reader", capacity = "single", duration = "short", type = "Plate reader", processing_time = { distribution = "normal", mean = 6.0, std_dev = 1.0 } },', note: "Or a distribution: normal, uniform, lognormal, exponential, gamma, beta." },
     { code: '  { name = "Waste", capacity = "trash" },\n]', note: "Without processing_time, the class default. Storage and trash take no duration." },
   ],
   // crates/lab-manifest/src/model.rs `Instrument` and ops.rs: the optional operating fields.
@@ -73,7 +74,7 @@ const LAB: HelpTopic = {
   ],
   // The prototype broke each instrument over several lines; the manifest parser (TOML 1.0)
   // refuses a newline inside { }, "invalid inline table", so each stays on one line here.
-  notes: ["A { } block cannot break across lines.", "A mistake is reported with its line and column; nothing is replaced until the whole file reads."],
+  notes: ["A { } block cannot break across lines.", "A mistake is reported with its line and column; nothing is replaced until the whole file reads.", "A file of the earlier class model, whose store is single/short, is refused: state storage as capacity = \"storage\"."],
 };
 
 const EXPERIMENTS: HelpTopic = {
@@ -102,6 +103,7 @@ const EXPERIMENTS: HelpTopic = {
         { tone: "ml", name: "Multi/Long", text: "several plates at once, a long step (a liquid handler)" },
         { tone: "tr", name: "Trash", text: "where discarded plates go" },
         { name: "any case", text: "single/long is Single/Long; spaces around the slash are allowed" },
+        { name: "old words", text: "liquid, liquidfast, liquidslow, incubate and measure are refused: name the class" },
       ],
     },
     {
@@ -175,13 +177,17 @@ const CLASSES: HelpTopic = {
   intro: "One flask or several: plates at once. Bolt or clock: short or long. Instruments of one class stand in for each other when one fails.",
   items: [
     { tone: "st", name: "Storage", text: "Holds plates: every experiment starts and ends at one. Stated as capacity \"storage\"." },
-    { tone: "ss", name: "Single/Short", text: "One plate, a short step, such as a plate reader." },
-    { tone: "sl", name: "Single/Long", text: "One plate. Measures every experiment; incubators too." },
-    { tone: "ms", name: "Multi/Short", text: "Several plates together, such as a liquid handler." },
-    { tone: "ml", name: "Multi/Long", text: "A second, separate batch pool, for slower instruments." },
+    { tone: "ss", name: "Single/Short", text: "One plate at a time, a short step, such as a single-plate reader." },
+    { tone: "sl", name: "Single/Long", text: "One plate at a time, a long step, such as an incubator, a washer or an imager." },
+    { tone: "ms", name: "Multi/Short", text: "Several plates together, a short step, such as a centrifuge spin or an acoustic dispenser." },
+    { tone: "ml", name: "Multi/Long", text: "Several plates together, a long step, such as a liquid handler or a stacker reader." },
     { tone: "tr", name: "Trash", text: "Takes discarded plates." },
   ],
-  notes: ["The class is not the time: a short instrument takes as long as its own processing time says."],
+  notes: [
+    "The class is not the time: a short instrument takes as long as its own processing time says.",
+    "A type, such as Washer or Incubator, is a pool within a class; a step may ask for one.",
+    "Measuring is a role, not a class: the lab file's measure names the types that measure; without it, any Single/Long instrument does.",
+  ],
 };
 
 const RESULTS: HelpTopic = {

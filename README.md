@@ -65,6 +65,18 @@ Without either, simlab draws a lab from its parameters (benches × instruments p
 
 **A lab** is a TOML file, bench by bench and instrument by instrument. [`labs/small.toml`](labs/small.toml) documents the format, and [`labs/workcells.toml`](labs/workcells.toml) one process on N identical workcells. On the page, click any instrument to edit it, or import and export the same file.
 
+A lab says which instrument types measure a generated experiment, under `[lab]`:
+
+```toml
+[lab]
+name = "Small Screening Lab"
+measure = ["Plate reader", "Imager"]
+```
+
+Each generated experiment's measurement then goes to one instrument of those types, whatever its class: a Single/Short plate reader reads one plate at a time, a Multi/Long stacker reader all of an experiment's plates together. Each type measures in proportion to how many instruments of it the lab has. Without `measure`, a generated experiment is measured at any Single/Long instrument, an incubator included; the random layout always measures there. An experiment file names its own measurement (`measure_type`, and `measure_kind` for a class other than Single/Long), so `measure` changes only generated work.
+
+A lab file written for simlab's earlier class model, whose store was a `single`/`short` instrument, is refused by name, not reinterpreted: state the store as `capacity = "storage"`.
+
 **The work** is a JSON file of experiments:
 
 ```json
@@ -76,7 +88,7 @@ Without either, simlab draws a lab from its parameters (benches × instruments p
       "samples": 2,
       "due_in": 240,
       "steps": [
-        { "kind": "Multi/Short", "samples": [0, 1], "deps": [], "duration": 15 },
+        { "kind": "Multi/Long",  "samples": [0, 1], "deps": [], "duration": 15 },
         { "kind": "Single/Long", "samples": [0, 1], "deps": [0], "duration": 30 }
       ]
     }
@@ -84,7 +96,7 @@ Without either, simlab draws a lab from its parameters (benches × instruments p
 }
 ```
 
-That is 200 two-plate assays over the run's duration (`sim_duration`: a week unless the parameters say otherwise), each due four hours after it arrives: a short step on both plates together (Multi/Short), then a long one on each plate (Single/Long). Results are reported per `name`.
+That is 200 two-plate assays over the run's duration (`sim_duration`: a week unless the parameters say otherwise), each due four hours after it arrives: a step on both plates together (Multi/Long, such as a liquid handler's deck), then a long one on each plate (Single/Long, such as an incubator), and then each plate is measured. A step's `kind` is a class name: `Single/Short`, `Single/Long`, `Multi/Short`, `Multi/Long`, `Storage` or `Trash`. The old instrument words (`liquid`, `liquidfast`, `liquidslow`, `incubate`, `measure`) are refused. Results are reported per `name`.
 
 ```bash
 simlab --lab labs/small.toml --experiments week.json                   # how this lab handles this work
@@ -96,18 +108,20 @@ Long-lived work is supported too: steps released on a schedule (`release_at`), s
 
 ## How it works
 
-**The lab** is benches of instruments. An instrument's class is how many plates it takes and how long it takes, or one of the two roles that work on no plate, storage and trash:
+**The lab** is benches of instruments. An instrument's class is its capacity (one plate at a time, or all of a step's plates together) times its duration (short or long): four processing classes. Storage and trash are the two capacities that work on no plate and take no duration:
 
-| Class | Default minutes | Typical use |
+| Class | Default minutes | Typical instruments |
 |---|---|---|
-| Storage | 5 | where every plate starts and ends; every lab needs one (`capacity = "storage"`) |
-| Single/Short | 5 | a short single-plate process, such as a plate read |
-| Single/Long | 30 | measurement, incubation |
-| Multi/Short | 15 | batch processing, such as liquid handling |
-| Multi/Long | 45 | long batch processing |
+| Storage | 5 (`storage_time`) | plate hotels: where every plate starts and ends; every lab needs one (`capacity = "storage"`) |
+| Single/Short | 5 (`single_short_time`) | a single-plate reader |
+| Single/Long | 30 (`single_long_time`) | an incubator, a washer, a thermal cycler, an imager |
+| Multi/Short | 15 (`multi_short_time`) | a short centrifuge spin, an acoustic dispenser |
+| Multi/Long | 45 (`multi_long_time`) | a liquid handler, a stacker reader, a long centrifuge spin |
 | Trash | none | disposal; every lab needs one |
 
-An instrument may also name its type (Incubator, Imager), and a step may ask for one. Moving a plate takes 0.5 minutes within a bench and 2 between benches by default.
+The class says how an instrument takes plates, not what it does. An instrument may also name its type (Washer, Incubator, Plate reader), a pool within its class, and a step may ask for one; its name (Cytomat 3) is only a label. Measuring is a role, not a class: the lab names the types that measure (`[lab] measure`, above). Moving a plate takes 0.5 minutes within a bench and 2 between benches by default.
+
+The random layout lays out storage, Single/Long, Multi/Short, Multi/Long and trash by the shares in `node_type_ratios`; a sixth share gives it Single/Short instruments, and is 0 by default. Each processing step of a generated experiment takes a class weighted by `class_mix`: Single/Long, Multi/Short, Multi/Long and Single/Short, by default 1, 1, 1 and 0. A weight on a class the lab lacks is refused by name.
 
 **The work.** Each experiment's plates are retrieved from storage, processed in one or more steps, some measured, and then returned or thrown away. A generated experiment's whole plan is drawn when it arrives, so no scheduling rule can change how much work there is.
 
