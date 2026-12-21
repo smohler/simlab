@@ -105,6 +105,7 @@ The first public release, to be tagged `v0.1.0`.
   refused by name ("the lab has no storage instrument"), never reinterpreted. There is no
   migration: state the store as `capacity = "storage"`.
 - The old step kinds `liquid`, `liquidfast`, `liquidslow`, `incubate` and `measure` are refused
-  in an experiment file; the refusal names the classes to use.
+  in an experiment file and by the fleet, whose devices register under class names; the refusal
+  names the classes to use.
 
 [0.1.0]: https://github.com/smohler/simlab/releases/tag/v0.1.0
