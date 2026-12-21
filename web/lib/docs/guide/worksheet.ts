@@ -26,7 +26,7 @@ export const WORK_SHEET_TOPICS: readonly TopicDoc[] = [
     summary: "One card per kind of experiment: its name, count, plates and due time.",
     body: [
       "Each card's header holds the experiment's name, how many arrive a week, its number of plates, the hours from arrival to result it is due in (0 for no due time), and runs, which keeps it in the list but out of the week when cleared (the last one running stays on). × at the right of the header removes the card when there is more than one. Add an experiment, under the cards, adds the next of the example experiments: a viability assay, a time course and a sample preparation.",
-      "Below the header the experiment's steps run left to right, joined by arrows, and always end with Read, the measurement step, whose class is fixed at Single/Long. Retrieval from storage, the trip between instruments and the return to storage are added for you.",
+      "Below the header the experiment's steps run left to right, joined by arrows, and always end with Read, the measurement step, with its instrument type, its class (any of the four processing classes, Single/Long unless you pick another, such as Single/Short for a plate reader) and its minutes. Retrieval from storage, the trip between instruments and the return to storage are added for you.",
     ],
     see: ["guide-work-steps", "guide-work-arrivals", "dots"],
   },
@@ -37,7 +37,7 @@ export const WORK_SHEET_TOPICS: readonly TopicDoc[] = [
     facts: "Work sheet › Experiments, on a card",
     summary: "Each step's name, instrument type, class, minutes and plates.",
     body: [
-      "Each step tile has a name, the instrument type it needs (such as Incubator), its class (Multi/Short, Single/Long or Multi/Long) and its minutes. On an experiment with more than one plate, Plates says which it works on: all, one plate such as 1, or a list such as 1-3, 5, counted from 1. × removes the step when the experiment has more than one.",
+      "Each step tile has a name, the instrument type it needs (such as Incubator), its class (Single/Short, Single/Long, Multi/Short or Multi/Long) and its minutes. On an experiment with more than one plate, Plates says which it works on: all, one plate such as 1, or a list such as 1-3, 5, counted from 1. × removes the step when the experiment has more than one.",
       "+ at the end of the row adds a step after the last. + Parallel, under a column, adds a step beside that one, so the two run at the same time on different plates; a plate is added if needed. You never enter dependencies: a step waits for the last earlier step on each of its plates. When a column holds more than one step, a graph of the experiment is drawn under the card.",
     ],
     see: ["guide-work-types", "instrument-classes"],

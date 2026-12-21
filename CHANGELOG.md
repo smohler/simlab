@@ -58,12 +58,53 @@ The first public release, to be tagged `v0.1.0`.
   experiments on and off, say whether there is a lab, and answer "Show my week" and "What if
   instruments fail?" on the lab itself.
 
+- Lab file: `[lab] measure = ["Plate reader", ...]`, the instrument types that measure a
+  generated experiment, of any processing class. Each measurement goes to one instrument of
+  those types, so each type measures in proportion to its instruments; a type the lab does not
+  hold is refused by name. Without it a generated experiment is measured at any Single/Long
+  instrument, as before. The page's Lab sheet sets it with a "Measured at" row, and an
+  experiment file names its own measurement's class with `measure_kind`.
+- A fourth `class_mix` weight, for Single/Short steps: the weights are Single/Long,
+  Multi/Short, Multi/Long, Single/Short. Three weights read the fourth as 0, the default, and a
+  mix with it at 0 is written as three. `--class-mix` takes 3 or 4 values, and `--sweep` takes
+  `mix_single_short`.
+- A sixth `node_type_ratios` share, Single/Short, after Storage, Single/Long, Multi/Short,
+  Multi/Long and Trash. Five shares read the sixth as 0, the default, so the random layout holds
+  no Single/Short instrument unless it is given a share. `--node-ratios` takes 5 or 6 values,
+  and `--sweep` takes `single_short`.
+- `storage_time`, storage's own time (default 5 minutes), apart from `single_short_time`, which
+  now times Single/Short processing only. A parameters file without `storage_time` times storage
+  by its `single_short_time`, the time the two shared, so it runs as it did.
+
 ### Changed
 
+- Storage is its own capacity, `capacity = "storage"`, and Single/Short is a processing class
+  like Single/Long, Multi/Short and Multi/Long (a single-plate reader), no longer storage. An
+  instrument's class is capacity × duration; storage and trash take no `duration`, and `holds`
+  is storage's alone. Results name storage's row `Storage` and trash's `Trash`.
+- An experiment file's step `kind` is a class name: `Single/Short`, `Single/Long`,
+  `Multi/Short`, `Multi/Long`, `Storage` or `Trash`, in any case. Export writes class names.
+- The shipped labs and the page's example work are reclassed by how each instrument takes
+  plates: liquid handlers are Multi/Long, plate washers Single/Long and single-plate readers
+  Single/Short, and `labs/large.toml`'s fluorescence readers are a Multi/Long "Stacker reader".
+  `labs/small.toml` gains a Multi/Short centrifuge (14 instruments). The three labs name their
+  measuring types with `[lab] measure`.
+- `labs/large.toml`'s storage "Plate Stacker N/S-1..4" are renamed "Plate hotel N/S-1..4", so
+  the name no longer reads as the "Stacker reader" type.
+- The page's Work editor offers all four processing classes for a step and for its
+  measurement.
 - `simlab -t` and every `--plot` write to the current directory instead of `~/Downloads`.
 - `--bench` writes its reports to the checkout's `docs/benchmarks`, and outside a checkout
   to the current directory, instead of making `docs/benchmarks` wherever it runs.
 - A params file naming a rule this build lacks is refused, as `--scheduler` refuses it, instead
   of running fcfs; so are the server's runs and the page's.
+
+### Removed
+
+- Lab files of the earlier class model, whose store was a `single`/`short` instrument, are
+  refused by name ("the lab has no storage instrument"), never reinterpreted. There is no
+  migration: state the store as `capacity = "storage"`.
+- The old step kinds `liquid`, `liquidfast`, `liquidslow`, `incubate` and `measure` are refused
+  in an experiment file; the refusal names the classes to use.
 
 [0.1.0]: https://github.com/smohler/simlab/releases/tag/v0.1.0

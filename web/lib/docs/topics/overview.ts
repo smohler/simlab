@@ -21,9 +21,10 @@ export const OVERVIEW_TOPICS: readonly TopicDoc[] = [
     summary: "Capacity times duration: Single/Short, Single/Long, Multi/Short, Multi/Long; and Storage and Trash.",
     body: [
       "Every instrument has a class made of two parts: its capacity, single (one plate at a time) or multi (one experiment's plates together, never two experiments' at once), and its duration, short or long. Storage, where experiments start and end, and Trash, which takes discarded plates, do no processing and take no duration. Instruments of one class can stand in for each other when one fails.",
-      "Every lab needs a Storage instrument (capacity \"storage\"), where experiments are stored, and a Trash; a Single/Short instrument, such as a plate reader, is a processing one; it needs a Single/Long one, where experiments are measured, unless none of its experiments is measured. An instrument can also have a type, such as Incubator, which a step can require; its name, such as Cytomat 3, is only a label. The class does not fix the time: each class, and each instrument, has its own processing time.",
+      "The four processing classes, with examples: Single/Short, a single-plate reader; Single/Long, an incubator, a washer, a thermal cycler or an imager; Multi/Short, a short centrifuge spin or an acoustic dispenser; Multi/Long, a liquid handler or a stacker reader. The class says how an instrument takes plates, not what it does. An instrument can also have a type, such as Washer or Incubator, a pool within its class that a step can require; its name, such as Cytomat 3, is only a label. The class does not fix the time: each class, and each instrument, has its own processing time.",
+      "Every lab needs a Storage instrument (capacity \"storage\"), where experiments are stored, and a Trash. Measuring is a role, not a class: a lab names the instrument types that measure a generated experiment, of any class (measure in the lab file's [lab] table, or Measured at on the Lab sheet). A lab that names none measures at any Single/Long instrument, an incubator included, and needs one unless none of its experiments is measured. An experiment file names its own measurement.",
     ],
-    see: ["guide-inspector", "single-short-time", "guide-work-types"],
+    see: ["guide-inspector", "guide-lab-exact", "single-short-time", "guide-work-types"],
   },
   {
     id: "dots",

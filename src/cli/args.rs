@@ -52,8 +52,9 @@ pub struct Cli {
 
     /// Schedule the experiment graphs in this JSON file instead of generating
     /// demand. REPLACES total_experiments and the random complexity draws. The file is
-    /// { "experiments": [ ... ] }; a step's kind is a class (Multi/Short) or its kind name
-    /// (liquid); "measure": [] leaves an experiment with no measurement stage.
+    /// { "experiments": [ ... ] }; a step's kind is a class name (Single/Short,
+    /// Single/Long, Multi/Short, Multi/Long, Storage, Trash); the old words such as liquid or
+    /// incubate are refused. "measure": [] leaves an experiment with no measurement stage.
     #[arg(long, value_name = "FILE")]
     pub experiments: Option<PathBuf>,
 

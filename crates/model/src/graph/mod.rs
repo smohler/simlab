@@ -178,7 +178,8 @@ impl Graph {
             .unwrap_or_default()
     }
 
-    /// Build a minimal 4-node single-bench lab for validation.
+    /// A minimal one-bench lab: one instrument per class of `Parameters::node_types` (storage,
+    /// Single/Long, Multi/Short, Multi/Long, trash, and Single/Short when its share is above 0).
     pub fn simple(params: &Parameters) -> Self {
         Self::from_nodes(simple_nodes(params), params)
     }

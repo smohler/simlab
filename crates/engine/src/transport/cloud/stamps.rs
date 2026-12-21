@@ -94,11 +94,11 @@ pub(super) fn payload(op: &Operation) -> String {
 
 /// Node traits and the visit's role -> the net operation asked of the device at that node.
 /// The host half of `net/bridge/src/lab.rs`'s `KIND_OPS`, keyed on traits because that is
-/// what a graph node carries: storage and trash wait, Single/Long incubates, Multi/Short is
-/// the fast liquid handler, Multi/Long the slow one, and Single/Short is a single-plate
-/// reader, whose one operation is a read. A disagreement with that table is the silent
-/// failure — the task lands on whichever device advertises the op instead, so the run
-/// completes on the wrong instrument class.
+/// what a graph node carries: storage and trash wait, Single/Long incubates, Multi/Short
+/// transfers (a centrifuge, an acoustic dispenser), Multi/Long dispenses (a liquid handler), and
+/// Single/Short is a single-plate reader, whose one operation is a read. A disagreement with
+/// that table is the silent failure — the task lands on whichever device advertises the op
+/// instead, so the run completes on the wrong instrument class.
 ///
 /// A measurement is a ROLE, not a class (#135): a lab names the types that measure, and one
 /// may be a Single/Short reader or a Multi/Long stacker reader as well as a Single/Long
