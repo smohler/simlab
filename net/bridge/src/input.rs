@@ -32,13 +32,13 @@ pub struct Facility {
     /// Real milliseconds per simulated minute. The divisor for every record time.
     pub time_factor: f64,
     pub time_budget_secs: u64,
-    /// The host's instrument mix, one share per trait slot in
-    /// `graph::default_node_types()` order — storage, Single/Long, Multi/Short,
-    /// Multi/Long, trash. Storage is its own class, not Single/Short (#124): the random
-    /// layout these shares describe holds no Single/Short instrument. `lab.rs` lays benches
-    /// out with these; assuming the default `[0.2; 5]` builds a different facility at any
-    /// other ratio (T-237).
-    pub node_type_ratios: [f64; 5],
+    /// The host's instrument mix, one share per class slot in `node_type_ratios` order —
+    /// storage, Single/Long, Multi/Short, Multi/Long, trash, Single/Short (#128). Five shares
+    /// read with Single/Short's at 0, as the host reads them. `lab.rs` lays benches out with
+    /// these; assuming the default `[0.2; 5]` builds a different facility at any other ratio
+    /// (T-237).
+    #[serde(deserialize_with = "node_type_ratios")]
+    pub node_type_ratios: [f64; crate::lab::SHARES],
     /// The host's step mix (`Parameters::class_mix`): the weights of the four processing
     /// classes in ITS order — Single/Long, Multi/Short, Multi/Long, Single/Short — which
     /// `demand.rs` draws a synthesized round's class by (#135). Three weights read with the
@@ -73,6 +73,16 @@ fn class_mix<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 4], D::Erro
         [a, b, c] => Ok([a, b, c, 0.0]),
         [a, b, c, e] => Ok([a, b, c, e]),
         ref v => Err(D::Error::custom(format!("class_mix has {} weights; give 3 or 4", v.len()))),
+    }
+}
+
+/// The host's `parameters::ratios` reader, restated: 5 shares or 6, nothing else.
+fn node_type_ratios<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[f64; 6], D::Error> {
+    use serde::{Deserialize, de::Error};
+    match Vec::<f64>::deserialize(d)?[..] {
+        [a, b, c, e, t] => Ok([a, b, c, e, t, 0.0]),
+        [a, b, c, e, t, s] => Ok([a, b, c, e, t, s]),
+        ref v => Err(D::Error::custom(format!("node_type_ratios has {} shares; give 5 or 6", v.len()))),
     }
 }
 

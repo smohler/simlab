@@ -26,11 +26,12 @@ pub struct NodeTraits {
     pub duration: NodeDuration,
 }
 
-/// Semantic role for special node types in the facility.
+/// What an instrument is for, read off its capacity alone: storage, trash, or processing. Whether
+/// a Single/Long visit is a measurement or an incubation is a property of the route, never of the
+/// node (see [`MEASUREMENT_TRAITS`]), so there is no measurement role.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NodeRole {
     Storage,
-    Measurement,
     Processing,
     Trash,
 }
@@ -56,10 +57,11 @@ impl NodeTraits {
         }
     }
 
-    /// Display name for this trait combination; storage is named by its role alone.
+    /// Display name for this trait combination: capacity x duration for the four processing
+    /// classes, and storage and trash, which work on no plate, by their role alone.
     pub fn display_name(&self) -> String {
         match self.capacity {
-            NodeCapacity::Storage => self.capacity_name().to_string(),
+            NodeCapacity::Storage | NodeCapacity::Trash => self.capacity_name().to_string(),
             _ => format!("{}/{}", self.capacity_name(), self.duration_name()),
         }
     }
@@ -74,7 +76,8 @@ impl NodeTraits {
     pub fn processing_time(&self, params: &crate::parameters::Parameters) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample | Storage => self.processing_time_single(params),
+            SingleSample => self.processing_time_single(params),
+            Storage => params.storage_time.mean(),
             MultiSample => self.processing_time_multi(params),
             Trash => 1.0,
         }
@@ -104,7 +107,8 @@ impl NodeTraits {
     ) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample | Storage => self.sample_time_single(params, rng),
+            SingleSample => self.sample_time_single(params, rng),
+            Storage => params.storage_time.sample(rng),
             MultiSample => self.sample_time_multi(params, rng),
             Trash => 1.0,
         }
@@ -134,29 +138,25 @@ impl NodeTraits {
         }
     }
 
-    /// Identify the semantic role of this trait combination.
+    /// What this instrument is for: storage, trash, or processing (all four classes of the 2x2).
     pub fn role(&self) -> NodeRole {
-        use NodeCapacity::*;
-        use NodeDuration::*;
-        match (self.capacity, self.duration) {
-            (Storage, _) => NodeRole::Storage,
-            (SingleSample, LongDuration) => NodeRole::Measurement,
-            (Trash, _) => NodeRole::Trash,
-            _ => NodeRole::Processing,
+        match self.capacity {
+            NodeCapacity::Storage => NodeRole::Storage,
+            NodeCapacity::Trash => NodeRole::Trash,
+            NodeCapacity::SingleSample | NodeCapacity::MultiSample => NodeRole::Processing,
         }
     }
 }
 
-/// Standard storage node traits (experiments start and end here). Its duration is only the
-/// bin its minutes default to: `single_short_time`, the storage bin before Single/Short became a
-/// processing class, so every parameters file times storage as it always did.
+/// Standard storage node traits (experiments start and end here). Its minutes default to
+/// `storage_time`; its duration is only a placeholder, read by nothing.
 pub const STORAGE_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::Storage,
     duration: NodeDuration::ShortDuration,
 };
 
 /// Single/Short: a processing class (a plate reader that reads one plate in minutes), not
-/// storage. Its default minutes share the `single_short_time` bin with storage's.
+/// storage. Its minutes default to `single_short_time`; storage has its own, `storage_time`.
 pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::SingleSample,
     duration: NodeDuration::ShortDuration,
@@ -174,10 +174,9 @@ pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
 /// alone), and `plan::processing_slice` + `builder::declared::processing_steps` slice a
 /// declared DAG by INDEX because a kind test cannot tell a processing stage from a fixed one.
 ///
-/// Separating them means a sixth bin, and `node_type_ratios` is `[f64; 5]` in
-/// `parameters/types.rs`, `protocol.rs`, `params.rs` and `cli/tunable/ratios.rs` — a
-/// parameter-file and cloud-protocol change that moves every recorded baseline. S-137 ruled
-/// against it: the walk already carries what the type would say.
+/// Separating them would mean another class in `node_type_ratios` and in the cloud protocol,
+/// which moves every recorded baseline. S-137 ruled against it: the walk already carries what
+/// the type would say.
 pub const MEASUREMENT_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::SingleSample,
     duration: NodeDuration::LongDuration,
@@ -210,12 +209,12 @@ pub const DEFAULT_PROCESSING_TYPES: [NodeTraits; 4] = [
     },
 ];
 
-/// Full default node type set: storage + measurement/incubators + liquid handlers + trash: the
-/// random layout's, which holds no Single/Short processing instrument.
-/// Note: Position must match node_type_ratios array [Single/Short (storage), Single/Long, Multi/Short, Multi/Long, Trash].
+/// The five classes the random layout always lays out, in `node_type_ratios` order: storage,
+/// Single/Long, Multi/Short, Multi/Long, trash. Single/Short, the sixth share, joins them only
+/// when it has one (`Parameters::node_types`).
 pub fn default_node_types() -> Vec<NodeTraits> {
     vec![
-        STORAGE_TRAITS,          // Storage - index 0 (the ratio's Single/Short slot)
+        STORAGE_TRAITS,          // Storage - index 0
         MEASUREMENT_TRAITS,       // Single/Long - index 1 (also used as incubators in processing)
         NodeTraits {              // Multi/Short - index 2
             capacity: NodeCapacity::MultiSample,
@@ -229,8 +228,9 @@ pub fn default_node_types() -> Vec<NodeTraits> {
     ]
 }
 
-/// Number of distinct node types.
-pub const NODE_TYPE_COUNT: usize = 5;
+/// Number of classes `node_type_ratios` shares out: the five of [`default_node_types`] and
+/// Single/Short.
+pub const NODE_TYPE_COUNT: usize = 6;
 
 /// The processing classes `Parameters::class_mix` weights, in its order: Single/Long, Multi/Short,
 /// Multi/Long, Single/Short (`parameters::CLASS_MIX_NAMES` names them).

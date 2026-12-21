@@ -8,7 +8,7 @@ import { getValue, num } from "../../../lib/settings/store.js";
 import type { DistValue } from "../../../lib/settings/types.js";
 
 const KEYS: Record<ClassKey, string> = {
-  st: "single_short_time", ss: "single_short_time", sl: "single_long_time", ms: "multi_short_time", ml: "multi_long_time",
+  st: "storage_time", ss: "single_short_time", sl: "single_long_time", ms: "multi_short_time", ml: "multi_long_time",
 };
 
 export function classDefault(key: ClassKey): DistValue {

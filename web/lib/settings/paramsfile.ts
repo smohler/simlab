@@ -65,12 +65,15 @@ function checkDist(s: Setting, v: unknown): Value | ParamsError {
   return checkParams(s, type, d.params);
 }
 
-// Five shares, each 0 to 1, adding up to 1 within the CLI's own tolerance (serde.rs).
+// Six shares (Storage, Single/Long, Multi/Short, Multi/Long, Trash, Single/Short), or the first five
+// with Single/Short 0 (`parameters/ratios.rs`), each 0 to 1, adding up to 1 within the CLI's own
+// tolerance (serde.rs).
 function checkRatios(s: Setting, v: unknown): Value | ParamsError {
-  if (!Array.isArray(v) || v.length !== 5 || !v.every(isNum)) return fail(s, "must be five numbers, one per class");
+  const ok = Array.isArray(v) && (v.length === 5 || v.length === 6) && v.every(isNum);
+  if (!ok) return fail(s, "must be five or six numbers: Storage, Single/Long, Multi/Short, Multi/Long, Trash, then Single/Short (0 if left out)");
   if (v.some((r) => r < 0 || r > 1)) return fail(s, "has a share outside 0 to 1");
   const sum = v.reduce((a, b) => a + b, 0);
-  return Math.abs(sum - 1) > 0.001 ? fail(s, `must add up to 1, not ${+sum.toFixed(6)}`) : [...v];
+  return Math.abs(sum - 1) > 0.001 ? fail(s, `must add up to 1, not ${+sum.toFixed(6)}`) : [...v, 0].slice(0, 6);
 }
 
 // Four weights (Single/Long, Multi/Short, Multi/Long, Single/Short), or the first three with the fourth
@@ -141,5 +144,13 @@ export function readParamsFile(text: string): ParamsRead | ParamsError {
     report(read, s, raw, named);
     read.patch[key] = v;
   }
+  olderStorageTime(read.patch);
   return read;
+}
+
+// A file without `storage_time` predates it: storage and Single/Short shared `single_short_time`,
+// so storage takes that value, as the engine reads such a file (crates/model/src/parameters/serde.rs).
+function olderStorageTime(patch: Record<string, Value>): void {
+  const shared = patch.single_short_time;
+  if (shared !== undefined && !("storage_time" in patch)) patch.storage_time = structuredClone(shared);
 }

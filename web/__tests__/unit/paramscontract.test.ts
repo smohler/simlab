@@ -35,7 +35,7 @@ describe("param contract", () => {
     expect(p.bpa_num).toBe(4);
     expect(p.scheduler_type).toBe("edf");
     expect(p.sim_duration).toBe(10080);
-    expect(p.node_type_ratios).toHaveLength(5);
+    expect(p.node_type_ratios).toHaveLength(6);
   });
 
   it("node_type_ratios is a 5-slot array summing to 1", () => {

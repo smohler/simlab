@@ -80,7 +80,7 @@ pub struct Results {
     /// How the week fared against its deadlines (rebuild slice 7a), whatever the rule: every
     /// run reports it, so a rule that ignores deadlines shows it too.
     pub deadlines: Deadlines,
-    /// Busy share of each instrument class the facility holds, in `default_node_types` order
+    /// Busy share of each instrument class the facility holds, in `every_class` order
     /// (slice 3): the same merged spans and active span as `facility_utilization`, so the
     /// instrument-weighted mean of `busy_pct` IS `facility_utilization`.
     pub class_use: Vec<ClassUse>,
@@ -268,12 +268,4 @@ impl Outcome {
     pub fn time_to_result(&self) -> f64 {
         self.finish - self.requested
     }
-}
-
-pub(super) struct VisitCounts {
-    pub staging: f64,
-    pub liquid: f64,
-    pub incubate: f64,
-    pub measurement: f64,
-    pub total: f64,
 }

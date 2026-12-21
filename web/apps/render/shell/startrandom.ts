@@ -29,7 +29,7 @@ const ROWS: [string, (string | ClassId)[]][] = [
   ["Plates a run", ["samples_min", "", "samples_max", "samples_distribution"]],
   ["Steps a run", ["steps_min", "", "steps_max", "steps_distribution"]],
   ["Instruments a step needs", ["class_mix"]],
-  ["Minutes a step", ["ms", "multi_short_time", "ml", "multi_long_time", "sl", "single_long_time"]],
+  ["Minutes a step", ["ms", "multi_short_time", "ml", "multi_long_time", "sl", "single_long_time", "ss", "single_short_time"]],
   ["Plates thrown away", ["trash_probability"]],
   ["Runs a week", ["total_experiments"]],
 ];

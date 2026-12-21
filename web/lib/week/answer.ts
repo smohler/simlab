@@ -63,7 +63,7 @@ type Use = { class: string; type?: string | null; instruments: number; busy_pct:
 export function busiest(r: { type_use?: readonly Use[]; class_use?: readonly Use[] }): Busy[] {
   const rows = r.type_use?.length ? r.type_use : (r.class_use ?? []);
   return rows.map((u) => {
-    // The engine names the trash's class "Trash/Short"; every other is capacity x duration.
+    // The engine names the trash's class "Trash"; every other is capacity x duration.
     const id = (u.class.startsWith("Trash") ? "tr" : toneOf(u.class)) as ClassId;
     const type = u.type ?? null;
     return { id, name: type || exampleName(id), instruments: u.instruments, pct: u.busy_pct };

@@ -14,6 +14,7 @@
 //! choke points (`sampling::sample_from_params`, `moments::mean_from_params`).
 //! The degenerate cases below are the exact ones that reproduced the crash.
 
+use simlab::distributions::TimingDistribution;
 use simlab::{demand, engine, graph, parameters};
 
 const SEED: u64 = 42;
@@ -58,22 +59,21 @@ fn params_with(field: Field, json: &str) -> parameters::Parameters {
         total_experiments: 200,
         ..Default::default()
     };
-    match field {
-        Field::SingleShort => params.single_short_time = dist,
-        Field::SingleLong => params.single_long_time = dist,
-        Field::MultiShort => params.multi_short_time = dist,
-        Field::MultiLong => params.multi_long_time = dist,
-    }
+    *(field.1)(&mut params) = dist;
     params
 }
 
-#[derive(Clone, Copy, Debug)]
-enum Field {
-    SingleShort,
-    SingleLong,
-    MultiShort,
-    MultiLong,
-}
+/// A timing field by name, and the way to reach it: a table rather than a match, one row a field.
+type Field = (&'static str, fn(&mut parameters::Parameters) -> &mut TimingDistribution);
+
+const STORAGE: Field = ("storage_time", |p| &mut p.storage_time);
+const FIELDS: [Field; 5] = [
+    STORAGE,
+    ("single_short_time", |p| &mut p.single_short_time),
+    ("single_long_time", |p| &mut p.single_long_time),
+    ("multi_short_time", |p| &mut p.multi_short_time),
+    ("multi_long_time", |p| &mut p.multi_long_time),
+];
 
 fn run(params: &parameters::Parameters) -> engine::Results {
     let g = graph::Graph::build(params);
@@ -105,12 +105,10 @@ fn assert_all_finite(label: &str, r: &engine::Results) {
 
 #[test]
 fn every_variant_on_every_timing_field_reports_finite_metrics() {
-    let fields =
-        [Field::SingleShort, Field::SingleLong, Field::MultiShort, Field::MultiLong];
     for (name, json) in healthy_variants() {
-        for field in fields {
+        for field in FIELDS {
             let results = run(&params_with(field, json));
-            assert_all_finite(&format!("{name} on {field:?}"), &results);
+            assert_all_finite(&format!("{name} on {}", field.0), &results);
         }
     }
 }
@@ -118,7 +116,7 @@ fn every_variant_on_every_timing_field_reports_finite_metrics() {
 #[test]
 fn degenerate_parameters_report_finite_metrics_instead_of_nan() {
     for (name, json) in degenerate_variants() {
-        let results = run(&params_with(Field::SingleShort, json));
+        let results = run(&params_with(STORAGE, json));
         assert_all_finite(name, &results);
     }
 }
@@ -129,7 +127,7 @@ fn degenerate_parameters_report_finite_metrics_instead_of_nan() {
 #[test]
 fn degenerate_runs_serialize_without_a_null_metric() {
     for (name, json) in degenerate_variants() {
-        let results = run(&params_with(Field::SingleShort, json));
+        let results = run(&params_with(STORAGE, json));
         let wire = serde_json::to_value(&results).unwrap();
         for (metric, _) in finite_metrics(&results) {
             assert!(!wire[metric].is_null(), "{name}: {metric} serialized as null");

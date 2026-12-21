@@ -57,6 +57,7 @@ fn minimal_params_base() -> Parameters {
     Parameters {
         b2b_time: DEFAULT_B2B_TIME,
         i2i_time: DEFAULT_I2I_TIME,
+        storage_time: TimingDistribution::constant(0.0),
         single_short_time: TimingDistribution::constant(0.0),
         single_long_time: TimingDistribution::constant(0.0),
         multi_short_time: TimingDistribution::constant(0.0),
@@ -108,6 +109,7 @@ fn minimal_params_base() -> Parameters {
 }
 
 fn set_timing_distributions(p: &mut Parameters) {
+    p.storage_time = default_timing_storage();
     p.single_short_time = default_timing_single_short();
     p.single_long_time = default_timing_single_long();
     p.multi_short_time = default_timing_multi_short();

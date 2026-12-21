@@ -155,11 +155,11 @@ fn apply_step_params(p: &mut parameters::Parameters, cli: &Cli) {
 
 fn apply_node_ratios_param(p: &mut parameters::Parameters, cli: &Cli) {
     if let Some(ref ratios) = cli.node_ratios {
-        if ratios.len() != 5 {
-            eprintln!("Error: --node-ratios requires exactly 5 values");
+        if !(5..=6).contains(&ratios.len()) {
+            eprintln!("Error: --node-ratios requires 5 or 6 values (Storage, Single/Long, Multi/Short, Multi/Long, Trash[, Single/Short])");
             std::process::exit(1);
         }
-        p.node_type_ratios = [ratios[0], ratios[1], ratios[2], ratios[3], ratios[4]];
+        p.node_type_ratios = [ratios[0], ratios[1], ratios[2], ratios[3], ratios[4], ratios.get(5).copied().unwrap_or(0.0)];
         if let Err(e) = validate_ratios(&p.node_type_ratios) {
             eprintln!("Error: {e}");
             std::process::exit(1);
@@ -187,7 +187,7 @@ fn apply_class_mix_param(p: &mut parameters::Parameters, cli: &Cli) {
     }
 }
 
-pub(crate) fn validate_ratios(ratios: &[f64; 5]) -> Result<(), String> {
+pub(crate) fn validate_ratios(ratios: &[f64; 6]) -> Result<(), String> {
     for (i, &r) in ratios.iter().enumerate() {
         if !(0.0..=1.0).contains(&r) {
             return Err(format!("node_ratios[{}] = {:.3} is out of range [0.0, 1.0]", i, r));
@@ -206,18 +206,18 @@ mod tests {
 
     #[test]
     fn ratios_summing_to_one_are_accepted() {
-        assert!(validate_ratios(&[0.2, 0.2, 0.2, 0.2, 0.2]).is_ok());
+        assert!(validate_ratios(&[0.2, 0.2, 0.2, 0.2, 0.2, 0.0]).is_ok());
     }
 
     #[test]
     fn ratios_not_summing_to_one_are_rejected() {
-        let err = validate_ratios(&[0.5, 0.2, 0.2, 0.2, 0.2]).unwrap_err();
+        let err = validate_ratios(&[0.5, 0.2, 0.2, 0.2, 0.2, 0.0]).unwrap_err();
         assert!(err.contains("must sum to 1.0"), "{err}");
     }
 
     #[test]
     fn out_of_range_ratio_is_rejected() {
-        let err = validate_ratios(&[-0.1, 0.3, 0.3, 0.3, 0.2]).unwrap_err();
+        let err = validate_ratios(&[-0.1, 0.3, 0.3, 0.3, 0.2, 0.0]).unwrap_err();
         assert!(err.contains("out of range"), "{err}");
     }
 

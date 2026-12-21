@@ -16,7 +16,37 @@
 //! fields were three components here.
 
 use super::types::Parameters;
+use crate::distributions::TimingDistribution;
 use std::path::PathBuf;
+
+impl serde::Serialize for Parameters {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Parameters::serialize(self, s)
+    }
+}
+
+/// Every door reads a `Parameters` here: the derived reader, then the one rule for a file that
+/// predates `storage_time` ([`older_storage_time`]).
+impl<'de> serde::Deserialize<'de> for Parameters {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let mut p = Parameters::deserialize(d)?;
+        older_storage_time(&mut p);
+        Ok(p)
+    }
+}
+
+/// A file that states no `storage_time` was written when storage and Single/Short shared one bin,
+/// `single_short_time`: storage takes that bin's value, so the file runs exactly as it did. The
+/// value is copied, never linked, so changing Single/Short's time later leaves storage alone.
+fn older_storage_time(p: &mut Parameters) {
+    let unstated = matches!(
+        p.storage_time,
+        TimingDistribution::Full { params: crate::distributions::DistributionParams::Constant { value }, .. } if value.is_nan()
+    );
+    if unstated {
+        p.storage_time = p.single_short_time.clone();
+    }
+}
 
 impl Parameters {
     pub fn from_file(path: &PathBuf) -> Result<Self, String> {
@@ -154,5 +184,5 @@ const TEMPLATE_EXAMPLES: &str = r#"
     "exponential": {"type": "exponential", "params": {"lambda": 0.2}},
     "gamma": {"type": "gamma", "params": {"shape": 2.0, "scale": 2.5}}
   },
-  "_node_type_ratios_comment": "Array of 5 ratios [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash] that must sum to 1.0. Controls the proportion of each instrument type in the facility. Example: [0.4, 0.2, 0.2, 0.1, 0.1] = 40% storage (Single/Short), 20% measurement stations and incubators, which are one pool (Single/Long), 20% fast liquid handlers (Multi/Short), 10% slow liquid handlers (Multi/Long), 10% disposal (Trash). Affects facility utilization ceiling."
+  "_node_type_ratios_comment": "Array of 5 or 6 ratios [Storage, Single/Long, Multi/Short, Multi/Long, Trash, Single/Short] that must sum to 1.0; with 5, Single/Short has none. Controls the proportion of each instrument class in the random layout. Example: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1] = 30% storage, 20% Single/Long (incubators and measurement stations, which are one pool), 20% Multi/Short, 10% Multi/Long, 10% disposal (Trash), 10% Single/Short (plate readers, say). Affects facility utilization ceiling."
 }"#;

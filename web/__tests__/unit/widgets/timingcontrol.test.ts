@@ -68,7 +68,7 @@ describe("createDistControl", () => {
 // craters facility utilization to near-idle (~2.8%). Every duration must be > 0.
 it("seeds every processing duration with a nonzero constant", () => {
   const times = SETTINGS.filter((s) => s.kind === "distribution" && !s.optional);
-  expect(times.map((s) => s.key)).toEqual(["single_short_time", "single_long_time", "multi_short_time", "multi_long_time"]);
+  expect(times.map((s) => s.key)).toEqual(["storage_time", "single_short_time", "single_long_time", "multi_short_time", "multi_long_time"]);
   for (const s of times) {
     const v = s.def as DistValue;
     expect(v.type).toBe("constant");

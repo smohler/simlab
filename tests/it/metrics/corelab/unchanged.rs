@@ -11,7 +11,8 @@
 //! Single/Short class), so the lab file now says `storage` and its busy-by-class row is named
 //! `Storage`. The digest is still the one taken before: the row's name is put back to the
 //! `Single/Short` it was then and nothing else is touched, so every outcome, path and figure of
-//! the run is pinned byte for byte, and only that label moved.
+//! the run is pinned byte for byte, and only that label moved. Trash's row, named `Trash/Short` then
+//! and `Trash` since its name matched storage's (#139), is put back the same way.
 
 use super::lab::run_local;
 
@@ -34,7 +35,8 @@ fn digest() -> u64 {
         assert!(r.results.carriers.is_none(), "{rule}: a lab without carriers reports none");
         let json = serde_json::to_string(&r.results).expect("results serialize");
         assert!(!json.contains(r#""class":"Single/Short""#), "{rule}: a lab with no Single/Short instrument reports none");
-        h = fnv(json.replace(r#""class":"Storage""#, r#""class":"Single/Short""#).as_bytes(), h);
+        let then = json.replace(r#""class":"Storage""#, r#""class":"Single/Short""#).replace(r#""class":"Trash""#, r#""class":"Trash/Short""#);
+        h = fnv(then.as_bytes(), h);
     }
     h
 }

@@ -44,7 +44,7 @@ describe("the Start check for a random week", () => {
     const view = randomView(() => {});
     expect([...view.querySelectorAll(".random-label")].map((l) => l.textContent)).toEqual(["Plates a run", "Steps a run", "Instruments a step needs", "Minutes a step", "Plates thrown away", "Runs a week"]);
     const counts = [...view.querySelectorAll(".random-ctl")].map((c) => c.childElementCount);
-    expect(counts).toEqual([3, 3, 1, 6, 1, 1]);
+    expect(counts).toEqual([3, 3, 1, 8, 1, 1]);
     // The step mix's weights each follow their class's icon, in the engine's order.
     const mix = view.querySelectorAll(".random-ctl")[2];
     expect([...mix.querySelectorAll("svg, input")].map((e) => e.tagName === "INPUT" ? "box" : e.getAttribute("class")?.split(" ")[1])).toEqual(["icon-sl", "box", "icon-ms", "box", "icon-ml", "box", "icon-ss", "box"]);

@@ -23,7 +23,7 @@ fn facility() -> Facility {
         seed: 42,
         time_factor: 20.0,
         time_budget_secs: 60,
-        node_type_ratios: [0.2; 5],
+        node_type_ratios: [0.2, 0.2, 0.2, 0.2, 0.2, 0.0],
         class_mix: crate::input::default_class_mix(),
         poll_interval_ms: 100,
         scheduler: "edf".to_string(),

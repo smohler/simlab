@@ -29,15 +29,26 @@ export const TIMING_DOCS: ParamDoc[] = [
     see: ["b2b-time"],
   },
   {
+    id: "storage-time",
+    label: "Storage time",
+    group: "Timing",
+    fields: ["storage_time"],
+    default: "constant 5 min",
+    tip: "Minutes at storage: each plate's retrieval and return.",
+    body:
+      "A constant or a distribution, drawn when the experiment arrives, for each plate's retrieval from and return to storage. A settings file without it times storage by its Single/Short time, as before the two were set apart. A storage instrument's own processing time overrides it.",
+    see: ["single-short-time", "storage-capacity", "ratio-storage"],
+  },
+  {
     id: "single-short-time",
     label: "Single / Short",
     group: "Timing",
     fields: ["single_short_time"],
     default: "constant 5 min",
-    tip: "Minutes at storage, and on single-sample, short-duration instruments.",
+    tip: "Processing time (min) on single-sample, short-duration instruments, such as plate readers.",
     body:
-      "A constant or a distribution (uniform, normal, gamma, beta, ...) drawn when the experiment arrives: each plate's retrieval from and return to storage, and each Single/Short step (a plate reader, say). A Single/Short instrument serves one plate at a time; the next waits. An instrument's own processing time overrides it.",
-    see: ["single-long-time", "multi-short-time", "ratio-single-short"],
+      "A constant or a distribution (uniform, normal, gamma, beta, ...) drawn when the experiment arrives, for each Single/Short step. A Single/Short instrument serves one plate at a time; the next waits. Storage has its own time. An instrument's own processing time overrides it.",
+    see: ["storage-time", "single-long-time", "ratio-single-short"],
   },
   {
     id: "single-long-time",
@@ -124,17 +135,17 @@ export const LAYOUT_DOCS: ParamDoc[] = [
     see: ["scheduler-type", "total-experiments"],
   },
   {
-    id: "ratio-single-short",
+    id: "ratio-storage",
     title: "Storage share",
     label: "Storage",
     group: "Layout",
     fields: ["node_type_ratios[0]"],
     default: "0.20",
     range: "0.0 to 1.0, normalized",
-    tip: "Share of storage instruments in the random layout (which holds no Single/Short ones).",
+    tip: "Share of storage instruments in the random layout.",
     body:
-      "The five shares re-normalize to sum 1 on every change.",
-    see: ["single-short-time", "ratio-trash"],
+      "The six shares re-normalize to sum 1 on every change.",
+    see: ["storage-time", "ratio-trash"],
   },
   {
     id: "ratio-single-long",
@@ -187,5 +198,18 @@ export const LAYOUT_DOCS: ParamDoc[] = [
     body:
       "Takes the plates drawn as discarded. Every lab needs one.",
     see: ["trash-probability"],
+  },
+  {
+    id: "ratio-single-short",
+    title: "Single/Short share",
+    label: "S/Short",
+    group: "Layout",
+    fields: ["node_type_ratios[5]"],
+    default: "0.00",
+    range: "0.0 to 1.0, normalized",
+    tip: "Share of single-sample, short-duration instruments, such as plate readers.",
+    body:
+      "None by default. A step mix that weights Single/Short needs a share here, or the run is refused.",
+    see: ["single-short-time", "class-mix"],
   },
 ];

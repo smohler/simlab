@@ -49,7 +49,8 @@ pub fn check_classes(params: &Parameters, graph: &Graph) -> Result<(), String> {
     if !graph.measures() {
         return Err(crate::graph::NO_MEASUREMENT.into());
     }
-    refuse_missing(params, graph.held_classes())
+    let remedy = if graph.lab.is_some() { ADD_ONE } else { GIVE_A_SHARE };
+    refuse_missing(params, graph.held_classes(), remedy)
 }
 
 /// `check_classes` for the random layout, before (or without) building the graph.
@@ -65,16 +66,24 @@ pub fn check_layout(params: &Parameters) -> Result<(), String> {
     if !crate::graph::has_trash(params) {
         return Err(crate::graph::NO_TRASH.into());
     }
-    refuse_missing(params, crate::graph::held_classes(params))
+    refuse_missing(params, crate::graph::held_classes(params), GIVE_A_SHARE)
 }
 
-fn refuse_missing(params: &Parameters, held: [bool; 4]) -> Result<(), String> {
+/// How a declared lab gains a class: an instrument of it.
+const ADD_ONE: &str = "add a {name} instrument";
+
+/// How the random layout gains a class: a share of the instrument mix, the only setting that
+/// lays one out there.
+const GIVE_A_SHARE: &str = "give {name} a share of the instrument mix (node_type_ratios)";
+
+fn refuse_missing(params: &Parameters, held: [bool; 4], remedy: &str) -> Result<(), String> {
     for (i, name) in crate::parameters::CLASS_MIX_NAMES.iter().enumerate() {
         if params.class_mix[i] > 0.0 && !held[i] {
             return Err(format!(
                 "the lab has no {name} instrument, but the step mix (class_mix) gives it weight {}; \
-                 add a {name} instrument or set that weight to 0",
-                params.class_mix[i]
+                 {} or set that weight to 0",
+                params.class_mix[i],
+                remedy.replace("{name}", name)
             ));
         }
     }
@@ -129,6 +138,19 @@ mod tests {
         assert!(e.contains("no single/long instrument") && e.contains("[lab] table") && e.contains("measure = [\"Plate reader\"]") && e.contains("\"measure\": []"), "{e}");
         let mut p = Parameters { class_mix: [0.0, 0.0, 1.0, 0.0], ..Default::default() };
         assert!(scenario(&readers("[lab]\nmeasure = [\"Plate reader\"]\n"), &mut p, 4).is_ok());
+    }
+
+    /// The random layout gains a class through its share of the instrument mix, never by adding
+    /// an instrument, so its refusal names that remedy; a Single/Short share lifts it.
+    #[test]
+    fn the_random_layout_names_the_share_that_gains_single_short() {
+        let mut p = Parameters { class_mix: [1.0, 1.0, 1.0, 1.0], ..Default::default() };
+        let e = check_layout(&p).expect_err("the default layout holds no Single/Short");
+        assert!(e.contains("give Single/Short a share of the instrument mix (node_type_ratios)") && !e.contains("add a"), "{e}");
+        assert_eq!(check_classes(&p, &Graph::build(&p)), Err(e));
+        p.node_type_ratios = [0.2, 0.2, 0.2, 0.2, 0.1, 0.1];
+        assert_eq!(check_layout(&p), Ok(()));
+        assert_eq!(check_classes(&p, &Graph::build(&p)), Ok(()));
     }
 
     #[test]

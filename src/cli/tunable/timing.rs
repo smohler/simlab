@@ -53,6 +53,7 @@ macro_rules! node_time {
     };
 }
 
+node_time!(StorageTime, storage_time, "storage_time", "Storage retrieval and return time (min)");
 node_time!(SingleShortTime, single_short_time, "single_short_time", "Single/Short node execution time (min)");
 node_time!(SingleLongTime, single_long_time, "single_long_time", "Single/Long node execution time (min)");
 node_time!(MultiShortTime, multi_short_time, "multi_short_time", "Multi/Short node execution time (min)");
@@ -87,5 +88,6 @@ mod tests {
         let d = SingleShortTime.as_distributional().unwrap();
         d.set_distribution(&mut p, TimingDistribution::constant(7.0));
         assert_eq!(p.single_short_time.mean(), 7.0);
+        assert_eq!(p.storage_time.mean(), Parameters::default().storage_time.mean(), "storage keeps its own time");
     }
 }

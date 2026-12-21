@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use crate::graph::{Graph, Node, NodeTraits, default_node_types};
+use crate::graph::{Graph, Node, NodeTraits, SINGLE_SHORT_TRAITS, default_node_types};
 use crate::protocol::{FacilitySpec, device_kind};
 use crate::transport::device_id;
 
@@ -30,12 +30,19 @@ pub struct Registered {
 /// The census, keyed by the name the host dispatches to.
 type Census<'a> = HashMap<&'a str, &'a Registered>;
 
-/// The 5 instrument classes by the name the FLEET registers them under, in
-/// `graph::default_node_types()` order — `net/bridge`'s `lab.rs::slot_type` emits the first
-/// kind of each slot, and these are those five. A restatement like `identity.rs`'s
-/// `DEVICE_PREFIX`, and one that can only ever misword a message: the verdict below is
-/// `device_kind`'s, which is the host's own table.
-const SLOT_NAMES: [&str; 5] = ["storage", "measure", "liquid", "liquidslow", "trash"];
+/// The 6 instrument classes by the name the FLEET registers them under, in `node_type_ratios`
+/// order ([`slots`]: storage, Single/Long, Multi/Short, Multi/Long, trash, Single/Short) —
+/// `net/bridge`'s `lab.rs::slot_type` emits the first kind of each slot, and these are those
+/// six. A restatement like `identity.rs`'s `DEVICE_PREFIX`, and one that can only ever misword a
+/// message: the verdict below is `device_kind`'s, which is the host's own table.
+const SLOT_NAMES: [&str; 6] = ["storage", "measure", "liquid", "liquidslow", "trash", "Single/Short"];
+
+/// The classes `node_type_ratios` shares out, in its order: the layout's five and Single/Short.
+fn slots() -> Vec<NodeTraits> {
+    let mut all = default_node_types();
+    all.push(SINGLE_SHORT_TRAITS);
+    all
+}
 
 /// Refuse the run unless the fleet already up holds this facility.
 ///
@@ -156,7 +163,7 @@ fn refusal(node: &Node, why: &str, nodes: usize, devices: usize) -> String {
 
 /// The name the fleet WOULD register this trait combination under. Message wording only.
 fn expected_name(traits: NodeTraits) -> &'static str {
-    let slot = default_node_types().iter().position(|t| *t == traits);
+    let slot = slots().iter().position(|t| *t == traits);
     slot.map(|i| SLOT_NAMES[i]).unwrap_or("no class the fleet builds")
 }
 

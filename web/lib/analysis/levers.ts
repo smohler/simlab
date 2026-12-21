@@ -30,7 +30,7 @@ export interface Lever {
   job: Job | null;
 }
 
-const TIMING_KEYS = ["single_short_time", "single_long_time", "multi_short_time", "multi_long_time"];
+const TIMING_KEYS = ["storage_time", "single_short_time", "single_long_time", "multi_short_time", "multi_long_time"];
 
 export function jobWith(b: Base, patch: Record<string, unknown> = {}, lab: Lab | null = b.lab): Job {
   return { params: { ...b.params, ...patch }, lab, experiments: b.experiments, seed: b.seed };

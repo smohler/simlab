@@ -8,6 +8,7 @@ export function base(patch: Partial<Base> = {}, params: Record<string, unknown> 
     params: {
       bpa_num: 5, ipb_num: 5, total_experiments: 900, storage_capacity: 50, fail_rate: 0.02, dist_balance: 0,
       i2i_time: 0.5, b2b_time: 2.5, scheduler_type: "random",
+      storage_time: { type: "constant", params: { value: 5 } },
       single_short_time: { type: "constant", params: { value: 5 } },
       single_long_time: { type: "constant", params: { value: 30 } },
       multi_short_time: { type: "normal", params: { mean: 15, std_dev: 3.75 } },

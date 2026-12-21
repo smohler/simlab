@@ -24,7 +24,7 @@ const mean = (k: string) => ({ ss: 5, sl: 30, ms: 15, ml: 45 })[k]!;
 describe("approximate, by class", () => {
   it("lists storage and the classes as capacity x duration, Single/Short sharing storage's time", () => {
     expect(CLASS_ROWS.map((c) => c.name)).toEqual(["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
-    expect(CLASS_ROWS.map((c) => c.timeKey)).toEqual(["single_short_time", "single_short_time", "single_long_time", "multi_short_time", "multi_long_time", null]);
+    expect(CLASS_ROWS.map((c) => c.timeKey)).toEqual(["storage_time", "single_short_time", "single_long_time", "multi_short_time", "multi_long_time", null]);
   });
 
   it("shows the instrument mix on the random layout and the counted lab once one is declared", () => {

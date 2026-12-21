@@ -85,8 +85,8 @@ fn node_type_ratios_array_lands_in_order() {
     let p = load();
     assert_eq!(
         p.node_type_ratios,
-        [0.3, 0.3, 0.1, 0.3, 0.0],
-        "node_type_ratios order/values (the util lever)"
+        [0.3, 0.3, 0.1, 0.3, 0.0, 0.0],
+        "node_type_ratios order/values (the util lever); five shares read Single/Short as 0"
     );
 }
 
@@ -107,4 +107,5 @@ fn timing_distributions_parse_by_shape_not_field_overlap() {
         (p.single_short_time.mean() - 6.0).abs() < 0.01,
         "single_short_time Normal mean"
     );
+    assert_eq!(p.storage_time.mean(), 4.0, "storage_time, apart from single_short_time");
 }

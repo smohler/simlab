@@ -7,7 +7,7 @@ import type { Results, TypeUse } from "../../lib/types.js";
 
 const run = (over: Partial<Results> = {}): Results => ({
   timeline: [{ t: 60, utilization: 50, classes: [100, 0] }, { t: 120, utilization: 0, classes: [0, 0] }, { t: 170, utilization: 30, classes: [20, 40] }],
-  class_use: [{ class: "Single/Long", instruments: 1, busy_pct: 40 }, { class: "Trash/Short", instruments: 1, busy_pct: 12 }],
+  class_use: [{ class: "Single/Long", instruments: 1, busy_pct: 40 }, { class: "Trash", instruments: 1, busy_pct: 12 }],
   experiments: [{ requested: 5 }, { requested: 50 }, { requested: 130 }],
   ...over,
 }) as Results;
@@ -26,7 +26,7 @@ describe("the run hour by hour", () => {
 
   it("gives each type of a class its own row and hours", () => {
     const r = run({
-      type_use: [type("Single/Long", "Incubator", 8, 20), type("Single/Long", "Plate reader", 2, 90), type("Trash/Short", null, 1, 12)],
+      type_use: [type("Single/Long", "Incubator", 8, 20), type("Single/Long", "Plate reader", 2, 90), type("Trash", null, 1, 12)],
       timeline: [{ t: 60, utilization: 30, classes: [34, 12], types: [20, 90, 12] }],
     });
     expect(hourChart(r, 100)!.rows).toEqual([
@@ -36,7 +36,7 @@ describe("the run hour by hour", () => {
 
   it("keeps the busiest types when they do not all fit, and folds the rest by their instruments", () => {
     const r = run({
-      type_use: [type("Single/Long", "A", 1, 10), type("Single/Long", "B", 1, 95), type("Single/Long", "C", 3, 30), type("Single/Long", null, 1, 99), type("Trash/Short", null, 1, 12)],
+      type_use: [type("Single/Long", "A", 1, 10), type("Single/Long", "B", 1, 95), type("Single/Long", "C", 3, 30), type("Single/Long", null, 1, 99), type("Trash", null, 1, 12)],
       timeline: [{ t: 60, utilization: 0, classes: [0, 12], types: [10, 95, 30, 60, 12] }],
     });
     const rows = busyRows(r, 3);

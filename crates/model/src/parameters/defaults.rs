@@ -3,6 +3,7 @@ use crate::distributions::TimingDistribution;
 /// Default simulation parameter values (all times in minutes).
 pub const DEFAULT_B2B_TIME: f64 = 2.0;
 pub const DEFAULT_I2I_TIME: f64 = 0.5;
+pub const DEFAULT_STORAGE_TIME: f64 = 5.0;
 pub const DEFAULT_SINGLE_SHORT_TIME: f64 = 5.0;
 pub const DEFAULT_SINGLE_LONG_TIME: f64 = 30.0;
 pub const DEFAULT_MULTI_SHORT_TIME: f64 = 15.0;
@@ -39,9 +40,10 @@ pub const DEFAULT_TRASH_PROBABILITY: f64 = 0.20;
 pub const DEFAULT_DEADLINE_SLACK_MIN: f64 = 60.0;
 pub const DEFAULT_DEADLINE_SLACK_MAX: f64 = 480.0;
 
-/// Default node type ratios: [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash]
-/// Equal distribution (20% each) across all 5 node types.
-pub const DEFAULT_NODE_TYPE_RATIOS: [f64; 5] = [0.2, 0.2, 0.2, 0.2, 0.2];
+/// Default node type ratios: [Storage, Single/Long, Multi/Short, Multi/Long, Trash, Single/Short].
+/// 20% each to the five classes the random layout always had, and none to Single/Short, so the
+/// default layout is the one it was before Single/Short became a processing class.
+pub const DEFAULT_NODE_TYPE_RATIOS: [f64; 6] = [0.2, 0.2, 0.2, 0.2, 0.2, 0.0];
 
 /// The default rule is fcfs (rebuild slice 1; it was `greedy`, now the load-only alias of
 /// `random`): a random router as the default made every "vs default" comparison noisy.
@@ -128,7 +130,7 @@ pub fn default_class_mix() -> [f64; 4] {
     [1.0, 1.0, 1.0, 0.0]
 }
 
-pub fn default_node_type_ratios() -> [f64; 5] {
+pub fn default_node_type_ratios() -> [f64; 6] {
     DEFAULT_NODE_TYPE_RATIOS
 }
 
@@ -176,6 +178,16 @@ pub fn default_periodic_period() -> f64 {
 /// `periodic_period`.
 pub fn default_periodic_period_max() -> f64 {
     0.0
+}
+
+pub fn default_timing_storage() -> TimingDistribution {
+    TimingDistribution::constant(DEFAULT_STORAGE_TIME)
+}
+
+/// What a file that states no `storage_time` reads as until `serde.rs` replaces it with the file's
+/// `single_short_time`: a constant no JSON can spell (NaN), so it is never mistaken for a value.
+pub fn unstated_storage_time() -> TimingDistribution {
+    TimingDistribution::constant(f64::NAN)
 }
 
 pub fn default_timing_single_short() -> TimingDistribution {
