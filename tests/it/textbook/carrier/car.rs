@@ -58,8 +58,8 @@ fn a_move_only_a_person_can_make_costs_thirty_minutes() {
     assert_eq!(incubated(&run("car", &long, week()), 1), ("Inc2".into(), 9.0), "35 later is too late");
 }
 
-/// Two benches, each with its own Store: bench A has a `Reader`, bench B an `Incubator` (both
-/// single-plate, typed). E0 needs the Incubator, E1 the Reader. car stores each experiment on the
+/// Two benches, each with its own Store: bench A has an `Imager`, bench B an `Incubator` (both
+/// single-plate, typed). E0 needs the Incubator, E1 the Imager. car stores each experiment on the
 /// bench with its type: E0 in StoreB, E1 in StoreA (the other bench lacks the step's type: 60 more).
 /// Earliest start stores both in StoreA, the lower node, both Stores being free.
 const TWO_BENCHES: &str = r#"
@@ -76,7 +76,7 @@ count = 1
 name = "A"
 instruments = [
   { name = "StoreA", capacity = "storage", processing_time = 1.0 },
-  { name = "Reader", type = "Reader", capacity = "single", duration = "long", processing_time = 5.0 },
+  { name = "Imager", type = "Imager", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
 [[bench]]
@@ -88,7 +88,7 @@ instruments = [
 "#;
 
 fn typed() -> Vec<serde_json::Value> {
-    ["Incubator", "Reader"]
+    ["Incubator", "Imager"]
         .map(|t| {
             let mut e = chain(&[("Single/Long", 0.0)]);
             e["steps"][0]["type"] = t.into();

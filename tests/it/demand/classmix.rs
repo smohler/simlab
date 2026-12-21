@@ -66,16 +66,16 @@ fn a_random_layout_draws_step_classes_in_the_class_mix() {
 }
 
 /// One Multi/Short, three Single/Long and no Multi/Long: the old counts would send
-/// three quarters of the steps to the readers and none to the absent class.
+/// three quarters of the steps to the incubators and none to the absent class.
 const UNEVEN: &str = r#"
 [[bench]]
 name = "A"
 instruments = [
   { name = "Store", capacity = "storage" },
-  { name = "Handler", capacity = "multi", duration = "short" },
-  { name = "R1", capacity = "single", duration = "long" },
-  { name = "R2", capacity = "single", duration = "long" },
-  { name = "R3", capacity = "single", duration = "long" },
+  { name = "Centrifuge", capacity = "multi", duration = "short" },
+  { name = "I1", capacity = "single", duration = "long" },
+  { name = "I2", capacity = "single", duration = "long" },
+  { name = "I3", capacity = "single", duration = "long" },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -101,10 +101,10 @@ const EVERY: &str = r#"
 name = "A"
 instruments = [
   { name = "Store", capacity = "storage" },
-  { name = "H1", capacity = "multi", duration = "short" },
-  { name = "H2", capacity = "multi", duration = "short" },
+  { name = "C1", capacity = "multi", duration = "short" },
+  { name = "C2", capacity = "multi", duration = "short" },
   { name = "L1", capacity = "multi", duration = "long" },
-  { name = "R1", capacity = "single", duration = "long" },
+  { name = "I1", capacity = "single", duration = "long" },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -141,8 +141,8 @@ name = "A"
 instruments = [
   { name = "Store", capacity = "storage" },
   { name = "Reader", capacity = "single", duration = "short", processing_time = 4 },
-  { name = "Handler", capacity = "multi", duration = "short" },
-  { name = "R1", capacity = "single", duration = "long" },
+  { name = "Centrifuge", capacity = "multi", duration = "short" },
+  { name = "I1", capacity = "single", duration = "long" },
   { name = "Bin", capacity = "trash" },
 ]
 "#;

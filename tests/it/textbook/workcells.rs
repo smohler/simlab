@@ -29,13 +29,13 @@ instruments = [
 [[bench]]
 name = "Cell"
 zone = "cell"
-instruments = [{ name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 }]
+instruments = [{ name = "Handler", capacity = "multi", duration = "long", processing_time = 10.0 }]
 "#;
 
 /// One plate, one liquid step of `minutes`, kept in the cell, nothing measured.
 fn batch(minutes: f64) -> serde_json::Value {
     serde_json::json!({ "samples": 1, "submit_time": 0.0, "zone": "cell", "measure": [],
-        "steps": [{ "kind": "Multi/Short", "samples": [0], "deps": [], "duration": minutes }] })
+        "steps": [{ "kind": "Multi/Long", "samples": [0], "deps": [], "duration": minutes }] })
 }
 
 fn week() -> String {
@@ -110,7 +110,7 @@ fn a_rule_that_only_routes_runs_a_one_batch_cell_at_fcfs_minutes() {
 /// for two batches (a queue that can hold two). The collapse is then not claimed.
 #[test]
 fn a_cell_is_one_batch_only_with_one_of_each_kind_and_batches_1() {
-    let two_handlers = LAB.replace("processing_time = 10.0 }]", "processing_time = 10.0 }, { name = \"Second\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 }]");
+    let two_handlers = LAB.replace("processing_time = 10.0 }]", "processing_time = 10.0 }, { name = \"Second\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 }]");
     assert!(run("fcfs", &two_handlers, &week()).graph.one_batch_cells().is_empty());
     assert!(run("fcfs", &LAB.replace("batches = 1", "batches = 2"), &week()).graph.one_batch_cells().is_empty());
 }

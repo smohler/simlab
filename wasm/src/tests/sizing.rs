@@ -48,7 +48,7 @@ fn a_count_names_its_window_and_how_fixed_minutes_were_scaled() {
 #[test]
 fn a_zone_grows_by_its_copies() {
     let lab = json(&crate::lab_from_toml(CELL)).to_string();
-    let cell = r#"{"samples":1,"zone":"cell","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+    let cell = r#"{"samples":1,"zone":"cell","measure_kind":"Single/Short","steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}"#;
     let file = format!(r#"{{"experiments":[{cell},{cell}]}}"#);
     let step = |copies| json(&zone_step(PARAMS, &lab, &file, 7, "cell", copies, 50));
     let one = step(1);
@@ -68,8 +68,8 @@ name = "Cell"
 zone = "cell"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+  { name = "Handler", capacity = "multi", duration = "long", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 30.0 },
 ]
 [[bench]]
 name = "Bay"

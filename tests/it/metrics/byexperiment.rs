@@ -7,7 +7,7 @@
 use crate::harness::{chain, file, run_with, Run, SEED};
 use serde_json::{json, Value};
 
-/// One bench, no transit: a store, one incubator, one reader (so nothing competes with the
+/// One bench, no transit: a store, one incubator, one imager (so nothing competes with the
 /// incubator but incubations) and a bin.
 const LAB: &str = r#"
 [lab]
@@ -20,7 +20,7 @@ name = "A"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 1.0 },
   { name = "Inc", type = "Incubator", capacity = "single", duration = "long", processing_time = 5.0 },
-  { name = "Reader", type = "Plate reader", capacity = "single", duration = "long", processing_time = 5.0 },
+  { name = "Imager", type = "Imager", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -29,7 +29,7 @@ instruments = [
 fn entry(minutes: f64, extra: Value) -> Value {
     let mut e = chain(0.0, &[("Single/Long", minutes)]);
     e["steps"][0]["type"] = "Incubator".into();
-    e["measure_type"] = "Plate reader".into();
+    e["measure_type"] = "Imager".into();
     e["measure_min"] = 5.0.into();
     e.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     e
@@ -89,15 +89,15 @@ fn each_entry_is_averaged_over_its_own_experiments() {
     assert!((mean - week).abs() < 1e-6 && w[0].avg_wait_time > 0.0, "{mean} vs {week}");
 }
 
-/// The bottleneck the class hides: the incubator and the reader are one class, at very different
+/// The bottleneck the class hides: the incubator and the imager are one class, at very different
 /// loads. Each type's busy minutes are its instrument's own, off the timetable; hour by hour too.
 #[test]
 fn the_types_of_a_class_read_their_own_instruments() {
     let r = run(vec![entry(300.0, json!({"name": "A", "count": 20}))], 50);
     let (from, to) = (r.results.experiments.iter().map(|o| o.arrival).fold(f64::MAX, f64::min), r.results.sim_span);
     let long: Vec<_> = r.results.type_use.iter().filter(|t| t.class == "Single/Long").collect();
-    assert_eq!(long.iter().map(|t| t.instrument_type.as_deref()).collect::<Vec<_>>(), [Some("Incubator"), Some("Plate reader")]);
-    for (t, name) in long.iter().zip(["Inc", "Reader"]) {
+    assert_eq!(long.iter().map(|t| t.instrument_type.as_deref()).collect::<Vec<_>>(), [Some("Incubator"), Some("Imager")]);
+    for (t, name) in long.iter().zip(["Inc", "Imager"]) {
         let busy: f64 = r.at(name).iter().map(|v| v.end - v.start).sum();
         assert!((t.busy_pct - 100.0 * busy / (to - from)).abs() < 1e-6, "{name}: {}", t.busy_pct);
     }

@@ -53,7 +53,7 @@ fn mct_waits_for_a_busy_fast_instrument_when_it_still_finishes_sooner() {
     assert_eq!(step.end, 55.0, "MCT: exp 1's step completes at its minimum completion time, 55");
 }
 
-/// LiqA alone on bench A; the store, LiqB (also 10 min) and the reader on bench B. 1 min
+/// LiqA alone on bench A; the store, LiqB (also 10 min) and the imager on bench B. 1 min
 /// within a bench, 50 between. From the audit's `mctlab.toml`, with instrument-own times.
 const TRANSIT_LAB: &str = r#"
 [lab]
@@ -69,7 +69,7 @@ name = "B"
 instruments = [
   { name = "Store",  capacity = "storage", processing_time = 2.0 },
   { name = "LiqB",   capacity = "multi",  duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long",  processing_time = 1.0 },
+  { name = "Imager", capacity = "single", duration = "long",  processing_time = 1.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;

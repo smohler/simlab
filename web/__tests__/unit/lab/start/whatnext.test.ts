@@ -5,7 +5,7 @@ import type { Instrument, Lab } from "../../../../lib/labmodel.js";
 import { whatIfJob, whatIfTip, whatIfTitle } from "../../../../lib/week/whatnext.js";
 import { base } from "../../analysis/fixtures.js";
 
-const lh = (name: string, fail_rate?: number): Instrument => ({ name, capacity: "multi", duration: "short", processing_time: 9, type: "Liquid handler", ...(fail_rate === undefined ? {} : { fail_rate }) });
+const lh = (name: string, fail_rate?: number): Instrument => ({ name, capacity: "multi", duration: "long", processing_time: 9, type: "Liquid handler", ...(fail_rate === undefined ? {} : { fail_rate }) });
 const inc: Instrument = { name: "Incubator 1", capacity: "single", duration: "long", processing_time: 60, type: "Incubator" };
 const lab: Lab = { lab: { name: "Mine" }, transit: {}, bench: [{ name: "Bench 1", instruments: [lh("Liquid handler 1"), inc] }, { name: "Bench 2", instruments: [lh("Liquid handler 2", 0.01)] }] };
 const all = (l: Lab | null): Instrument[] => l!.bench.flatMap((b) => b.instruments);

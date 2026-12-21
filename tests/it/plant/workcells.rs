@@ -20,8 +20,8 @@ name = "Cell"
 zone = "cell"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+  { name = "Handler", capacity = "multi", duration = "long", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 30.0 },
 ]
 [[bench]]
 name = "Bay"
@@ -39,7 +39,7 @@ fn lab(table: &str) -> String {
 fn plates(at: &[(f64, Option<f64>)]) -> String {
     let one = |(t, m): &(f64, Option<f64>)| {
         let d = m.map_or(String::new(), |m| format!(r#","duration":{m}"#));
-        format!(r#"{{"samples":1,"zone":"cell","submit_time":{t},"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[]{d}}}]}}"#)
+        format!(r#"{{"samples":1,"zone":"cell","submit_time":{t},"measure_kind":"Single/Short","steps":[{{"kind":"Multi/Long","samples":[0],"deps":[]{d}}}]}}"#)
     };
     format!(r#"{{"experiments":[{}]}}"#, at.iter().map(one).collect::<Vec<_>>().join(","))
 }
@@ -106,7 +106,7 @@ fn every_visit_stays_in_the_copy_it_was_placed_in() {
 /// waits too though storage has room, and is retrieved after plate 1, 47-50.
 #[test]
 fn a_full_copy_holds_the_gate_head_of_line() {
-    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+    let free = r#"{"samples":1,"submit_time":1,"measure_kind":"Single/Short","steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}"#;
     let file = plates(&[(0.0, None), (0.0, None)]).replace("]}]}]}", &format!("]}}]}},{free}]}}"));
     let r = run("fcfs", &lab("[[zone]]\nname = \"cell\"\nbatches = 1"), &file);
     assert_eq!(span(&r, 0), (0.0, 44.0));
@@ -130,7 +130,7 @@ fn a_plain_table_gives_the_timetable_of_no_table() {
 /// (`copy_of` reads it off the instruments' names): 1, 2, 1, 2 as above. A plate of no zone has none.
 #[test]
 fn each_outcome_records_the_copy_it_ran_in() {
-    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+    let free = r#"{"samples":1,"submit_time":1,"measure_kind":"Single/Short","steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}"#;
     let file = together(4).replace("]}]}]}", &format!("]}}]}},{free}]}}"));
     let r = run("fcfs", &lab("[[zone]]\nname = \"cell\"\ncopies = 2"), &file);
     let recorded = |e: usize| r.results.experiments.iter().find(|o| o.path.experiment_id == e).unwrap().copy;
@@ -170,11 +170,11 @@ fn a_uniform_router_places_in_either_copy() {
 /// name: there is no instrument to route it to.
 #[test]
 fn a_zone_whose_copies_hold_nothing_used_is_refused() {
-    let only_handler = lab("[[zone]]\nname = \"cell\"\ncopies = 2").replace(
-        "  { name = \"Hotel\", capacity = \"storage\", processing_time = 1.0 },\n  { name = \"Handler\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Reader\", capacity = \"single\", duration = \"long\", processing_time = 30.0 },\n",
-        "  { name = \"Washer\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n",
-    ).replace("instruments = [{ name = \"Bin\", capacity = \"trash\" }]", "instruments = [{ name = \"Bin\", capacity = \"trash\" }, { name = \"Hotel\", capacity = \"storage\" }, { name = \"Handler\", capacity = \"multi\", duration = \"short\" }, { name = \"Reader\", capacity = \"single\", duration = \"long\" }]");
-    let m = lab_manifest::parse(&only_handler).unwrap();
+    let only_washer = lab("[[zone]]\nname = \"cell\"\ncopies = 2").replace(
+        "  { name = \"Hotel\", capacity = \"storage\", processing_time = 1.0 },\n  { name = \"Handler\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n  { name = \"Reader\", capacity = \"single\", duration = \"short\", processing_time = 30.0 },\n",
+        "  { name = \"Washer\", capacity = \"single\", duration = \"long\", processing_time = 10.0 },\n",
+    ).replace("instruments = [{ name = \"Bin\", capacity = \"trash\" }]", "instruments = [{ name = \"Bin\", capacity = \"trash\" }, { name = \"Hotel\", capacity = \"storage\" }, { name = \"Handler\", capacity = \"multi\", duration = \"long\" }, { name = \"Reader\", capacity = \"single\", duration = \"short\" }]");
+    let m = lab_manifest::parse(&only_washer).unwrap();
     let why = simlab::protocol::scenario(&mut simlab::parameters::Parameters::default(), &together(1), Some(&m), 1).unwrap_err();
     assert!(why.contains("names zone \"cell\", whose copies hold no instrument it uses"), "{why}");
 }

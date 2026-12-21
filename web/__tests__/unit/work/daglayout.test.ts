@@ -5,14 +5,14 @@ import { BOX, columns, layoutDag, levels, platesLabel, sideBySide, toneOf, type 
 const SPLIT: DagJson = {
   samples: 2, rounds: 3,
   steps: [
-    { class: "Single/Short", samples: [0, 1], deps: [] },
+    { class: "Storage", samples: [0, 1], deps: [] },
     { class: "Single/Long", samples: [0], deps: [0] },
     { class: "Single/Long", samples: [1], deps: [0] },
     { class: "Multi/Long", samples: [0], deps: [1, 2] },
     { class: "Multi/Long", samples: [1], deps: [1, 2] },
     { class: "Multi/Long", samples: [0, 1], deps: [3, 4] },
     { class: "Single/Long", samples: [0, 1], deps: [5] },
-    { class: "Single/Short", samples: [0, 1], deps: [6] },
+    { class: "Storage", samples: [0, 1], deps: [6] },
   ],
 };
 
@@ -20,12 +20,12 @@ const SPLIT: DagJson = {
 const SIDE: DagJson = {
   samples: 3, rounds: 4,
   steps: [
-    { class: "Single/Short", samples: [0, 1, 2], deps: [] },
+    { class: "Storage", samples: [0, 1, 2], deps: [] },
     { class: "Multi/Short", samples: [0, 1, 2], deps: [0] },
     { class: "Multi/Long", samples: [0, 1, 2], deps: [0] },
     { class: "Multi/Long", samples: [0, 1, 2], deps: [1, 2] },
     { class: "Single/Long", samples: [0, 1, 2], deps: [3] },
-    { class: "Single/Short", samples: [0, 1, 2], deps: [4] },
+    { class: "Storage", samples: [0, 1, 2], deps: [4] },
   ],
 };
 
@@ -70,15 +70,15 @@ describe("dependency-graph layout", () => {
   it("counts rounds of one class on the same steps by how often a plate recurs", () => {
     const step = (p: number) => ({ class: "Multi/Short", samples: [p], deps: [0] });
     const three: DagJson = { samples: 2, rounds: 3, steps: [
-      { class: "Single/Short", samples: [0, 1], deps: [] }, step(0), step(1), step(0), step(1), step(0), step(1),
+      { class: "Storage", samples: [0, 1], deps: [] }, step(0), step(1), step(0), step(1), step(0), step(1),
     ] };
     expect(layoutDag(three).title).toBe("2 plates, 3 rounds, three run side by side");
   });
 
   it("draws the fixed workload's chain one at a time, its processing step classed like any other", () => {
     const chain: DagJson = { samples: 1, rounds: 1, steps: [
-      { class: "Single/Short", samples: [0], deps: [] }, { class: "Multi/Short", samples: [0], deps: [0] },
-      { class: "Single/Long", samples: [0], deps: [1] }, { class: "Single/Short", samples: [0], deps: [2] },
+      { class: "Storage", samples: [0], deps: [] }, { class: "Multi/Short", samples: [0], deps: [0] },
+      { class: "Single/Long", samples: [0], deps: [1] }, { class: "Storage", samples: [0], deps: [2] },
     ] };
     const d = layoutDag(chain);
     expect([d.title, d.sub]).toEqual(["1 plate, 1 round", "4 steps, one at a time"]);

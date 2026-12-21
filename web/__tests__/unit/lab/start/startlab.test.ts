@@ -20,8 +20,8 @@ const graph: Graph = { edges: [], nodes: [
   { id: 0, bench: 0, traits: traits("storage", "shortduration") }, { id: 1, bench: 0, traits: traits("multisample", "shortduration") },
   { id: 2, bench: 1, traits: traits("singlesample", "longduration") }, { id: 3, bench: 1, traits: traits("trash", "shortduration") }] };
 const mine: Lab = { lab: { name: "Mine" }, transit: {}, bench: [{ name: "A", instruments: [
-  { name: "Hotel", capacity: "storage" }, { name: "Star", capacity: "multi", duration: "short", type: "Liquid handler" },
-  { name: "Reader", capacity: "single", duration: "long" }, { name: "Bin", capacity: "trash" }] }] };
+  { name: "Hotel", capacity: "storage" }, { name: "Star", capacity: "multi", duration: "long", type: "Liquid handler" },
+  { name: "Reader", capacity: "single", duration: "short" }, { name: "Bin", capacity: "trash" }] }] };
 
 function change(el: HTMLInputElement | HTMLSelectElement, value: string): void {
   el.value = value;

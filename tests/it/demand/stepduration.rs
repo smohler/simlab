@@ -9,7 +9,7 @@ use crate::harness::{SEED, params, run};
 use simlab::protocol::{self, export};
 
 /// One bench, 0.5 min between instruments: a storage incubator (1 min a visit), a liquid
-/// handler whose OWN time is a distribution around 100 minutes, a shaker (5 min), a reader
+/// handler whose OWN time is a distribution around 100 minutes, a shaker (5 min), an imager
 /// (6 min) and a bin.
 const LAB: &str = r#"
 [lab]
@@ -21,9 +21,9 @@ between_benches = 0.5
 name = "Pod"
 instruments = [
   { name = "Incubator", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", processing_time = { distribution = "normal", mean = 100.0, std_dev = 10.0 } },
-  { name = "Shaker", capacity = "multi", duration = "long", processing_time = 5.0 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 6.0 },
+  { name = "Handler", capacity = "multi", duration = "long", processing_time = { distribution = "normal", mean = 100.0, std_dev = 10.0 } },
+  { name = "Shaker", capacity = "multi", duration = "short", processing_time = 5.0 },
+  { name = "Imager", capacity = "single", duration = "long", processing_time = 6.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -31,7 +31,7 @@ instruments = [
 /// `n` one-plate experiments, `gap` minutes apart, each one liquid step of `duration`.
 fn week(n: usize, gap: f64, duration: serde_json::Value) -> String {
     let one = |i: usize| serde_json::json!({ "samples": 1, "submit_time": i as f64 * gap, "measure": [],
-        "steps": [{ "kind": "Multi/Short", "samples": [0], "deps": [], "duration": duration }] });
+        "steps": [{ "kind": "Multi/Long", "samples": [0], "deps": [], "duration": duration }] });
     serde_json::json!({ "experiments": (0..n).map(one).collect::<Vec<_>>() }).to_string()
 }
 
@@ -70,22 +70,22 @@ fn a_step_draw_is_reproducible_per_seed() {
 /// Retrieval at the incubator 0 to 3 (1 min + 2 staging), 0.5 min to the Handler: its declared
 /// 15 minutes run literally although the Handler's own time is normal(100, 10), 3.5 to 18.5.
 /// 0.5 min to the Shaker, whose own 5 minutes the step's 0 asks for: 19 to 24. 0.5 min to the
-/// Reader for the measurement, its own 6: 24.5 to 30.5. Home: 31 to 32.
+/// Imager for the measurement, its own 6: 24.5 to 30.5. Home: 31 to 32.
 #[test]
 fn a_fixed_duration_timetable_is_unchanged() {
     let exp = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"Multi/Short","samples":[0],"deps":[],"duration":15},
-        {"kind":"Multi/Long","samples":[0],"deps":[0],"duration":0}]}]}"#;
+        {"kind":"Multi/Long","samples":[0],"deps":[],"duration":15},
+        {"kind":"Multi/Short","samples":[0],"deps":[0],"duration":0}]}]}"#;
     let r = run("fcfs", LAB, exp);
     let rows: Vec<(String, f64, f64)> = r.of(0).iter().map(|v| (v.instrument.clone().unwrap_or_default(), v.start, v.end)).collect();
-    let want = [("Incubator", 0.0, 3.0), ("Handler", 3.5, 18.5), ("Shaker", 19.0, 24.0), ("Reader", 24.5, 30.5), ("Incubator", 31.0, 32.0)];
+    let want = [("Incubator", 0.0, 3.0), ("Handler", 3.5, 18.5), ("Shaker", 19.0, 24.0), ("Imager", 24.5, 30.5), ("Incubator", 31.0, 32.0)];
     let want: Vec<(String, f64, f64)> = want.iter().map(|&(n, s, e)| (n.to_string(), s, e)).collect();
     assert_eq!(rows, want);
 }
 
 /// The error a file with this step `duration` is refused with.
 fn refusal(duration: &str) -> String {
-    let text = format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[],"duration":{duration}}}]}}]}}"#);
+    let text = format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"Multi/Long","samples":[0],"deps":[],"duration":{duration}}}]}}]}}"#);
     protocol::from_json(&text, &params("fcfs"), SEED).expect_err("the file is refused")
 }
 

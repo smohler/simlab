@@ -25,7 +25,7 @@ mod momentum;
 use crate::harness::{Run, chain, file, run_with};
 
 /// One bench of three identical 60-min Multi/Long instruments split 2 + 1 across benches A
-/// and B, the hotel on A and the only reader on C. From the momentum audit's `lab.toml`.
+/// and B, the hotel on A and the only imager on C. From the momentum audit's `lab.toml`.
 pub const SPLIT_LAB: &str = r#"
 [lab]
 name = "two benches, 2 + 1 equivalent instruments"
@@ -44,7 +44,7 @@ name = "B"
 instruments = [ { name = "LB", capacity = "multi", duration = "long", processing_time = 60.0 } ]
 [[bench]]
 name = "C"
-instruments = [ { name = "Reader", capacity = "single", duration = "long", processing_time = 1.0 }, { name = "Bin", capacity = "trash" } ]
+instruments = [ { name = "Imager", capacity = "single", duration = "long", processing_time = 1.0 }, { name = "Bin", capacity = "trash" } ]
 "#;
 
 /// The three equivalent instruments of [`SPLIT_LAB`], in file order.
@@ -69,7 +69,7 @@ pub fn split(r: &Run) -> [usize; 3] {
 }
 
 /// The time-of-week twin lab of the placement audit (`p3lab.toml`): two equivalent 10-min
-/// liquid handlers, LiqA beside the store on bench A, LiqB beside the only reader on bench B.
+/// liquid handlers, LiqA beside the store on bench A, LiqB beside the only imager on bench B.
 pub const TWIN_LAB: &str = r#"
 [lab]
 name = "time-of-week twin"
@@ -86,7 +86,7 @@ instruments = [
 name = "B"
 instruments = [
   { name = "LiqB",   capacity = "multi",  duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long",  processing_time = 1.0 },
+  { name = "Imager", capacity = "single", duration = "long",  processing_time = 1.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -132,7 +132,7 @@ fn twin_state(r: &Run, long: usize) -> Twin {
     Twin { busy, idle, chose: probe.instrument.clone().unwrap_or_default(), wait: probe.start - probe.arrive }
 }
 
-/// One bench, one store, a 100-min and a 10-min liquid handler, one reader; 1 min transit.
+/// One bench, one store, a 100-min and a 10-min liquid handler, one imager; 1 min transit.
 /// `slow_first` lists SlowLiquid before FastLiquid.
 pub fn slow_fast(slow_first: bool) -> String {
     let slow = r#"{ name = "SlowLiquid", capacity = "multi", duration = "short", processing_time = 100.0 },"#;
@@ -141,6 +141,6 @@ pub fn slow_fast(slow_first: bool) -> String {
     format!(
         "[lab]\nname = \"slow and fast\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n[[bench]]\nname = \"A\"\ninstruments = [\n\
   {{ name = \"Store\", capacity = \"storage\", processing_time = 2.0 }},\n  {a}\n  {b}\n\
-  {{ name = \"Reader\", capacity = \"single\", duration = \"long\", processing_time = 5.0 }},\n  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n"
+  {{ name = \"Imager\", capacity = \"single\", duration = \"long\", processing_time = 5.0 }},\n  {{ name = \"Bin\", capacity = \"trash\" }},\n]\n"
     )
 }

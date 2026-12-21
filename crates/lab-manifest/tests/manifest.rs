@@ -16,13 +16,13 @@ between_benches = 3
 name = "Prep"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1 },
-  { name = "Pipettor", capacity = "multi", duration = "short", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
+  { name = "Pipettor", capacity = "multi", duration = "long", processing_time = { distribution = "normal", mean = 12.0, std_dev = 1.5 } },
 ]
 
 [[bench]]
 name = "Read"
 instruments = [
-  { name = "Reader", capacity = "single", duration = "long", processing_time = { distribution = "uniform", min = 4.0, max = 8.0 } },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = { distribution = "uniform", min = 4.0, max = 8.0 } },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -164,7 +164,7 @@ fn a_negative_transit_is_refused() {
 
 #[test]
 fn duplicate_instrument_names_are_allowed_because_a_name_is_only_a_label() {
-    let text = "[[bench]]\nname = \"B\"\ninstruments = [{ name = \"Reader\", capacity = \"single\", duration = \"long\" }, { name = \"Reader\", capacity = \"single\", duration = \"long\" }]";
+    let text = "[[bench]]\nname = \"B\"\ninstruments = [{ name = \"Reader\", capacity = \"single\", duration = \"short\" }, { name = \"Reader\", capacity = \"single\", duration = \"short\" }]";
     assert_eq!(parse(text).unwrap().benches[0].instruments.len(), 2);
 }
 

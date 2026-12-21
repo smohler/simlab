@@ -1,7 +1,7 @@
 //! A lab names the types that measure a generated experiment (`[lab] measure`, #122).
 //!
 //! The lab: a store, an incubator (Single/Long, the only one of its class), a Single/Short plate
-//! reader, a Multi/Long stacker reader, a Multi/Short liquid handler and a bin. The step mix weights
+//! reader, a Multi/Long stacker reader, a Multi/Short centrifuge and a bin. The step mix weights
 //! only Multi/Short, so no processing step is Single/Long, Single/Short or Multi/Long: every visit
 //! to the incubator or either reader is a measurement. Without the setting every measurement is
 //! the incubator's (Single/Long, untyped); with it, never, and both readers measure, the stacker
@@ -19,7 +19,7 @@ instruments = [
   { name = "Incubator", type = "Incubator", capacity = "single", duration = "long", processing_time = 30.0 },
   { name = "Reader", type = "Plate reader", capacity = "single", duration = "short", processing_time = 3.0 },
   { name = "Stacker", type = "Stacker reader", capacity = "multi", duration = "long", processing_time = 20.0 },
-  { name = "Handler", type = "Liquid handler", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "Centrifuge", type = "Centrifuge", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;

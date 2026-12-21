@@ -47,11 +47,11 @@ describe("what the strip says", () => {
   it("lists a typed class by its types, and leaves the others as they were", () => {
     const r = results({
       class_use: [{ class: "Single/Long", instruments: 11, busy_pct: 30 }, { class: "Multi/Short", instruments: 1, busy_pct: 60 }],
-      type_use: [{ class: "Single/Long", type: "Incubator", instruments: 8, busy_pct: 15.1 }, { class: "Single/Long", type: "Plate reader", instruments: 1, busy_pct: 93 },
+      type_use: [{ class: "Single/Long", type: "Incubator", instruments: 8, busy_pct: 15.1 }, { class: "Single/Long", type: "Washer", instruments: 1, busy_pct: 93 },
         { class: "Single/Long", type: null, instruments: 2, busy_pct: 4 }, { class: "Multi/Short", type: null, instruments: 1, busy_pct: 60 }],
     });
     expect(strip(r).figures.find((x) => x.key === "busy")!.lines).toEqual([
-      "Incubator: 8 instruments, 15.1% busy", "Plate reader: 1 instrument, 93.0% busy", "Other Single/Long: 2 instruments, 4.0% busy", "Multi/Short: 1 instrument, 60.0% busy",
+      "Incubator: 8 instruments, 15.1% busy", "Washer: 1 instrument, 93.0% busy", "Other Single/Long: 2 instruments, 4.0% busy", "Multi/Short: 1 instrument, 60.0% busy",
     ]);
   });
 

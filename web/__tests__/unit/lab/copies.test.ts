@@ -14,21 +14,21 @@ const lab: Lab = {
   transit: {},
   zone: [{ name: "cell", copies: 2 }],
   bench: [
-    { name: "Cell", zone: "cell", instruments: [{ name: "Hotel", capacity: "storage" }, { name: "Handler", capacity: "multi", duration: "short" }] },
-    { name: "Bay", instruments: [{ name: "Reader", capacity: "single", duration: "long" }, { name: "Bin", capacity: "trash" }] },
+    { name: "Cell", zone: "cell", instruments: [{ name: "Hotel", capacity: "storage" }, { name: "Handler", capacity: "multi", duration: "long" }] },
+    { name: "Bay", instruments: [{ name: "Reader", capacity: "single", duration: "short" }, { name: "Bin", capacity: "trash" }] },
     { name: "Extra", instruments: [{ name: "Store", capacity: "storage" }] },
   ],
 };
 
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
-const SS = traits("storage", "shortduration");
+const ST = traits("storage", "shortduration");
 /** `Graph::from_lab`'s numbering: bench by bench, each copy in place. */
 const built: Graph = {
   nodes: [
-    { id: 0, bench: 0, traits: SS }, { id: 1, bench: 0, traits: traits("multisample", "shortduration") },
-    { id: 2, bench: 1, traits: SS }, { id: 3, bench: 1, traits: traits("multisample", "shortduration") },
-    { id: 4, bench: 2, traits: traits("singlesample", "longduration") }, { id: 5, bench: 2, traits: traits("trash", "shortduration") },
-    { id: 6, bench: 3, traits: SS },
+    { id: 0, bench: 0, traits: ST }, { id: 1, bench: 0, traits: traits("multisample", "longduration") },
+    { id: 2, bench: 1, traits: ST }, { id: 3, bench: 1, traits: traits("multisample", "longduration") },
+    { id: 4, bench: 2, traits: traits("singlesample", "shortduration") }, { id: 5, bench: 2, traits: traits("trash", "shortduration") },
+    { id: 6, bench: 3, traits: ST },
   ],
   edges: [],
 };
