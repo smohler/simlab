@@ -20,7 +20,7 @@
 use crate::harness::{chain, file, run, run_with, Run, SEED};
 use serde_json::{json, Value};
 
-/// Store, one 10-min liquid handler, two 300-min shakers (Multi/Long), one reader. 1 min.
+/// Store, one 10-min liquid handler, two 300-min shakers (Multi/Long), one imager. 1 min.
 const LAB: &str = r#"
 [lab]
 name = "one handler, two shakers"
@@ -34,7 +34,7 @@ instruments = [
   { name = "Liquid",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Shaker1", capacity = "multi",  duration = "long",  processing_time = 300.0 },
   { name = "Shaker2", capacity = "multi",  duration = "long",  processing_time = 300.0 },
-  { name = "Reader",  capacity = "single", duration = "long",  processing_time = 5.0 },
+  { name = "Imager",  capacity = "single", duration = "long",  processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -124,7 +124,7 @@ fn heft_upward_rank_follows_the_longest_branch_of_the_dag() {
 
 /// HEFT phase 2: each task goes to the processor of minimum EFT = EST + w(task, processor).
 ///
-/// Scenario: Store, SlowLiquid (100 min), FastLiquid (10 min), reader; one experiment with
+/// Scenario: Store, SlowLiquid (100 min), FastLiquid (10 min), imager; one experiment with
 /// one liquid step and no declared duration. By hand: the plate reaches either at 5; EFT(Fast)
 /// = 15, EFT(Slow) = 105, so FastLiquid in BOTH file orders. Today: by file order.
 #[test]

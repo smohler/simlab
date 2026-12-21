@@ -5,12 +5,12 @@ use super::grow::{grow, rung, Ended, Rung};
 use super::{load, Goal, Week};
 use crate::parameters::Parameters;
 
-/// Three experiments submitted together: a 100-minute incubation, then a 5-minute read. One storage
+/// Three experiments submitted together: a 100-minute incubation, then 5 minutes at an imager. One storage
 /// slot per plate and to spare; no failures.
 const THREE: &str = r#"{"experiments":[
-  {"name":"A","samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
-  {"name":"B","samples":1,"steps":[{"kind":"Single/Long","type":"incubator ","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
-  {"name":"C","samples":1,"steps":[{"kind":"Single/Long","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
+  {"name":"A","samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Imager"},
+  {"name":"B","samples":1,"steps":[{"kind":"Single/Long","type":"incubator ","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Imager"},
+  {"name":"C","samples":1,"steps":[{"kind":"Single/Long","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Imager"}]}"#;
 
 fn params() -> Parameters {
     Parameters { fail_rate: 0.0, trash_probability: 0.0, total_experiments: 60, ..Parameters::default() }
@@ -31,12 +31,12 @@ fn held(r: &Rung) -> Vec<(&str, usize)> {
 }
 
 /// By hand: the kinds are storage, one Incubator (two spellings of it, and the step that names no
-/// type needs no untyped instrument beside it), one Plate reader, and trash.
+/// type needs no untyped instrument beside it), one Imager, and trash.
 #[test]
 fn the_first_lab_has_one_of_each_kind_asked_for() {
     let p = params();
     let r = rung(&week(&p, Some(THREE)), &[]).unwrap();
-    assert_eq!(held(&r), [("Storage", 1), ("Incubator", 1), ("Plate reader", 1), ("Trash", 1)]);
+    assert_eq!(held(&r), [("Storage", 1), ("Incubator", 1), ("Imager", 1), ("Trash", 1)]);
     assert_eq!((r.instruments, r.lab.instruments().count()), (4, 4));
 }
 
@@ -107,7 +107,7 @@ instruments = [
   { name = "Hotel", capacity = "storage" },
   { name = "Cytomat", type = "Incubator", capacity = "single", duration = "long" },
   { name = "Reader", type = "Plate reader", capacity = "single", duration = "short", processing_time = 3 },
-  { name = "Handler", capacity = "multi", duration = "short" },
+  { name = "Centrifuge", capacity = "multi", duration = "short" },
   { name = "Bin", capacity = "trash" },
 ]
 "#).unwrap();
@@ -201,17 +201,17 @@ fn a_count_past_a_ceiling_ends_the_load_and_the_search_instead_of_failing_them()
     assert!(found.stopped.is_some_and(|w| w.contains("2 times")));
 }
 
-/// One plate per experiment, held 10 080 minutes by an Incubator, then a 5-minute read, on the lab
+/// One plate per experiment, held 10 080 minutes by an Incubator, then 5 minutes at an imager, on the lab
 /// of one of each kind (so ONE Incubator). By hand: at one experiment no plate waits for an
 /// instrument another holds, so no type is short, and the Incubator, busy 10 080 minutes of a span
-/// little longer while the reader is busy 5, is the busiest. At four times, four experiments
+/// little longer while the imager is busy 5, is the busiest. At four times, four experiments
 /// arrive inside the 10 080-minute week, so each after the first arrives while the one Incubator
 /// still holds an earlier plate: it waits with every Incubator occupied, so the Incubator is
 /// short, and it is still the busiest.
 #[test]
 fn a_load_names_its_busiest_type_and_the_types_it_was_short_of() {
     let p = params();
-    let long = r#"{"experiments":[{"name":"A","count":1,"samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":10080}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
+    let long = r#"{"experiments":[{"name":"A","count":1,"samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":10080}],"measure_min":5,"measure_type":"Imager"}]}"#;
     let lab = rung(&week(&p, Some(long)), &[]).unwrap().lab;
     let on = Week { lab: Some(&lab), ..week(&p, Some(long)) };
     let read = |m| {

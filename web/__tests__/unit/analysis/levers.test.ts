@@ -10,7 +10,7 @@ const LAB: Lab = {
   bench: [
     { name: "Prep", instruments: [{ name: "Hotel", capacity: "storage", processing_time: 2 }] },
     { name: "Read", instruments: [
-      { name: "Reader", capacity: "single", duration: "long", processing_time: { distribution: "normal", mean: 10, std_dev: 2 } },
+      { name: "Reader", capacity: "single", duration: "short", processing_time: { distribution: "normal", mean: 10, std_dev: 2 } },
       { name: "Bin", capacity: "trash" },
     ] },
   ],

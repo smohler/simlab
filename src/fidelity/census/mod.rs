@@ -2,14 +2,14 @@
 //!
 //! `fidelity::deployed` finds a fleet by probing `/health` and never asks what it is. MEASURED
 //! on a live 100-device fleet: a 5x4 run adopted it and 174 of 207 submissions were refused,
-//! because node 4's storage request reached a container registered `liquidslow ([Dispense])`.
+//! because node 4's storage request reached a container registered as Multi/Long (`[Dispense]`).
 //! A count check would have passed — 100 devices, 20 nodes — so this compares per-node TRAITS,
 //! and it stops at the FIRST node that disagrees, which for those two facilities is node 1.
 
 use std::collections::HashMap;
 
-use crate::graph::{Graph, Node, NodeTraits, SINGLE_SHORT_TRAITS, default_node_types};
-use crate::protocol::{FacilitySpec, device_kind};
+use crate::graph::{Graph, Node};
+use crate::protocol::{FacilitySpec, kind_from_name};
 use crate::transport::device_id;
 
 use super::bridge;
@@ -29,20 +29,6 @@ pub struct Registered {
 
 /// The census, keyed by the name the host dispatches to.
 type Census<'a> = HashMap<&'a str, &'a Registered>;
-
-/// The 6 instrument classes by the name the FLEET registers them under, in `node_type_ratios`
-/// order ([`slots`]: storage, Single/Long, Multi/Short, Multi/Long, trash, Single/Short) —
-/// `net/bridge`'s `lab.rs::slot_type` emits the first kind of each slot, and these are those
-/// six. A restatement like `identity.rs`'s `DEVICE_PREFIX`, and one that can only ever misword a
-/// message: the verdict below is `device_kind`'s, which is the host's own table.
-const SLOT_NAMES: [&str; 6] = ["storage", "measure", "liquid", "liquidslow", "trash", "Single/Short"];
-
-/// The classes `node_type_ratios` shares out, in its order: the layout's five and Single/Short.
-fn slots() -> Vec<NodeTraits> {
-    let mut all = default_node_types();
-    all.push(SINGLE_SHORT_TRAITS);
-    all
-}
 
 /// Refuse the run unless the fleet already up holds this facility.
 ///
@@ -110,14 +96,16 @@ pub fn compare(graph: &Graph, fleet: &[Registered]) -> Result<(), String> {
     }
 }
 
-/// Why this node is not served, or `None` when it is. Traits, never the name: `liquid` and
-/// `liquidfast` are one instrument, and a run asking for either must accept the other.
+/// Why this node is not served, or `None` when it is. The fleet registers each device under
+/// its class's name (`net/bridge`'s `lab.rs`), which the host reads back through the same
+/// table a file's step kinds go through. Traits, never the spelling: `multi / long` names
+/// the class `Multi/Long` names.
 fn disagrees(node: &Node, fleet: &Census) -> Option<String> {
     let id = device_id(node.id);
     let Some(found) = fleet.get(id.as_str()) else {
         return Some(format!("the fleet has no {id}"));
     };
-    match device_kind(&found.device_type) {
+    match kind_from_name(&found.device_type) {
         Ok(traits) if traits == node.traits => None,
         _ => Some(format!("{id} is registered as {}", registered_as(found))),
     }
@@ -129,7 +117,7 @@ fn registered_as(found: &Registered) -> String {
     if found.device_type.is_empty() {
         return "no DEVICE_TYPE at all".to_string();
     }
-    match device_kind(&found.device_type) {
+    match kind_from_name(&found.device_type) {
         Ok(traits) => {
             format!("'{}' ({}, {})", found.device_type, traits.display_name(), accepting(found))
         }
@@ -151,20 +139,13 @@ fn accepting(found: &Registered) -> String {
 fn refusal(node: &Node, why: &str, nodes: usize, devices: usize) -> String {
     format!(
         "this run's facility is not the one the fleet already up was built for, so no operation \
-         was submitted: node {} (bench {}) needs a {} instrument ({}), but {why}. The fleet \
-         holds {devices} devices; this facility has {nodes} instruments. Take the fleet down \
+         was submitted: node {} (bench {}) needs a {} instrument, but {why}. The fleet holds \
+         {devices} devices; this facility has {nodes} instruments. Take the fleet down \
          (`--deploy down`) or run the facility it was built for.",
         node.id,
         node.bench,
         node.traits.display_name(),
-        expected_name(node.traits),
     )
-}
-
-/// The name the fleet WOULD register this trait combination under. Message wording only.
-fn expected_name(traits: NodeTraits) -> &'static str {
-    let slot = slots().iter().position(|t| *t == traits);
-    slot.map(|i| SLOT_NAMES[i]).unwrap_or("no class the fleet builds")
 }
 
 #[cfg(test)]

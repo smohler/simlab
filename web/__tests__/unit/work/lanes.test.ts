@@ -12,8 +12,8 @@ const [viability, timeCourse, samplePrep] = EXAMPLES;
  * four meet at seeding, the old one is discarded and the new ones are read. */
 const passage: ListExperiment = { name: "Passage", count: 60, plates: 4, dueHours: 0, trash: [0],
   read: { name: "Image", type: "Imager", minutes: 3 },
-  stages: [[step("Wash", "Liquid handler", "ms", 3, [0]), step("Add medium", "Liquid handler", "ms", 3, [1, 2, 3])],
-    [step("Count", "Cell counter", "sl", 2, [0])], [step("Seed", "Liquid handler", "ms", 5)]] };
+  stages: [[step("Wash", "Liquid handler", "ml", 3, [0]), step("Add medium", "Liquid handler", "ml", 3, [1, 2, 3])],
+    [step("Count", "Cell counter", "sl", 2, [0])], [step("Seed", "Liquid handler", "ml", 5)]] };
 
 describe("plate lanes", () => {
   it("draws one plate as one line through its steps and its measurement, ending in storage", () => {

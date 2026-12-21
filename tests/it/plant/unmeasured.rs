@@ -10,36 +10,36 @@ use crate::harness::{params, run};
 use simlab::sizing::{grow, Week};
 use simlab::{labweek, protocol};
 
-/// Storage, one 10-minute washer (Multi/Short) and a bin: nothing to measure at.
+/// Storage, one 10-minute centrifuge (Multi/Short) and a bin: nothing to measure at.
 const NO_READER: &str = r#"
 [lab]
-name = "Wash only"
+name = "Spin only"
 [[bench]]
 name = "Pod"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Washer", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "Centrifuge", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
 
-const WASH: &str = r#"{"samples":1,"measure":[],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
-/// No `measure`, but its one plate is discarded after the wash: nothing is left to measure.
-const WASH_AND_BIN: &str = r#"{"samples":1,"trash":[0],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
-const WASH_AND_READ: &str = r#"{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+const SPIN: &str = r#"{"samples":1,"measure":[],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+/// No `measure`, but its one plate is discarded after the spin: nothing is left to measure.
+const SPIN_AND_BIN: &str = r#"{"samples":1,"trash":[0],"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+const SPIN_AND_READ: &str = r#"{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
 
 fn file(entries: &[&str]) -> String {
     format!(r#"{{"experiments":[{}]}}"#, entries.join(","))
 }
 
-/// Three unmeasured washes through the full engine, one discarding its plate: each is retrieved
-/// and washed, two plates go back to the hotel and one to the bin, and the lab has no
+/// Three unmeasured spins through the full engine, one discarding its plate: each is retrieved
+/// and spun, two plates go back to the hotel and one to the bin, and the lab has no
 /// Single/Long instrument for any of them to visit.
 #[test]
 fn unmeasured_work_runs_on_a_lab_with_no_single_long_instrument() {
-    let r = run("fcfs", NO_READER, &file(&[WASH, WASH, WASH_AND_BIN]));
+    let r = run("fcfs", NO_READER, &file(&[SPIN, SPIN, SPIN_AND_BIN]));
     assert_eq!(r.results.completed, 3);
-    assert_eq!(r.at("Washer").len(), 3);
+    assert_eq!(r.at("Centrifuge").len(), 3);
     assert_eq!(r.at("Bin").len(), 1);
 }
 
@@ -47,7 +47,7 @@ fn unmeasured_work_runs_on_a_lab_with_no_single_long_instrument() {
 #[test]
 fn one_measured_entry_is_refused_by_name() {
     let lab = lab_manifest::parse(NO_READER).unwrap();
-    let e = protocol::scenario(&mut params("fcfs"), &file(&[WASH, WASH_AND_READ]), Some(&lab), 1).expect_err("entry 1 is measured");
+    let e = protocol::scenario(&mut params("fcfs"), &file(&[SPIN, SPIN_AND_READ]), Some(&lab), 1).expect_err("entry 1 is measured");
     assert_eq!(e, "experiment 1: the measurement needs a Single/Long instrument, and this lab has none");
 }
 
@@ -69,16 +69,16 @@ fn the_cli_runs_an_unmeasured_file_on_the_lab() {
     std::fs::create_dir_all(&dir).unwrap();
     let (lab, exp) = (dir.join("lab.toml"), dir.join("exp.json"));
     std::fs::write(&lab, NO_READER).unwrap();
-    std::fs::write(&exp, file(&[WASH, WASH])).unwrap();
+    std::fs::write(&exp, file(&[SPIN, SPIN])).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_simlab")).args(["--lab", lab.to_str().unwrap(), "--experiments", exp.to_str().unwrap()]).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
-/// `--size-lab` starts from one of each kind the week asks for: storage, the washer and trash,
+/// `--size-lab` starts from one of each kind the week asks for: storage, the centrifuge and trash,
 /// and no Single/Long, which no unmeasured entry visits.
 #[test]
 fn sizing_an_unmeasured_week_starts_without_a_single_long_instrument() {
-    let (p, text) = (params("fcfs"), file(&[WASH, WASH]));
+    let (p, text) = (params("fcfs"), file(&[SPIN, SPIN]));
     let week = Week { params: &p, experiments: Some(&text), lab: None, seed: 1 };
     let first = grow::rung(&week, &[]).expect("the starting lab runs");
     let names: Vec<&str> = first.kinds.iter().map(|k| k.name.as_str()).collect();

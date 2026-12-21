@@ -78,17 +78,17 @@ mod tests {
     /// measurement stay untyped.
     #[test]
     fn a_generated_step_on_a_typed_lab_names_a_type_of_its_class() {
-        let g = graph("{ name = \"I\", type = \"Incubator\", capacity = \"single\", duration = \"long\" }, { name = \"R\", type = \"Reader\", capacity = \"single\", duration = \"long\" }");
+        let g = graph("{ name = \"I\", type = \"Incubator\", capacity = \"single\", duration = \"long\" }, { name = \"M\", type = \"Imager\", capacity = \"single\", duration = \"long\" }");
         let named = name_types(&drawn(), &g, 1).expect("the lab types its class");
         let measure = named.steps.len() - 2;
-        assert!(named.steps[1..measure].iter().all(|s| matches!(s.instrument_type.as_deref(), Some("Incubator" | "Reader"))), "{:?}", named.steps);
+        assert!(named.steps[1..measure].iter().all(|s| matches!(s.instrument_type.as_deref(), Some("Incubator" | "Imager"))), "{:?}", named.steps);
         assert!(named.steps[measure..].iter().chain(&named.steps[..1]).all(|s| s.instrument_type.is_none()));
     }
 
     /// A step's type depends on its own stream only: the same seed names the same types.
     #[test]
     fn a_steps_type_depends_on_the_seed_alone() {
-        let g = graph("{ name = \"I\", type = \"Incubator\", capacity = \"single\", duration = \"long\" }, { name = \"R\", type = \"Reader\", capacity = \"single\", duration = \"long\" }");
+        let g = graph("{ name = \"I\", type = \"Incubator\", capacity = \"single\", duration = \"long\" }, { name = \"M\", type = \"Imager\", capacity = \"single\", duration = \"long\" }");
         let types = |s| name_types(&drawn(), &g, s).map(|d| d.steps.into_iter().map(|s| s.instrument_type).collect::<Vec<_>>());
         assert_eq!(types(7), types(7));
     }
@@ -101,19 +101,19 @@ mod tests {
         assert!(name_types(&drawn(), &g, 1).is_none());
     }
 
-    /// Types are drawn in proportion to the instruments that state them: three readers to one incubator.
+    /// Types are drawn in proportion to the instruments that state them: three imagers to one incubator.
     #[test]
     fn types_are_drawn_in_proportion_to_their_instruments() {
-        let r = |i| format!("{{ name = \"R{i}\", type = \"Reader\", capacity = \"single\", duration = \"long\" }}");
+        let r = |i| format!("{{ name = \"M{i}\", type = \"Imager\", capacity = \"single\", duration = \"long\" }}");
         let g = graph(&format!("{{ name = \"I\", type = \"Incubator\", capacity = \"single\", duration = \"long\" }}, {}, {}, {}", r(1), r(2), r(3)));
-        let (mut readers, mut all) = (0usize, 0usize);
+        let (mut imagers, mut all) = (0usize, 0usize);
         for seed in 0..400 {
             let named = name_types(&drawn(), &g, seed).expect("typed");
             let types: Vec<_> = named.steps[1..named.steps.len() - 2].iter().map(|s| s.instrument_type.clone()).collect();
-            readers += types.iter().filter(|t| t.as_deref() == Some("Reader")).count();
+            imagers += types.iter().filter(|t| t.as_deref() == Some("Imager")).count();
             all += types.len();
         }
-        let share = readers as f64 / all as f64;
-        assert!((0.70..0.80).contains(&share), "reader share {share}");
+        let share = imagers as f64 / all as f64;
+        assert!((0.70..0.80).contains(&share), "imager share {share}");
     }
 }

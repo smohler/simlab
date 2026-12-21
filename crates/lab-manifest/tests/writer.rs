@@ -47,8 +47,8 @@ instruments = [
 name = "Cell"
 zone = "cell"
 instruments = [
-  { name = "Handler", capacity = "multi", duration = "short", type = "Liquid handler", processing_time = { distribution = "uniform", min = 10.0, max = 14.0 }, hours = "07:00-19:00", finish_in_hours = true, fail_rate = 0.01, mtbf = 20160.0, repair = { distribution = "exponential", mean = 90.0 }, setup = { minutes = 36.8, items = 10, lasts = 480.0, until_close = true }, batch = 4, batch_wait = 30.0, load = 5.0, unload = 4.0 },
-  { name = "Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = 6.0, fail_rate = 0.0, repair = 45.0, stack = 2 },
+  { name = "Handler", capacity = "multi", duration = "long", type = "Liquid handler", processing_time = { distribution = "uniform", min = 10.0, max = 14.0 }, hours = "07:00-19:00", finish_in_hours = true, fail_rate = 0.01, mtbf = 20160.0, repair = { distribution = "exponential", mean = 90.0 }, setup = { minutes = 36.8, items = 10, lasts = 480.0, until_close = true }, batch = 4, batch_wait = 30.0, load = 5.0, unload = 4.0 },
+  { name = "Reader", capacity = "single", duration = "short", type = "Plate reader", processing_time = 6.0, fail_rate = 0.0, repair = 45.0, stack = 2 },
 ]
 "#;
 
@@ -67,7 +67,7 @@ fn operators_and_operating_fields_are_written_where_a_person_looks() {
     let text = to_toml(&parse(EVERYTHING).unwrap());
     assert!(text.contains("[operators]\ncount = 2\nhours = \"08:00-18:00\"\n"), "{text}");
     let handler = text.lines().find(|l| l.contains("\"Handler\"")).expect(&text);
-    assert!(handler.starts_with("  { name = \"Handler\", capacity = \"multi\", duration = \"short\", type = \"Liquid handler\", processing_time = { distribution = \"uniform\""), "{handler}");
+    assert!(handler.starts_with("  { name = \"Handler\", capacity = \"multi\", duration = \"long\", type = \"Liquid handler\", processing_time = { distribution = \"uniform\""), "{handler}");
     assert!(handler.contains("repair = { distribution = \"exponential\", mean = 90.0 }"), "{handler}");
     assert!(handler.contains("finish_in_hours = true") && handler.contains("batch = 4"), "{handler}");
 }

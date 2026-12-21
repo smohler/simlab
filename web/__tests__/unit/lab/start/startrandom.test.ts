@@ -13,8 +13,8 @@ import { randomView } from "../../../../apps/render/shell/startrandom.js";
 const dag = (plates: number): DagJson => {
   const all = Array.from({ length: plates }, (_, p) => p);
   return { samples: plates, rounds: 1, trash: plates > 3 ? [0] : [], steps: [
-    { class: "Single/Short", samples: all, deps: [], minutes: 1 }, { class: "Multi/Short", samples: all, deps: [0], minutes: 9 },
-    { class: "Single/Long", samples: all, deps: [1], minutes: 0 }, { class: "Single/Short", samples: all, deps: [2], minutes: 1 }] };
+    { class: "Storage", samples: all, deps: [], minutes: 1 }, { class: "Multi/Short", samples: all, deps: [0], minutes: 9 },
+    { class: "Single/Long", samples: all, deps: [1], minutes: 0 }, { class: "Storage", samples: all, deps: [2], minutes: 1 }] };
 };
 
 beforeEach(() => {

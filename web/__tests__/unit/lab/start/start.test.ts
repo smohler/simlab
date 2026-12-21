@@ -3,9 +3,9 @@ import { describe, it, expect } from "vitest";
 import type { Instrument, Lab } from "../../../../lib/labmodel.js";
 import { BRANCHES, labSketch, levelAt, moreText, TOP, type At } from "../../../../lib/week/start.js";
 
-const ss: Instrument = { name: "Hotel", capacity: "storage" };
-const sl: Instrument = { name: "Reader", capacity: "single", duration: "long" };
-const ms: Instrument = { name: "Handler", capacity: "multi", duration: "short" };
+const st: Instrument = { name: "Hotel", capacity: "storage" };
+const sl: Instrument = { name: "CO2 Incubator", capacity: "single", duration: "long" };
+const ms: Instrument = { name: "Centrifuge", capacity: "multi", duration: "short" };
 const tr: Instrument = { name: "Waste", capacity: "trash" };
 
 function lab(benches: Instrument[][]): Lab {
@@ -78,7 +78,7 @@ describe("the lab drawn on the Start card", () => {
   });
 
   it("groups each bench's instruments by class, in the class table's order, dropping empty classes", () => {
-    const s = labSketch(lab([[tr, sl, ss, ss], [ms]]));
+    const s = labSketch(lab([[tr, sl, st, st], [ms]]));
     expect(s.benches).toEqual([
       { name: "Bench 1", lines: [["st", "st"], ["sl"], ["tr"]] },
       { name: "Bench 2", lines: [["ms"]] },
@@ -87,10 +87,10 @@ describe("the lab drawn on the Start card", () => {
   });
 
   it("says what each icon is and how many: the lab's own name when a class has one, else the example", () => {
-    const named = (name: string) => ({ ...ss, name });
+    const named = (name: string) => ({ ...st, name });
     const key = (benches: Instrument[][]) => labSketch(lab(benches)).key;
     expect(key([[named("Hotel 1"), sl], [named("Hotel 2"), tr]])).toEqual([
-      { id: "st", name: "Hotel", count: 2 }, { id: "sl", name: "Reader", count: 1 }, { id: "tr", name: "Waste", count: 1 },
+      { id: "st", name: "Hotel", count: 2 }, { id: "sl", name: "CO2 Incubator", count: 1 }, { id: "tr", name: "Waste", count: 1 },
     ]);
     expect(key([[named("Hotel 1"), named("Fridge"), named("Hotel 2")]])).toEqual([{ id: "st", name: "Hotel", count: 2 }, { id: "st", name: "Fridge", count: 1 }]);
     expect(key([["A", "B", "C", "D", "E"].map(named)])).toEqual([{ id: "st", name: "Plate hotel", count: 5 }]);
@@ -98,7 +98,7 @@ describe("the lab drawn on the Start card", () => {
   });
 
   it("stops at nine benches and counts the rest", () => {
-    const s = labSketch(lab(Array.from({ length: 12 }, () => [ss])));
+    const s = labSketch(lab(Array.from({ length: 12 }, () => [st])));
     expect(s.benches).toHaveLength(9);
     expect(s.more).toBe(3);
     expect(moreText(s.more)).toBe("+3 benches");

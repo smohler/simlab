@@ -16,14 +16,14 @@ between_benches = 7
 name = "Prep"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 2 },
-  { name = "Fast LH", capacity = "multi", duration = "short", processing_time = 10 },
+  { name = "Centrifuge", capacity = "multi", duration = "short", processing_time = 10 },
   { name = "Slow LH", capacity = "multi", duration = "long" },
 ]
 [[bench]]
 name = "Read"
 instruments = [
   { name = "Incubator", capacity = "single", duration = "long", processing_time = { distribution = "uniform", min = 30.0, max = 50.0 } },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 5 },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 5 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -43,7 +43,7 @@ fn lab() -> (Graph, Parameters) {
 fn nodes_are_the_instruments_bench_by_bench_in_file_order() {
     let (g, _) = lab();
     let got: Vec<(usize, usize, &str)> = g.nodes.iter().map(|n| (n.id, n.bench, n.name.as_deref().unwrap())).collect();
-    assert_eq!(got, [(0, 0, "Hotel"), (1, 0, "Fast LH"), (2, 0, "Slow LH"), (3, 1, "Incubator"), (4, 1, "Reader"), (5, 1, "Bin")]);
+    assert_eq!(got, [(0, 0, "Hotel"), (1, 0, "Centrifuge"), (2, 0, "Slow LH"), (3, 1, "Incubator"), (4, 1, "Reader"), (5, 1, "Bin")]);
     let info = g.lab.as_ref().unwrap();
     assert_eq!((info.name.as_deref(), info.benches.as_slice()), (Some("Unit"), ["Prep".to_string(), "Read".to_string()].as_slice()));
 }
@@ -150,7 +150,7 @@ fn a_zone_with_copies_is_built_once_per_copy_in_place() {
     let g = Graph::from_lab(&manifest(&cell), &Parameters::default()).expect("walkable");
     let got: Vec<(usize, &str, Option<u16>)> = g.nodes.iter().map(|n| (n.bench, n.name.as_deref().unwrap(), n.ops.copy)).collect();
     assert_eq!(got.len(), 9);
-    assert_eq!(&got[..4], [(0, "Hotel 1", Some(1)), (0, "Fast LH 1", Some(1)), (0, "Slow LH 1", Some(1)), (1, "Hotel 2", Some(2))]);
+    assert_eq!(&got[..4], [(0, "Hotel 1", Some(1)), (0, "Centrifuge 1", Some(1)), (0, "Slow LH 1", Some(1)), (1, "Hotel 2", Some(2))]);
     assert_eq!((got[5], got[6]), ((1, "Slow LH 2", Some(2)), (2, "Incubator", None)));
     assert_eq!(g.lab.as_ref().unwrap().benches, ["Prep 1", "Prep 2", "Read"]);
     assert_eq!(g.nodes.iter().filter(|n| n.ops.zone.as_deref() == Some("cell")).count(), 6);

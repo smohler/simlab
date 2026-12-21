@@ -14,7 +14,7 @@ name = "A"
 instruments = [
   { name = "Store",  capacity = "storage", processing_time = 2.0 },
   { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long",  processing_time = 5.0 },
+  { name = "Imager", capacity = "single", duration = "long",  processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -24,7 +24,7 @@ instruments = [
 #[test]
 fn a_lone_experiment_walks_its_declared_chain() {
     let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("Multi/Short", 30.0), ("Multi/Short", 0.0)])]));
-    assert_eq!(r.path(0), ["Store", "Liquid", "Liquid", "Reader", "Store"]);
+    assert_eq!(r.path(0), ["Store", "Liquid", "Liquid", "Imager", "Store"]);
     let liquid = r.at("Liquid");
     assert_eq!(liquid[0].end - liquid[0].start, 30.0);
     assert_eq!(liquid[1].end - liquid[1].start, 10.0);

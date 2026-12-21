@@ -15,12 +15,12 @@ use std::time::{Duration, SystemTime};
 
 /// The literal the bridge's manifest test pins too. Both sides mirror the struct; this string
 /// is the only thing that couples them.
-const DEVICES_JSON: &str = r#"[{"id":"sim-device-1","device_type":"storage","operations":["wait"],"seed":10928826763825130357},{"id":"sim-device-2","device_type":"measure","operations":["read","incubate"],"seed":10928827863336758584}]"#;
+const DEVICES_JSON: &str = r#"[{"id":"sim-device-1","device_type":"Storage","operations":["wait"],"seed":10928826763825130357},{"id":"sim-device-2","device_type":"Single/Long","operations":["read","incubate"],"seed":10928827863336758584}]"#;
 
 fn spec(n: usize) -> DeviceSpec {
     DeviceSpec {
         id: format!("sim-device-{n}"),
-        device_type: "storage".into(),
+        device_type: "Storage".into(),
         operations: vec!["wait".into()],
         seed: n as u64,
     }
@@ -53,13 +53,13 @@ fn the_wire_literal_parses_field_for_field_and_ignores_unknown_fields() {
     assert_eq!(parsed.len(), 2);
     assert_eq!(parsed[0], DeviceSpec {
         id: "sim-device-1".into(),
-        device_type: "storage".into(),
+        device_type: "Storage".into(),
         operations: vec!["wait".into()],
         seed: 10928826763825130357,
     });
     assert_eq!(parsed[1], DeviceSpec {
         id: "sim-device-2".into(),
-        device_type: "measure".into(),
+        device_type: "Single/Long".into(),
         operations: vec!["read".into(), "incubate".into()],
         seed: 10928827863336758584,
     });

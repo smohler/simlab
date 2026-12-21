@@ -7,8 +7,8 @@
 //! of the two roles, `Storage` and `Trash`. A file used to name instrument words instead
 //! (`liquid` for Multi/Short, `liquidslow` for Multi/Long, `incubate` and `measure` for
 //! Single/Long), which stopped matching the instruments when liquid handlers became Multi/Long
-//! (#126), and had none for Single/Short. They are refused, naming the classes. The fleet still
-//! registers its containers under those words, so [`device_kind`] keeps them for the census only.
+//! (#126), and had none for Single/Short. They are refused, naming the classes. The fleet registers
+//! its containers under the class names too (#139), so the census reads them back through [`kind_from_name`].
 
 use crate::graph::{MEASUREMENT_TRAITS, NodeCapacity, NodeDuration, NodeTraits, SINGLE_SHORT_TRAITS, STORAGE_TRAITS, TRASH_TRAITS};
 
@@ -32,23 +32,6 @@ pub fn kind_from_name(name: &str) -> Result<NodeTraits, String> {
         return Err(format!("kind '{name}' names an instrument, not a class; a step names its class: {classes} (any case)"));
     }
     Err(format!("unknown kind '{name}'; a step names its class: {classes} (any case)"))
-}
-
-/// A class as the fleet registers a container under it (`DEVICE_TYPE`, `net/bridge`'s
-/// `lab.rs`): the instrument words a file no longer reads, or a class label.
-///
-/// `pub` since S-167: `fidelity::census` compares a deployed device's `DEVICE_TYPE` against a
-/// node's traits through this table rather than a second one — a private copy is how the two
-/// vocabularies would come to disagree.
-pub fn device_kind(name: &str) -> Result<NodeTraits, String> {
-    use NodeCapacity::{MultiSample, SingleSample};
-    use NodeDuration::{LongDuration, ShortDuration};
-    match name {
-        "liquid" | "liquidfast" => Ok(NodeTraits::new(MultiSample, ShortDuration)),
-        "liquidslow" => Ok(NodeTraits::new(MultiSample, LongDuration)),
-        "incubate" | "measure" => Ok(NodeTraits::new(SingleSample, LongDuration)),
-        _ => kind_from_name(name),
-    }
 }
 
 /// A class label (`multi/short`, any case, spaces around the slash allowed) as the class it is.

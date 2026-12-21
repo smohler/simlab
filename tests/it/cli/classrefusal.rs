@@ -8,15 +8,15 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-/// One hotel and one reader: neither Multi class.
+/// One hotel and one incubator: neither Multi class.
 const TWO: &str = r#"
 [[bench]]
 name = "B"
-instruments = [{ name = "h", capacity = "storage" }, { name = "r", capacity = "single", duration = "long" }, { name = "Bin", capacity = "trash" },
+instruments = [{ name = "h", capacity = "storage" }, { name = "i", capacity = "single", duration = "long" }, { name = "Bin", capacity = "trash" },
 ]
 "#;
 
-/// One liquid step: runs on any lab holding a Single/Short and a Single/Long.
+/// One Single/Long step: runs on any lab holding storage, a Single/Long instrument and trash.
 const FILE: &str = r#"{ "experiments": [ { "samples": 1,
   "steps": [ { "kind": "Single/Long", "samples": [0], "deps": [], "duration": 20.0 } ] } ] }"#;
 

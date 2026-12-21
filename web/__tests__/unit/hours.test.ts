@@ -26,11 +26,11 @@ describe("the run hour by hour", () => {
 
   it("gives each type of a class its own row and hours", () => {
     const r = run({
-      type_use: [type("Single/Long", "Incubator", 8, 20), type("Single/Long", "Plate reader", 2, 90), type("Trash", null, 1, 12)],
+      type_use: [type("Single/Long", "Incubator", 8, 20), type("Single/Long", "Washer", 2, 90), type("Trash", null, 1, 12)],
       timeline: [{ t: 60, utilization: 30, classes: [34, 12], types: [20, 90, 12] }],
     });
     expect(hourChart(r, 100)!.rows).toEqual([
-      { id: "sl", name: "Incubator", busy: [0.2] }, { id: "sl", name: "Plate reader", busy: [0.9] }, { id: "tr", name: "", busy: [0.12] },
+      { id: "sl", name: "Incubator", busy: [0.2] }, { id: "sl", name: "Washer", busy: [0.9] }, { id: "tr", name: "", busy: [0.12] },
     ]);
   });
 

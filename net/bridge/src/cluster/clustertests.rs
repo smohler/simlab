@@ -79,7 +79,7 @@ fn ready_ordinals_are_the_ready_device_pods_only() {
 #[test]
 fn census_counts_the_devices_of_ready_pods_in_device_order() {
     let devices: Vec<DeviceSpec> = (1..=10).map(|i| DeviceSpec {
-        id: format!("sim-device-{i}"), device_type: "storage".into(), operations: vec!["wait".into()], seed: i,
+        id: format!("sim-device-{i}"), device_type: "Storage".into(), operations: vec!["wait".into()], seed: i,
     }).collect();
     let rows = census(&devices, 5, &[1]);
     let ids: Vec<&str> = rows.iter().map(|r| r.device.as_str()).collect();
@@ -89,7 +89,7 @@ fn census_counts_the_devices_of_ready_pods_in_device_order() {
 
 #[test]
 fn the_device_configmap_parses_back_into_devices_and_k() {
-    let devices = r#"[{"id":"sim-device-1","device_type":"storage","operations":["wait"],"seed":1,"extra":true}]"#;
+    let devices = r#"[{"id":"sim-device-1","device_type":"Storage","operations":["wait"],"seed":1,"extra":true}]"#;
     let map = json!({"data": {"devices.json": devices, "devices-per-pod": "3"}}).to_string();
     let (parsed, k) = super::census::config(&map).expect("parses, unknown fields ignored");
     assert_eq!((parsed.len(), k), (1, 3));

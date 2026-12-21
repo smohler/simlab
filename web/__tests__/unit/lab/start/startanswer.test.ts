@@ -11,7 +11,7 @@ import { base, summary } from "../../analysis/fixtures.js";
 type Heard = { row: (r: LoadRow) => void; end: (why?: string) => void };
 const studies: { study: { kind: string; job: { lab: Lab | null } }; heard: Heard }[] = [];
 vi.mock("../../../../apps/analysis/client.js", () => ({ runStudy: (study: never, heard: Heard) => studies.push({ study, heard }), stopStudy: vi.fn(), runLatest: vi.fn() }));
-const lab: Lab = { lab: { name: "Mine" }, transit: {}, bench: [{ name: "Bench 1", instruments: [{ name: "LH 1", capacity: "multi", duration: "short", type: "Liquid handler" }, { name: "Inc 1", capacity: "single", duration: "long", type: "Incubator" }] }] };
+const lab: Lab = { lab: { name: "Mine" }, transit: {}, bench: [{ name: "Bench 1", instruments: [{ name: "LH 1", capacity: "multi", duration: "long", type: "Liquid handler" }, { name: "Inc 1", capacity: "single", duration: "long", type: "Incubator" }] }] };
 vi.mock("../../../../apps/analysis/ranking.js", () => ({ currentBase: () => base({ lab }) }));
 const heard: ((d: unknown) => void)[] = [];
 vi.mock("../../../../apps/render/state.js", () => ({ onRunApplied: (fn: (d: unknown) => void) => heard.push(fn) }));
@@ -24,7 +24,7 @@ const { haveView, leaveAnswer } = await import("../../../../apps/render/shell/st
 
 const results = {
   experiments: [{ requested: 0, finish: 60 }, { requested: 10, finish: 40 }, { requested: 20, finish: 140 }],
-  type_use: [{ class: "Multi/Short", type: "Liquid handler", instruments: 2, busy_pct: 81.6 }, { class: "Single/Long", type: "Incubator", instruments: 1, busy_pct: 20 }],
+  type_use: [{ class: "Multi/Long", type: "Liquid handler", instruments: 2, busy_pct: 81.6 }, { class: "Single/Long", type: "Incubator", instruments: 1, busy_pct: 20 }],
 };
 const row = (title: string, _tip: string, _id: string, act: () => void): HTMLElement => {
   const b = document.createElement("button");
@@ -66,7 +66,7 @@ describe("the Start view's answer for a lab", () => {
     heard.forEach((fn) => fn({ results }));
     const view = haveView(row);
     studies[0].heard.row(point(2, 180));
-    const then = summary({ result_times: [100, 200], type_use: [{ class: "Multi/Short", type: "Liquid handler", instruments: 2, busy_pct: 40 }] });
+    const then = summary({ result_times: [100, 200], type_use: [{ class: "Multi/Long", type: "Liquid handler", instruments: 2, busy_pct: 40 }] });
     vi.mocked(runLatest).mockResolvedValueOnce([then]);
     click(view, "What if the liquid handler fails?");
     expect([studies.length, view.querySelector(".answer-whatif-bar")?.textContent]).toEqual([1, "What if the liquid handler fails?Clear"]);

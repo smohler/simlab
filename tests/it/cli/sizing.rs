@@ -4,8 +4,8 @@
 use std::process::{Command, Output};
 
 pub(super) const WEEK: &str = r#"{"experiments":[{"name":"A","count":40,"samples":1,"steps":[
-  {"kind":"Multi/Short","type":"Liquid handler","samples":[0],"deps":[],"duration":15},
-  {"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[0],"duration":600}],"measure_type":"Plate reader","measure_min":10}]}"#;
+  {"kind":"Multi/Long","type":"Liquid handler","samples":[0],"deps":[],"duration":15},
+  {"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[0],"duration":600}],"measure_type":"Imager","measure_min":10}]}"#;
 
 pub(super) fn scratch(name: &str, text: &str) -> String {
     let path = std::env::temp_dir().join(format!("simlab-sizing-{}-{name}", std::process::id()));
@@ -76,14 +76,14 @@ name = "Cell"
 zone = "cell"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+  { name = "Handler", capacity = "multi", duration = "long", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 30.0 },
 ]
 [[bench]]
 name = "Bay"
 instruments = [{ name = "Bin", capacity = "trash" }]
 "#);
-    let one = r#"{"samples":1,"zone":"cell","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+    let one = r#"{"samples":1,"zone":"cell","measure_kind":"Single/Short","steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}"#;
     let week = scratch("cells.json", &format!(r#"{{"experiments":[{}]}}"#, [one; 4].join(",")));
     let args = ["--size-lab", "--kind", "cell", "--lab", &lab, "--experiments", &week];
     let table = ok(&args);

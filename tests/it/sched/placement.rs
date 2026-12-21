@@ -4,7 +4,7 @@
 //! the earliest finish of three idle instruments and lets ONE term break the tie, the control
 //! (mct, which has no such term) taking the lowest id.
 //!
-//! Lab: bench A holds the store and LA1, LA2; bench B holds LB1, LB2; the reader is alone on C.
+//! Lab: bench A holds the store and LA1, LA2; bench B holds LB1, LB2; the imager is alone on C.
 //! Every handler is a 10-minute Multi/Short, 1 minute between any two instruments.
 
 use crate::harness::{chain, file, run};
@@ -30,7 +30,7 @@ instruments = [
 ]
 [[bench]]
 name = "C"
-instruments = [ { name = "Reader", capacity = "single", duration = "long", processing_time = 1.0 }, { name = "Bin", capacity = "trash" } ]
+instruments = [ { name = "Imager", capacity = "single", duration = "long", processing_time = 1.0 }, { name = "Bin", capacity = "trash" } ]
 "#;
 
 /// Where the probe's liquid step ran: a long job at t=0 (it lands on LA1, the lowest id of an
@@ -134,20 +134,20 @@ fn heft_ranks_the_longest_chain_not_the_longest_step() {
     assert_eq!(first.experiment_id, 2, "the longest chain goes first, started at {}", first.start);
 }
 
-/// Two benches of one incubator each, and a plate reader beside the incubator on bench A: all
+/// Two benches of one incubator each, and an imager beside the incubator on bench A: all
 /// Single/Long. `types` = whether the instruments say so.
-fn readers_lab(types: bool) -> String {
+fn imagers_lab(types: bool) -> String {
     let t = |name: &str| if types { format!("type = \"{name}\", ") } else { String::new() };
     let long = |name: &str, kind: &str, minutes: f64| format!("{{ name = \"{name}\", capacity = \"single\", duration = \"long\", {}processing_time = {minutes:.1} }},", t(kind));
     format!(
         "[lab]\nname = \"typed\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n\
          [[bench]]\nname = \"A\"\ninstruments = [ {{ name = \"Store\", capacity = \"storage\", processing_time = 1.0 }}, {} {} ]\n\
          [[bench]]\nname = \"B\"\ninstruments = [ {} {{ name = \"Bin\", capacity = \"trash\" }} ]\n",
-        long("ReadA", "Plate reader", 10.0), long("IncA", "Incubator", 10.0), long("IncB", "Incubator", 10.0),
+        long("ImgA", "Imager", 10.0), long("IncA", "Incubator", 10.0), long("IncB", "Incubator", 10.0),
     )
 }
 
-/// Where a 10-minute incubation goes at 20, with a 600-minute read on ReadA since the start. On an
+/// Where a 10-minute incubation goes at 20, with a 600-minute read on ImgA since the start. On an
 /// untyped lab the same two steps name no type.
 fn incubation_beside_a_long_read(rule: &str, types: bool) -> String {
     let step = |kind: &str, minutes: f64| {
@@ -156,22 +156,22 @@ fn incubation_beside_a_long_read(rule: &str, types: bool) -> String {
         s
     };
     let exp = |at: f64, s: serde_json::Value| serde_json::json!({ "samples": 1, "submit_time": at, "steps": [s] });
-    let r = run(rule, &readers_lab(types), &file(vec![exp(0.0, step("Plate reader", 600.0)), exp(20.0, step("Incubator", 10.0))]));
-    assert_eq!(r.path(0)[1], "ReadA", "precondition: the long read is on bench A");
+    let r = run(rule, &imagers_lab(types), &file(vec![exp(0.0, step("Imager", 600.0)), exp(20.0, step("Incubator", 10.0))]));
+    assert_eq!(r.path(0)[1], "ImgA", "precondition: the long read is on bench A");
     assert!(r.of(0)[1].end > 100.0, "precondition: it is still running when the incubation is routed");
     r.path(1)[1].clone()
 }
 
 /// benchaware and momentum: a bench's load counts only the instruments that may SERVE the step, so
-/// a plate reader does not turn incubations away. By hand: IncA and IncB are idle and tie; the read
+/// an imager does not turn incubations away. By hand: IncA and IncB are idle and tie; the read
 /// on bench A is 600 minutes at an instrument no incubation can use, so the tie goes to the lowest
-/// id, IncA, as mct's does. Where the lab gives no types the reader IS one of the class's
+/// id, IncA, as mct's does. Where the lab gives no types the imager IS one of the class's
 /// instruments, and its load sends the incubation to bench B, as it always did.
 #[test]
 fn a_bench_is_loaded_only_by_instruments_that_may_serve_the_step() {
     assert_eq!(incubation_beside_a_long_read("mct", true), "IncA", "control: the tie goes to the lowest id");
     for rule in ["benchaware", "momentum"] {
-        assert_eq!(incubation_beside_a_long_read(rule, true), "IncA", "{rule}: the reader is not an incubator's peer");
+        assert_eq!(incubation_beside_a_long_read(rule, true), "IncA", "{rule}: the imager is not an incubator's peer");
         assert_eq!(incubation_beside_a_long_read(rule, false), "IncB", "{rule}: with no types it is, and bench A is loaded");
     }
 }

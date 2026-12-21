@@ -30,7 +30,7 @@ instruments = [
 name = "Two"
 instruments = [
   { name = "Hold",   capacity = "single", duration = "long", processing_time = 23 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 7 },
+  { name = "Imager", capacity = "single", duration = "long", processing_time = 7 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -95,7 +95,7 @@ fn a_lab_run_says_where_it_measures_and_counts_every_class() {
 #[test]
 fn every_declared_time_is_the_time_the_timetable_shows() {
     let lab = scratch("timed.toml", TIMED);
-    let want = [("Fast", 11.0), ("Batch", 47.0), ("Hold", 23.0), ("Reader", 7.0)];
+    let want = [("Fast", 11.0), ("Batch", 47.0), ("Hold", 23.0), ("Imager", 7.0)];
     for extra in [&[][..], &["--samples-max", "3", "--steps-max", "4"][..]] {
         let rows = timetable(&lab, extra);
         for (name, minutes) in want {
@@ -134,8 +134,8 @@ fn a_declared_distribution_is_drawn_at_each_visit_not_its_mean() {
 
 #[test]
 fn a_slower_instrument_makes_a_slower_lab() {
-    let run = |reader: u32| {
-        let text = TIMED.replace("processing_time = 7", &format!("processing_time = {reader}"));
+    let run = |imager: u32| {
+        let text = TIMED.replace("processing_time = 7", &format!("processing_time = {imager}"));
         let m = lab_manifest::parse(&text).unwrap();
         let p = Parameters { fail_rate: 0.0, total_experiments: 200, ..Default::default() };
         let g = Graph::from_lab(&m, &p).unwrap();
@@ -144,7 +144,7 @@ fn a_slower_instrument_makes_a_slower_lab() {
         simlab::engine::run(&g, &p, &ev, 5, &simlab::scheduler::Random).avg_time
     };
     let (quick, slow) = (run(7), run(90));
-    assert!(slow > quick + 10.0, "a 90-minute reader must cost time: {quick} vs {slow}");
+    assert!(slow > quick + 10.0, "a 90-minute imager must cost time: {quick} vs {slow}");
 }
 
 #[test]

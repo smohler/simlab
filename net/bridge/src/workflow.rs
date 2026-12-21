@@ -184,7 +184,7 @@ fn validate(p: &Protocol) -> Result<(), String> {
     Ok(())
 }
 
-/// Host node kind → net operation, delegated to `lab.rs`'s single table.
+/// A step's class → net operation, delegated to `lab.rs`'s single table.
 ///
 /// This file used to hold a second copy of that map. It must not again: a device
 /// advertising one op set while a step requests another does NOT hang, it completes
@@ -192,7 +192,7 @@ fn validate(p: &Protocol) -> Result<(), String> {
 /// the ledger's "put it in ONE table" exists to prevent. The step→op direction and
 /// the device→op-set direction read the same rows; only `lab.rs` owns them.
 ///
-/// (`storage` and `trash` resolve to `Wait` there because none of the 11 ops is
+/// (`Storage` and `Trash` resolve to `Wait` there because none of the 11 ops is
 /// labware MOTION: nothing is done to the plate, time just passes.)
 fn operation(kind: &str) -> Result<Operation, String> {
     crate::lab::operation_for(kind)

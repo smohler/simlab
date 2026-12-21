@@ -33,8 +33,8 @@ const plain: Lab = {
   bench: [
     { name: "Cell", instruments: [
       { name: "Hotel", capacity: "storage", processing_time: 1 },
-      { name: "Handler", capacity: "multi", duration: "short", processing_time: 10 },
-      { name: "Reader", capacity: "single", duration: "long", processing_time: 30 },
+      { name: "Handler", capacity: "multi", duration: "long", processing_time: 10 },
+      { name: "Reader", capacity: "single", duration: "short", processing_time: 30 },
     ] },
     { name: "Bay", instruments: [{ name: "Bin", capacity: "trash" }] },
   ],
@@ -65,8 +65,8 @@ describe("a lab with workcells, through the crate's writer and reader", () => {
 describe("a run on workcells", () => {
   const params = json({ ...PAGE_DEFAULTS, scheduler_type: "fcfs" });
   const list = [{ ...copyOf(EXAMPLES[0]), count: 6, plates: 1, zone: "cell" }];
-  list[0].stages = [[{ name: "Dispense", type: "", cls: "ms", minutes: 10, plates: null }]];
-  list[0].read = { name: "Read", type: "", minutes: 30 };
+  list[0].stages = [[{ name: "Dispense", type: "", cls: "ml", minutes: 10, plates: null }]];
+  list[0].read = { name: "Read", type: "", minutes: 30, cls: "ss" };
 
   it("records which copy each experiment ran in, and builds the copies the grid groups", () => {
     const out: SimOutput = JSON.parse(wasm.simulate_experiments(params, toSubmission(list), json(cells), 1n));

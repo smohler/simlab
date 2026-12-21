@@ -14,9 +14,9 @@ hours = "08:00-18:00"
 name = "Bench"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", type = "Liquid handler", processing_time = 15.0, hours = "08:00-18:00", load = 5.0, unload = 5.0 },
+  { name = "Handler", capacity = "multi", duration = "long", type = "Liquid handler", processing_time = 15.0, hours = "08:00-18:00", load = 5.0, unload = 5.0 },
   { name = "Incubator", capacity = "single", duration = "long", type = "Incubator", processing_time = 600.0, hours = "08:00-18:00" },
-  { name = "Reader", capacity = "single", duration = "long", type = "Plate reader", processing_time = 10.0 },
+  { name = "Imager", capacity = "single", duration = "long", type = "Imager", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;

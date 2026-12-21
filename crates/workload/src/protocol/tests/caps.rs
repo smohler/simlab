@@ -55,7 +55,7 @@ name = "A"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 1 },
   { name = "Shaker", capacity = "multi", duration = "short", processing_time = 5 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 5 },
+  { name = "Imager", capacity = "single", duration = "long", processing_time = 5 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;

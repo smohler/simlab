@@ -118,8 +118,8 @@ name = "Cell"
 zone = "cell"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 1.0 },
-  { name = "Handler", capacity = "multi", duration = "short", processing_time = 10.0 },
-  { name = "Reader", capacity = "single", duration = "long", processing_time = 30.0 },
+  { name = "Handler", capacity = "multi", duration = "long", processing_time = 10.0 },
+  { name = "Reader", capacity = "single", duration = "short", processing_time = 30.0 },
 ]
 [[bench]]
 name = "Bin"
@@ -132,7 +132,7 @@ instruments = [{ name = "Spare", capacity = "storage", processing_time = 1.0 }]
 
     /// Four plates at 0, each kept in the cell.
     fn file() -> String {
-        let one = r#"{"samples":1,"zone":"cell","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
+        let one = r#"{"samples":1,"zone":"cell","measure_kind":"Single/Short","steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}"#;
         format!(r#"{{"experiments":[{}]}}"#, [one; 4].join(","))
     }
 

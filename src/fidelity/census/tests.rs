@@ -2,7 +2,13 @@
 //! built here — no daemon, no bridge, no fleet.
 
 use super::*;
+use crate::graph::{SINGLE_SHORT_TRAITS, default_node_types};
 use crate::parameters::Parameters;
+use crate::protocol::class_label;
+
+/// The names the guest registers its six slots under, in `node_type_ratios` order:
+/// `net/bridge`'s `lab.rs` `CLASS_OPS`, restated because neither crate can import the other.
+const FLEET_NAMES: [&str; 6] = ["Storage", "Single/Long", "Multi/Short", "Multi/Long", "Trash", "Single/Short"];
 
 fn facility(bpa_num: usize, ipb_num: usize) -> Graph {
     Graph::build(&Parameters { bpa_num, ipb_num, ..Default::default() })
@@ -11,7 +17,7 @@ fn facility(bpa_num: usize, ipb_num: usize) -> Graph {
 /// The census a fleet built FOR `graph` reports: `devices.json` names one device per node
 /// in this order, and the guest's `lab.rs` registers each under its own slot's class.
 fn census_of(graph: &Graph) -> Vec<Registered> {
-    graph.nodes.iter().map(|n| one(&device_id(n.id), expected_name(n.traits))).collect()
+    graph.nodes.iter().map(|n| one(&device_id(n.id), class_label(n.traits))).collect()
 }
 
 fn one(device: &str, device_type: &str) -> Registered {
@@ -22,15 +28,30 @@ fn one(device: &str, device_type: &str) -> Registered {
     }
 }
 
-/// The load-bearing pin, and the one that keeps [`census_of`] from being circular: [`SLOT_NAMES`]
-/// restates the guest's vocabulary, so each entry must read back as the slot it stands for.
+/// The load-bearing pin, and the one that keeps [`census_of`] from being circular: the guest
+/// registers each slot under the class's own name, [`FLEET_NAMES`], so each must read back as
+/// the slot it stands for and be the name [`census_of`] gives it.
 #[test]
 fn every_class_the_fleet_registers_reads_back_as_the_slot_it_stands_for() {
-    for (slot, traits) in slots().iter().enumerate() {
-        let read = device_kind(SLOT_NAMES[slot]).expect("the host must know its own classes");
-        assert_eq!(read, *traits, "slot {slot} is '{}', which is another slot", SLOT_NAMES[slot]);
+    let mut slots = default_node_types();
+    slots.push(SINGLE_SHORT_TRAITS);
+    assert_eq!(FLEET_NAMES.len(), slots.len(), "one name per slot");
+    for (name, traits) in FLEET_NAMES.iter().zip(&slots) {
+        let read = kind_from_name(name).expect("the host must know its own classes");
+        assert_eq!(read, *traits, "'{name}' reads as another slot");
+        assert_eq!(class_label(*traits), *name, "the census names the slot as the fleet does");
     }
-    assert_eq!(SLOT_NAMES.len(), slots().len(), "one name per slot");
+}
+
+/// #139: the fleet no longer registers under the instrument words a file once used, and a
+/// device that still does is no class this facility has, as a step naming one is refused.
+#[test]
+fn a_device_registered_under_a_retired_word_is_no_class() {
+    let graph = facility(2, 3);
+    let mut fleet = census_of(&graph);
+    fleet[1].device_type = "measure".to_string();
+    let why = compare(&graph, &fleet).expect_err("'measure' names no class");
+    assert!(why.contains("'measure', which is no instrument class"), "{why}");
 }
 
 #[test]
@@ -52,8 +73,8 @@ fn the_hundred_device_fleet_refuses_the_five_by_four_run_that_would_adopt_it() {
     let asked = facility(5, 4);
     let why = compare(&asked, &deployed).expect_err("a 100-device fleet is not a 20-node lab");
     assert!(why.contains("node 1 (bench 0)"), "name the node and its bench: {why}");
-    assert!(why.contains("needs a Single/Long instrument (measure)"), "name the traits: {why}");
-    assert!(why.contains("sim-device-2 is registered as 'storage' (Storage"), "{why}");
+    assert!(why.contains("needs a Single/Long instrument, but"), "name the traits: {why}");
+    assert!(why.contains("sim-device-2 is registered as 'Storage' (Storage"), "{why}");
     assert!(why.contains("holds 100 devices; this facility has 20 instruments"), "{why}");
     assert!(why.contains("no operation") && why.contains("--deploy down"), "say what to do: {why}");
     // A count check is what would have passed: every device the run addresses exists.
@@ -100,18 +121,18 @@ fn a_device_registering_no_class_at_all_is_reported_as_that() {
     assert!(why.contains("'generic_device', which is no instrument class"), "{why}");
 }
 
-/// Traits, never the name: `liquid` and `liquidfast` are one `NodeTraits`, and a fleet that
-/// spelled it the other way is the same fleet.
+/// Traits, never the spelling: `multi / short` and `Multi/Short` are one `NodeTraits`, and a
+/// fleet that spelled it the other way is the same fleet.
 #[test]
-fn a_class_that_aliases_the_one_asked_for_still_dispatches() {
+fn a_class_spelled_another_way_still_dispatches() {
     let graph = facility(4, 5);
     let mut fleet = census_of(&graph);
-    let renamed = fleet.iter_mut().filter(|r| r.device_type == "liquid").count();
+    let renamed = fleet.iter_mut().filter(|r| r.device_type == "Multi/Short").count();
     assert!(renamed > 0, "a 4x5 facility must hold a Multi/Short instrument to rename");
-    for row in fleet.iter_mut().filter(|r| r.device_type == "liquid") {
-        row.device_type = "liquidfast".to_string();
+    for row in fleet.iter_mut().filter(|r| r.device_type == "Multi/Short") {
+        row.device_type = "multi / short".to_string();
     }
-    assert!(compare(&graph, &fleet).is_ok(), "liquidfast IS liquid");
+    assert!(compare(&graph, &fleet).is_ok(), "multi / short IS Multi/Short");
 }
 
 /// What the container will accept rides along in the message, because an operation refused by
@@ -120,10 +141,10 @@ fn a_class_that_aliases_the_one_asked_for_still_dispatches() {
 fn the_operations_the_device_accepts_are_named() {
     let graph = facility(2, 3);
     let mut fleet = census_of(&graph);
-    fleet[0].device_type = "liquidslow".to_string();
+    fleet[0].device_type = "Multi/Long".to_string();
     fleet[0].operations = vec!["dispense".to_string(), "incubate".to_string()];
-    let why = compare(&graph, &fleet).expect_err("node 0 is storage, not a slow liquid handler");
-    assert!(why.contains("'liquidslow' (Multi/Long, accepting dispense, incubate)"), "{why}");
+    let why = compare(&graph, &fleet).expect_err("node 0 is storage, not a Multi/Long handler");
+    assert!(why.contains("'Multi/Long' (Multi/Long, accepting dispense, incubate)"), "{why}");
     fleet[0].operations.clear();
     let open = compare(&graph, &fleet).expect_err("still the wrong class");
     assert!(open.contains("accepting any operation"), "an unset list accepts every one: {open}");
@@ -136,7 +157,7 @@ fn the_refusal_names_one_node() {
     let graph = facility(2, 3);
     let mut fleet = census_of(&graph);
     for row in fleet.iter_mut() {
-        row.device_type = "trash".to_string();
+        row.device_type = "Trash".to_string();
     }
     let why = compare(&graph, &fleet).expect_err("every device is wrong");
     assert_eq!(why.matches("is registered as").count(), 1, "one node, once: {why}");
@@ -158,13 +179,13 @@ fn an_empty_answer_parses_as_an_empty_fleet() {
 /// because neither crate can import the other.
 #[test]
 fn the_guests_own_json_parses_into_the_census() {
-    let text = r#"[{"device":"sim-device-1","device_type":"storage","operations":["retrieve"]},
+    let text = r#"[{"device":"sim-device-1","device_type":"Storage","operations":["retrieve"]},
         {"device":"sim-device-2","device_type":"","operations":[]}]"#;
     let rows = parse(text).expect("the guest's shape parses");
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0], Registered {
         device: "sim-device-1".to_string(),
-        device_type: "storage".to_string(),
+        device_type: "Storage".to_string(),
         operations: vec!["retrieve".to_string()],
     });
     assert_eq!(VERB, "--devices", "the flag `input.rs` parses; the two cannot import each other");
