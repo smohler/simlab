@@ -174,10 +174,9 @@ pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
 /// alone), and `plan::processing_slice` + `builder::declared::processing_steps` slice a
 /// declared DAG by INDEX because a kind test cannot tell a processing stage from a fixed one.
 ///
-/// Separating them means a sixth bin, and `node_type_ratios` is `[f64; 5]` in
-/// `parameters/types.rs`, `protocol.rs`, `params.rs` and `cli/tunable/ratios.rs` — a
-/// parameter-file and cloud-protocol change that moves every recorded baseline. S-137 ruled
-/// against it: the walk already carries what the type would say.
+/// Separating them would mean another class in `node_type_ratios` and in the cloud protocol,
+/// which moves every recorded baseline. S-137 ruled against it: the walk already carries what
+/// the type would say.
 pub const MEASUREMENT_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::SingleSample,
     duration: NodeDuration::LongDuration,
@@ -210,12 +209,12 @@ pub const DEFAULT_PROCESSING_TYPES: [NodeTraits; 4] = [
     },
 ];
 
-/// Full default node type set: storage + measurement/incubators + liquid handlers + trash: the
-/// random layout's, which holds no Single/Short processing instrument.
-/// Note: Position must match node_type_ratios array [Single/Short (storage), Single/Long, Multi/Short, Multi/Long, Trash].
+/// The five classes the random layout always lays out, in `node_type_ratios` order: storage,
+/// Single/Long, Multi/Short, Multi/Long, trash. Single/Short, the sixth share, joins them only
+/// when it has one (`Parameters::node_types`).
 pub fn default_node_types() -> Vec<NodeTraits> {
     vec![
-        STORAGE_TRAITS,          // Storage - index 0 (the ratio's Single/Short slot)
+        STORAGE_TRAITS,          // Storage - index 0
         MEASUREMENT_TRAITS,       // Single/Long - index 1 (also used as incubators in processing)
         NodeTraits {              // Multi/Short - index 2
             capacity: NodeCapacity::MultiSample,
@@ -229,8 +228,9 @@ pub fn default_node_types() -> Vec<NodeTraits> {
     ]
 }
 
-/// Number of distinct node types.
-pub const NODE_TYPE_COUNT: usize = 5;
+/// Number of classes `node_type_ratios` shares out: the five of [`default_node_types`] and
+/// Single/Short.
+pub const NODE_TYPE_COUNT: usize = 6;
 
 /// The processing classes `Parameters::class_mix` weights, in its order: Single/Long, Multi/Short,
 /// Multi/Long, Single/Short (`parameters::CLASS_MIX_NAMES` names them).

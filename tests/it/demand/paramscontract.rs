@@ -85,8 +85,8 @@ fn node_type_ratios_array_lands_in_order() {
     let p = load();
     assert_eq!(
         p.node_type_ratios,
-        [0.3, 0.3, 0.1, 0.3, 0.0],
-        "node_type_ratios order/values (the util lever)"
+        [0.3, 0.3, 0.1, 0.3, 0.0, 0.0],
+        "node_type_ratios order/values (the util lever); five shares read Single/Short as 0"
     );
 }
 

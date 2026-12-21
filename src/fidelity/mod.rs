@@ -103,17 +103,17 @@ pub fn parse(s: &str) -> Result<Fidelity, String> {
 /// for. Per-slot means used to travel beside it so the guest's own re-enactment had
 /// a duration to hold; that re-enactment is gone (S-21..S-23) and real per-operation
 /// durations reach the devices through the transport (S-38).
-pub fn spec(p: &Parameters, seed: u64, time_factor: f64, time_budget_secs: u64) -> FacilitySpec {
-    FacilitySpec {
+pub fn spec(p: &Parameters, seed: u64, time_factor: f64, time_budget_secs: u64) -> Result<FacilitySpec, String> {
+    Ok(FacilitySpec {
         bpa_num: p.bpa_num, ipb_num: p.ipb_num, dist_balance: p.dist_balance,
         storage_capacity: p.storage_capacity, fail_rate: p.fail_rate,
         downtime: p.downtime, sim_duration: p.duration(),
         seed, time_factor, time_budget_secs,
-        node_type_ratios: p.node_type_ratios,
+        node_type_ratios: census::fleet_ratios(p)?,
         class_mix: p.class_mix,
         poll_interval_ms: polling(p, time_factor),
         scheduler: p.scheduler_type.clone(),
-    }
+    })
 }
 
 /// One run is one workflow, named by its POLICY and its seed (S-104a) so two runs against

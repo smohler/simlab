@@ -124,16 +124,16 @@ export const LAYOUT_DOCS: ParamDoc[] = [
     see: ["scheduler-type", "total-experiments"],
   },
   {
-    id: "ratio-single-short",
+    id: "ratio-storage",
     title: "Storage share",
     label: "Storage",
     group: "Layout",
     fields: ["node_type_ratios[0]"],
     default: "0.20",
     range: "0.0 to 1.0, normalized",
-    tip: "Share of storage instruments in the random layout (which holds no Single/Short ones).",
+    tip: "Share of storage instruments in the random layout.",
     body:
-      "The five shares re-normalize to sum 1 on every change.",
+      "The six shares re-normalize to sum 1 on every change.",
     see: ["single-short-time", "ratio-trash"],
   },
   {
@@ -187,5 +187,18 @@ export const LAYOUT_DOCS: ParamDoc[] = [
     body:
       "Takes the plates drawn as discarded. Every lab needs one.",
     see: ["trash-probability"],
+  },
+  {
+    id: "ratio-single-short",
+    title: "Single/Short share",
+    label: "S/Short",
+    group: "Layout",
+    fields: ["node_type_ratios[5]"],
+    default: "0.00",
+    range: "0.0 to 1.0, normalized",
+    tip: "Share of single-sample, short-duration instruments, such as plate readers.",
+    body:
+      "None by default. A step mix that weights Single/Short needs a share here, or the run is refused.",
+    see: ["single-short-time", "class-mix"],
   },
 ];

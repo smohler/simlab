@@ -128,13 +128,13 @@ pub struct Parameters {
     /// Default [1, 1, 1, 0].
     #[serde(default = "crate::parameters::defaults::default_class_mix", with = "crate::parameters::mix")]
     pub class_mix: [f64; 4],
-    /// Ratio of each node type in the facility: [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash].
-    /// Must sum to 1.0. Controls the relative proportion of storage (the Single/Short slot; the random
-    /// layout holds no Single/Short processing instrument),
-    /// incubators (Single/Long), fast liquid handlers (Multi/Short), slow liquid handlers (Multi/Long),
-    /// and disposal units (Trash).
-    #[serde(default = "crate::parameters::defaults::default_node_type_ratios")]
-    pub node_type_ratios: [f64; 5],
+    /// The random layout's share of each instrument class: [Storage, Single/Long, Multi/Short,
+    /// Multi/Long, Trash, Single/Short]. Must sum to 1.0. Storage is where every experiment starts
+    /// and ends; Single/Short (a plate reader, say) is a processing class. A file may give five
+    /// shares, Single/Short then 0 (`ratios.rs`). Default 20% each to the first five, none to
+    /// Single/Short.
+    #[serde(default = "crate::parameters::defaults::default_node_type_ratios", with = "crate::parameters::ratios")]
+    pub node_type_ratios: [f64; 6],
     /// Opt-in periodic demand: number of RECURRING experiment streams layered on
     /// top of the `total_experiments` aperiodic events. Each stream re-arrives
     /// every `periodic_period` minutes over [0,T). Default 0 = pure aperiodic
@@ -183,9 +183,16 @@ pub struct Parameters {
 }
 
 impl Parameters {
-    /// Get the set of node types to use in the facility.
+    /// The classes the random layout lays out, in `node_type_ratios` order: the five it always
+    /// had, and Single/Short only when its share is above 0. A spread above 0 gives whole benches
+    /// to each class in turn (`layout.rs`), so a Single/Short slot with no share would still take
+    /// every sixth bench; left out, a layout that gives it none is the one it was before.
     pub fn node_types(&self) -> Vec<crate::graph::NodeTraits> {
-        crate::graph::default_node_types()
+        let mut types = crate::graph::default_node_types();
+        if self.node_type_ratios[super::SINGLE_SHORT_SHARE] > 0.0 {
+            types.push(crate::graph::SINGLE_SHORT_TRAITS);
+        }
+        types
     }
 
     /// Resolved simulation window T (minutes). The single point where the

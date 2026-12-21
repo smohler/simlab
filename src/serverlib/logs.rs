@@ -45,7 +45,7 @@ fn default_seed() -> u64 {
 /// The archived lines for the facility described. No demand is generated: the workflow id
 /// is `scheduler` + `seed`, and arrivals have nothing to do with which rows come back.
 pub fn run(req: &LogsRequest) -> Result<LogsOutput, String> {
-    let spec = fidelity::spec(&req.params, req.seed, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS);
+    let spec = fidelity::spec(&req.params, req.seed, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS)?;
     Ok(LogsOutput {
         workflow: fidelity::workflow(&spec),
         lines: fidelity::logs::fetch(&spec)?,

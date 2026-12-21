@@ -39,9 +39,10 @@ pub const DEFAULT_TRASH_PROBABILITY: f64 = 0.20;
 pub const DEFAULT_DEADLINE_SLACK_MIN: f64 = 60.0;
 pub const DEFAULT_DEADLINE_SLACK_MAX: f64 = 480.0;
 
-/// Default node type ratios: [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash]
-/// Equal distribution (20% each) across all 5 node types.
-pub const DEFAULT_NODE_TYPE_RATIOS: [f64; 5] = [0.2, 0.2, 0.2, 0.2, 0.2];
+/// Default node type ratios: [Storage, Single/Long, Multi/Short, Multi/Long, Trash, Single/Short].
+/// 20% each to the five classes the random layout always had, and none to Single/Short, so the
+/// default layout is the one it was before Single/Short became a processing class.
+pub const DEFAULT_NODE_TYPE_RATIOS: [f64; 6] = [0.2, 0.2, 0.2, 0.2, 0.2, 0.0];
 
 /// The default rule is fcfs (rebuild slice 1; it was `greedy`, now the load-only alias of
 /// `random`): a random router as the default made every "vs default" comparison noisy.
@@ -128,7 +129,7 @@ pub fn default_class_mix() -> [f64; 4] {
     [1.0, 1.0, 1.0, 0.0]
 }
 
-pub fn default_node_type_ratios() -> [f64; 5] {
+pub fn default_node_type_ratios() -> [f64; 6] {
     DEFAULT_NODE_TYPE_RATIOS
 }
 

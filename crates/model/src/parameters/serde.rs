@@ -154,5 +154,5 @@ const TEMPLATE_EXAMPLES: &str = r#"
     "exponential": {"type": "exponential", "params": {"lambda": 0.2}},
     "gamma": {"type": "gamma", "params": {"shape": 2.0, "scale": 2.5}}
   },
-  "_node_type_ratios_comment": "Array of 5 ratios [Single/Short, Single/Long, Multi/Short, Multi/Long, Trash] that must sum to 1.0. Controls the proportion of each instrument type in the facility. Example: [0.4, 0.2, 0.2, 0.1, 0.1] = 40% storage (Single/Short), 20% measurement stations and incubators, which are one pool (Single/Long), 20% fast liquid handlers (Multi/Short), 10% slow liquid handlers (Multi/Long), 10% disposal (Trash). Affects facility utilization ceiling."
+  "_node_type_ratios_comment": "Array of 5 or 6 ratios [Storage, Single/Long, Multi/Short, Multi/Long, Trash, Single/Short] that must sum to 1.0; with 5, Single/Short has none. Controls the proportion of each instrument class in the random layout. Example: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1] = 30% storage, 20% Single/Long (incubators and measurement stations, which are one pool), 20% Multi/Short, 10% Multi/Long, 10% disposal (Trash), 10% Single/Short (plate readers, say). Affects facility utilization ceiling."
 }"#;

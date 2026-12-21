@@ -8,6 +8,7 @@ mod deprecated;
 mod derived;
 mod hours;
 pub mod mix;
+pub mod ratios;
 mod plan;
 mod serde;
 
@@ -19,6 +20,7 @@ pub use defaults::*;
 pub use facility::FacilitySize;
 pub use hours::Hours;
 pub use mix::CLASS_MIX_NAMES;
+pub use ratios::{NODE_RATIO_NAMES, SINGLE_SHORT_SHARE};
 pub use plan::PLAN_OBJECTIVES;
 pub use types::*;
 

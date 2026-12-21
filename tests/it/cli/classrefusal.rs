@@ -56,6 +56,17 @@ fn the_random_layout_is_refused_alike_and_a_zero_weight_lifts_it() {
     assert!(ok.status.success(), "{}", stderr(&ok));
 }
 
+/// The random layout gains Single/Short through `--node-ratios`' sixth share, which its refusal
+/// names; with that share a step mix weighting Single/Short runs.
+#[test]
+fn a_single_short_share_lets_the_random_layout_run_single_short_steps() {
+    let refused = simlab(&["--class-mix", "1,1,1,1"]);
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(stderr(&refused).contains("give Single/Short a share of the instrument mix (node_type_ratios)"), "{}", stderr(&refused));
+    let ok = simlab(&["--node-ratios", "0.2,0.2,0.2,0.2,0.1,0.1", "--class-mix", "1,1,1,1"]);
+    assert!(ok.status.success(), "{}", stderr(&ok));
+}
+
 /// A lab with no trash is refused on every route: declared, random, and with a file workload.
 #[test]
 fn a_lab_with_no_trash_is_refused() {

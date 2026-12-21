@@ -17,7 +17,7 @@ import { SETTINGS, setting } from "./registry.js";
 import type { Value } from "./types.js";
 
 export const PAGE_DEFAULTS: Readonly<Record<string, Value>> = {
-  bpa_num: 5, ipb_num: 7, node_type_ratios: [0.15, 0.3, 0.15, 0.25, 0.15],
+  bpa_num: 5, ipb_num: 7, node_type_ratios: [0.15, 0.3, 0.15, 0.25, 0.15, 0],
   total_experiments: 800, samples_min: 1, samples_max: 2, steps_min: 2, steps_max: 3,
 };
 

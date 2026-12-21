@@ -64,7 +64,7 @@ fn sweeping_instruments_per_bench_from_one_never_panics() {
 #[test]
 fn a_facility_whose_sliders_asked_for_no_storage_still_walks() {
     let p = Parameters {
-        node_type_ratios: [0.0, 0.0, 0.5, 0.5, 0.0],
+        node_type_ratios: [0.0, 0.0, 0.5, 0.5, 0.0, 0.0],
         ..at(4, 4)
     };
     let graph = Graph::build(&p);

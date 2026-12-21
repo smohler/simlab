@@ -15,7 +15,7 @@ beforeEach(() => resetStore());
 describe("the store", () => {
   it("starts at the page defaults: the command line's, but a small lab and routine work it copes with", () => {
     expect(PAGE_DEFAULTS).toEqual({
-      bpa_num: 5, ipb_num: 7, node_type_ratios: [0.15, 0.3, 0.15, 0.25, 0.15],
+      bpa_num: 5, ipb_num: 7, node_type_ratios: [0.15, 0.3, 0.15, 0.25, 0.15, 0],
       total_experiments: 800, samples_min: 1, samples_max: 2, steps_min: 2, steps_max: 3,
     });
     for (const s of SETTINGS) if (!(s.key in PAGE_DEFAULTS)) expect(getValue(s.key), s.key).toEqual(s.def);

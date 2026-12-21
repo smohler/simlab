@@ -78,7 +78,7 @@ mod tests {
             let p = Parameters { bpa_num: bpa, ipb_num: ipb, dist_balance: dist, ..Default::default() };
             assert_eq!(has_trash(&p), Graph::build(&p).has_trash(), "{bpa}x{ipb} at {dist}");
         }
-        let none = Parameters { node_type_ratios: [0.4, 0.2, 0.2, 0.2, 0.0], ..Default::default() };
+        let none = Parameters { node_type_ratios: [0.4, 0.2, 0.2, 0.2, 0.0, 0.0], ..Default::default() };
         assert!(!has_trash(&none) && !Graph::build(&none).has_trash());
     }
 }

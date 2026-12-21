@@ -1,5 +1,5 @@
 use super::*;
-use crate::graph::NODE_TYPE_COUNT;
+use crate::graph::{SINGLE_SHORT_TRAITS, default_node_types};
 
 fn params() -> Parameters {
     Parameters::default()
@@ -68,10 +68,13 @@ fn edge_weight_is_i2i_inside_a_bench_and_b2b_across() {
 fn simple_nodes_is_one_node_per_type_all_on_bench_zero() {
     let p = params();
     let nodes = simple_nodes(&p);
-    assert_eq!(nodes.len(), NODE_TYPE_COUNT);
+    assert_eq!(nodes.len(), default_node_types().len());
     assert!(nodes.iter().all(|n| n.bench == 0));
     let ids: Vec<usize> = nodes.iter().map(|n| n.id).collect();
-    assert_eq!(ids, (0..NODE_TYPE_COUNT).collect::<Vec<_>>());
+    assert_eq!(ids, (0..nodes.len()).collect::<Vec<_>>());
+    let reader = Parameters { node_type_ratios: [0.2, 0.2, 0.2, 0.2, 0.1, 0.1], ..params() };
+    let with = simple_nodes(&reader);
+    assert_eq!((with.len(), with[5].traits), (6, SINGLE_SHORT_TRAITS), "a Single/Short share adds one, after the five");
 }
 
 #[test]

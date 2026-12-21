@@ -149,7 +149,7 @@ fn a_declared_lab_refuses_rms_with_no_recurring_task() {
 /// and on a declared lab, never the routing panic.
 #[test]
 fn a_weighted_class_the_facility_lacks_is_refused_by_name() {
-    let none = parameters::Parameters { node_type_ratios: [0.4, 0.4, 0.0, 0.0, 0.2], ..small() };
+    let none = parameters::Parameters { node_type_ratios: [0.4, 0.4, 0.0, 0.0, 0.2, 0.0], ..small() };
     let e = run(&none, 42, "local").unwrap_err();
     assert!(e.contains("Multi/Short") && e.contains("weight to 0"), "{e}");
     let e = run_lab(&small(), &lab(), 42, "local").unwrap_err();

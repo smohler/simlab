@@ -38,7 +38,7 @@ export const SETTINGS: readonly Setting[] = [
   S("Lab", "Benches", "Random layout", "bpa_num", 10, { step: 1, min: 2, int: true, baked: true }),
   S("Lab", "Instruments per bench", "Random layout", "ipb_num", 10, { ...COUNT, baked: true }),
   S("Lab", "Spread", "0 mixed, 1 one type per bench", "dist_balance", 0, { ...UNIT, baked: true }),
-  S("Lab", "Instrument mix", "Class shares", "node_type_ratios", [0.2, 0.2, 0.2, 0.2, 0.2], { baked: true }, "ratios"),
+  S("Lab", "Instrument mix", "Class shares", "node_type_ratios", [0.2, 0.2, 0.2, 0.2, 0.2, 0], { baked: true }, "ratios"),
   S("Lab", "Storage capacity", "Slots per storage instrument", "storage_capacity", 50, { ...COUNT, baked: true }),
   S("Lab", "Opens", "Hour of the day", "open_hour", 8, { step: 0.5, min: 0, max: 24 }),
   S("Lab", "Closes", "Hour; same as opens: 24/7", "close_hour", 18, { step: 0.5, min: 0, max: 24 }),

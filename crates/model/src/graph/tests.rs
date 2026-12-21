@@ -23,7 +23,7 @@ fn all_node_traits_present() {
 /// maximum on an all-equal key.
 #[test]
 fn the_smallest_legal_facility_still_has_every_node_type() {
-    let p = Parameters { bpa_num: 1, ipb_num: NODE_TYPE_COUNT, ..Default::default() };
+    let p = Parameters { bpa_num: 1, ipb_num: default_node_types().len(), ..Default::default() };
     let g = Graph::build(&p);
     for traits in p.node_types() {
         assert!(
@@ -56,7 +56,7 @@ fn node_type_ratios_affect_distribution() {
     let p = Parameters {
         bpa_num: 10,
         ipb_num: 10,
-        node_type_ratios: [0.4, 0.2, 0.2, 0.1, 0.1],
+        node_type_ratios: [0.4, 0.2, 0.2, 0.1, 0.1, 0.0],
         ..Default::default()
     };
     let g = Graph::build(&p);
@@ -69,7 +69,7 @@ fn node_type_ratios_affect_distribution() {
 
     // With 100 total instruments and ratios [0.4, 0.2, 0.2, 0.1, 0.1]
     // Expected: [40, 20, 20, 10, 10] (approximately, may vary by ±2 due to rounding)
-    assert!((counts[0] as i32 - 40).abs() <= 2, "Expected ~40 Single/Short, got {}", counts[0]);
+    assert!((counts[0] as i32 - 40).abs() <= 2, "Expected ~40 Storage, got {}", counts[0]);
     assert!((counts[1] as i32 - 20).abs() <= 2, "Expected ~20 Single/Long, got {}", counts[1]);
     assert!((counts[2] as i32 - 20).abs() <= 2, "Expected ~20 Multi/Short, got {}", counts[2]);
     assert!((counts[3] as i32 - 10).abs() <= 2, "Expected ~10 Multi/Long, got {}", counts[3]);
@@ -77,4 +77,21 @@ fn node_type_ratios_affect_distribution() {
 
     // Total should still be 100
     assert_eq!(counts.iter().sum::<usize>(), 100);
+}
+
+/// Single/Short is the sixth share: given one, the random layout holds that share of Single/Short
+/// processing instruments (10 of 100 here), apart from storage, which keeps its own; given none,
+/// it holds none and lays out exactly the five-class facility, at any spread.
+#[test]
+fn a_single_short_share_lays_out_single_short_instruments_apart_from_storage() {
+    let p = Parameters { bpa_num: 10, ipb_num: 10, node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..Default::default() };
+    let g = Graph::build(&p);
+    assert_eq!(g.nodes_of_traits(SINGLE_SHORT_TRAITS).len(), 10);
+    assert_eq!(g.nodes_of_traits(STORAGE_TRAITS).len(), 30);
+    assert_eq!(p.node_types().last(), Some(&SINGLE_SHORT_TRAITS));
+    for dist_balance in [0.0, 0.5, 1.0] {
+        let none = Graph::build(&Parameters { dist_balance, ..Default::default() });
+        assert!(none.nodes_of_traits(SINGLE_SHORT_TRAITS).is_empty(), "spread {dist_balance}");
+    }
+    assert_eq!(Parameters::default().node_types(), default_node_types());
 }

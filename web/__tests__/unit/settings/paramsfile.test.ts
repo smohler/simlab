@@ -61,6 +61,14 @@ describe("reading a params.json", () => {
     expect(getValue("steps_distribution")).toBeNull();
   });
 
+  // Single/Short is the instrument mix's sixth share (`parameters/ratios.rs`): five read it as 0.
+  it("reads five instrument shares with Single/Short at 0, and takes a sixth", () => {
+    loadParamsFile('{ "node_type_ratios": [0.4, 0.2, 0.2, 0.1, 0.1] }');
+    expect(getValue("node_type_ratios")).toEqual([0.4, 0.2, 0.2, 0.1, 0.1, 0]);
+    loadParamsFile('{ "node_type_ratios": [0.3, 0.2, 0.2, 0.1, 0.1, 0.1] }');
+    expect(getValue("node_type_ratios")).toEqual([0.3, 0.2, 0.2, 0.1, 0.1, 0.1]);
+  });
+
   // A day batch (#75) is a minute, or none: the arrivals spread. Only an optional number takes null.
   it("takes the day batch as a minute or as null, and no other number as null", () => {
     loadParamsFile('{ "day_batch": 480 }');
@@ -104,7 +112,7 @@ describe("refusing a params.json", () => {
     expect(error('{ "ipb_num": -1 }')).toBe("ipb_num is -1, not a whole number of 0 or more");
     expect(error('{ "priority_max": 300 }')).toBe("priority_max is 300, more than 255");
     expect(error('{ "scheduler_type": "fastest" }')).toBe('scheduler_type is "fastest", not one of the 34 rule names, planned:<rule>, replanned:<rule>, reinserted:<rule>, planned-nd:<rule> or reinserted-nd:<rule>');
-    expect(error('{ "node_type_ratios": [0.5, 0.5] }')).toBe("node_type_ratios must be five numbers, one per class");
+    expect(error('{ "node_type_ratios": [0.5, 0.5] }')).toBe("node_type_ratios must be five or six numbers: Storage, Single/Long, Multi/Short, Multi/Long, Trash, then Single/Short (0 if left out)");
     expect(error('{ "node_type_ratios": [0.5, 0.5, 0.5, 0, 0] }')).toBe("node_type_ratios must add up to 1, not 1.5");
   });
 
@@ -136,7 +144,7 @@ describe("exporting params.json", () => {
 
   it("round-trips: export, reset, import gives back the same values", () => {
     const edits: Record<string, Value> = {
-      bpa_num: 6, fail_rate: 0.07, scheduler_type: "heft", node_type_ratios: [0.4, 0.2, 0.2, 0.1, 0.1],
+      bpa_num: 6, fail_rate: 0.07, scheduler_type: "heft", node_type_ratios: [0.4, 0.2, 0.2, 0.1, 0.05, 0.05],
       single_long_time: { type: "gamma", params: { shape: 4, scale: 7.5 } },
       steps_distribution: { type: "uniform", params: { min: 2, max: 6 } },
     };

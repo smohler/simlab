@@ -61,7 +61,7 @@ fn only_the_minutes_long_verbs_announce_themselves() {
 #[test]
 fn an_unknown_policy_is_refused_before_any_fleet_is_staged() {
     let params = crate::parameters::Parameters { scheduler_type: "gredy".into(), ..Default::default() };
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 60);
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 60).unwrap();
     let why = run(Verb::Build, &[], &spec).expect_err("'gredy' is not a policy");
     assert!(why.contains("gredy") && !why.contains("netbridge"), "{why}");
 }

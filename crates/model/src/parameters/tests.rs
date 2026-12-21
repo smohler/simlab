@@ -198,3 +198,19 @@ fn the_ceilings_admit_the_largest_runs_in_use() {
     let heavy = Parameters { bpa_num: 12, ipb_num: 18, samples_max: 16, steps_max: 10, total_experiments: 25_000, ..Default::default() };
     assert_eq!(heavy.validate(), Ok(()));
 }
+
+/// Single/Short is the instrument mix's sixth share: a file may give it, a file of five reads it
+/// as 0, and shares that leave it at 0 are written as the five they were read from, so an older
+/// file round-trips byte for byte. Four or seven shares are refused by name.
+#[test]
+fn node_type_ratios_take_a_sixth_share_for_single_short_and_write_five_without_it() {
+    let five = load("r5", r#"{"node_type_ratios": [0.3, 0.3, 0.1, 0.3, 0.0]}"#).unwrap();
+    assert_eq!(five.node_type_ratios, [0.3, 0.3, 0.1, 0.3, 0.0, 0.0]);
+    let six = load("r6", r#"{"node_type_ratios": [0.3, 0.2, 0.1, 0.2, 0.1, 0.1]}"#).unwrap();
+    assert_eq!(six.node_type_ratios[SINGLE_SHORT_SHARE], 0.1);
+    assert_eq!(serde_json::to_value(&six).unwrap()["node_type_ratios"], serde_json::json!([0.3, 0.2, 0.1, 0.2, 0.1, 0.1]));
+    assert_eq!(serde_json::to_value(Parameters::default()).unwrap()["node_type_ratios"], serde_json::json!([0.2, 0.2, 0.2, 0.2, 0.2]));
+    for bad in [r#"{"node_type_ratios": [0.25, 0.25, 0.25, 0.25]}"#, r#"{"node_type_ratios": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.4]}"#] {
+        assert!(load("badratios", bad).unwrap_err().contains("node_type_ratios has"), "{bad}");
+    }
+}

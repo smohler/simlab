@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 
 use crate::graph::{Graph, Node, NodeTraits, default_node_types};
+use crate::parameters::{Parameters, SINGLE_SHORT_SHARE};
 use crate::protocol::{FacilitySpec, device_kind};
 use crate::transport::device_id;
 
@@ -36,6 +37,21 @@ type Census<'a> = HashMap<&'a str, &'a Registered>;
 /// `DEVICE_PREFIX`, and one that can only ever misword a message: the verdict below is
 /// `device_kind`'s, which is the host's own table.
 const SLOT_NAMES: [&str; 5] = ["storage", "measure", "liquid", "liquidslow", "trash"];
+
+/// The random layout's shares as the fleet lays them out: its five slots. A Single/Short share is
+/// refused by name rather than dropped, since the fleet has no Single/Short device and would build
+/// a facility this run's graph is not.
+pub fn fleet_ratios(p: &Parameters) -> Result<[f64; 5], String> {
+    let r = p.node_type_ratios;
+    if r[SINGLE_SHORT_SHARE] > 0.0 {
+        return Err(format!(
+            "the fleet builds no Single/Short instrument, but node_type_ratios gives Single/Short a share of {}; \
+             set it to 0 for --fidelity cloud",
+            r[SINGLE_SHORT_SHARE]
+        ));
+    }
+    Ok([r[0], r[1], r[2], r[3], r[4]])
+}
 
 /// Refuse the run unless the fleet already up holds this facility.
 ///

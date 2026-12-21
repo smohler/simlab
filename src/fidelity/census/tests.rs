@@ -169,3 +169,14 @@ fn the_guests_own_json_parses_into_the_census() {
     });
     assert_eq!(VERB, "--devices", "the flag `input.rs` parses; the two cannot import each other");
 }
+
+/// The fleet builds no Single/Short device, so a share of it is refused by name before anything is
+/// staged, rather than dropped into a fleet this run's graph is not; five shares travel as given.
+#[test]
+fn a_single_short_share_the_fleet_cannot_build_is_refused() {
+    let p = Parameters { node_type_ratios: [0.2, 0.2, 0.2, 0.2, 0.1, 0.1], ..Default::default() };
+    let e = fleet_ratios(&p).expect_err("no Single/Short device");
+    assert!(e.contains("no Single/Short instrument") && e.contains("node_type_ratios"), "{e}");
+    assert_eq!(crate::fidelity::spec(&p, 7, 1.0, 60).unwrap_err(), e);
+    assert_eq!(fleet_ratios(&Parameters::default()), Ok([0.2; 5]));
+}

@@ -83,8 +83,8 @@ pub const POLICY_POLL_MS: u64 = 100;
 /// clocks ride along: the bridge cannot turn host durations into real sleeps
 /// without `time_factor` (real ms per simulated minute), nor clamp N without
 /// `time_budget_secs`. `sim_duration` is RESOLVED, never the raw `Option`.
-/// The two `[f64; 5]` arrays are positional and both load-bearing — see
-/// `fidelity::spec`, which fills them.
+/// The `[f64; 5]` array is positional and load-bearing (the fleet lays out five classes and no
+/// Single/Short) — see `fidelity::spec`, which fills it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FacilitySpec {

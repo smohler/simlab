@@ -35,8 +35,9 @@ pub struct Cli {
     #[arg(short = 'd', long)]
     pub dist_balance: Option<f64>,
 
-    /// Run a minimal 4-instrument lab on one bench, one per class: storage, single/long,
-    /// multi/short and multi/long
+    /// Run a minimal lab on one bench, one instrument per class of the random layout: storage,
+    /// single/long, multi/short, multi/long and trash, and single/short when --node-ratios gives
+    /// it a share
     #[arg(long)]
     pub simple: bool,
 
@@ -154,8 +155,9 @@ pub struct Cli {
     #[arg(long, value_name = "N", default_value_t = 1)]
     pub seeds: u64,
 
-    /// Override node type ratios (comma-separated: Single/Short, Single/Long, Multi/Short, Multi/Long, Trash).
-    /// Must sum to 1.0. Example: --node-ratios 0.4,0.2,0.2,0.1,0.1
+    /// Override the random layout's instrument mix (comma-separated: Storage, Single/Long,
+    /// Multi/Short, Multi/Long, Trash, and optionally Single/Short, 0 when left out).
+    /// Must sum to 1.0. Example: --node-ratios 0.3,0.2,0.2,0.1,0.1,0.1
     #[arg(long, value_delimiter = ',')]
     pub node_ratios: Option<Vec<f64>>,
 
