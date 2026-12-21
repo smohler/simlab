@@ -107,4 +107,5 @@ fn timing_distributions_parse_by_shape_not_field_overlap() {
         (p.single_short_time.mean() - 6.0).abs() < 0.01,
         "single_short_time Normal mean"
     );
+    assert_eq!(p.storage_time.mean(), 4.0, "storage_time, apart from single_short_time");
 }

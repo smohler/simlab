@@ -1,6 +1,7 @@
 {
   "b2b_time": 3.5,
   "i2i_time": 0.75,
+  "storage_time": { "type": "constant", "params": { "value": 4.0 } },
   "single_short_time": { "type": "normal", "params": { "mean": 6.0, "std_dev": 1.0 } },
   "single_long_time": { "type": "lognormal", "params": { "mu": 3.4, "sigma": 0.2 } },
   "multi_short_time": { "type": "uniform", "params": { "min": 10.0, "max": 20.0 } },

@@ -18,11 +18,12 @@ impl Parameters {
         self.b2b_time + self.i2i_time
     }
 
-    /// Sum of the duration knobs an experiment can spend NOT moving: the four
-    /// node-execution means plus `downtime`. Downtime counts because a failed
-    /// node holds the sample as surely as a running one does.
+    /// Sum of the duration knobs an experiment can spend NOT moving: the five node-execution
+    /// means (storage and the four processing classes) plus `downtime`. Downtime counts because a
+    /// failed node holds the sample as surely as a running one does.
     pub fn processing_time_total(&self) -> f64 {
-        self.single_short_time.mean()
+        self.storage_time.mean()
+            + self.single_short_time.mean()
             + self.single_long_time.mean()
             + self.multi_short_time.mean()
             + self.multi_long_time.mean()
@@ -45,7 +46,7 @@ impl Parameters {
     /// transit instant, 1 makes processing instant.
     ///
     /// Each group is rescaled by a single factor, so the mix WITHIN a group
-    /// (`b2b:i2i`, and the four node times against each other) is preserved.
+    /// (`b2b:i2i`, and the five node times against each other) is preserved.
     pub fn set_transit_fraction(&mut self, f: f64) {
         let f = f.clamp(0.0, 1.0);
         let budget = self.transit_time_total() + self.processing_time_total();
@@ -67,7 +68,7 @@ impl Parameters {
         }
     }
 
-    /// Scale the four node times and `downtime` to sum to `target`.
+    /// Scale the five node times and `downtime` to sum to `target`.
     // ponytail: scaling collapses each node time to a constant at its scaled
     // mean — a non-constant shape is lost. Fine for a ratio sweep (only the
     // mean enters T/P); give `TimingDistribution` a `scaled()` if a sweep ever
@@ -75,27 +76,29 @@ impl Parameters {
     fn rescale_processing(&mut self, target: f64) {
         let cur = self.processing_time_total();
         let k = if cur > 0.0 { target / cur } else { 0.0 };
-        let fallback = target / 5.0;
+        let fallback = target / 6.0;
         self.downtime = if cur > 0.0 { self.downtime * k } else { fallback };
         for (field, mean) in self.node_time_means() {
             *field = TimingDistribution::constant(if cur > 0.0 { mean * k } else { fallback });
         }
     }
 
-    /// The four node-time fields paired with their current means, so a rescale
+    /// The five node-time fields paired with their current means, so a rescale
     /// reads every mean before it overwrites any of them.
-    fn node_time_means(&mut self) -> [(&mut TimingDistribution, f64); 4] {
+    fn node_time_means(&mut self) -> [(&mut TimingDistribution, f64); 5] {
         let means = [
+            self.storage_time.mean(),
             self.single_short_time.mean(),
             self.single_long_time.mean(),
             self.multi_short_time.mean(),
             self.multi_long_time.mean(),
         ];
         [
-            (&mut self.single_short_time, means[0]),
-            (&mut self.single_long_time, means[1]),
-            (&mut self.multi_short_time, means[2]),
-            (&mut self.multi_long_time, means[3]),
+            (&mut self.storage_time, means[0]),
+            (&mut self.single_short_time, means[1]),
+            (&mut self.single_long_time, means[2]),
+            (&mut self.multi_short_time, means[3]),
+            (&mut self.multi_long_time, means[4]),
         ]
     }
 }

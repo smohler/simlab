@@ -144,5 +144,13 @@ export function readParamsFile(text: string): ParamsRead | ParamsError {
     report(read, s, raw, named);
     read.patch[key] = v;
   }
+  olderStorageTime(read.patch);
   return read;
+}
+
+// A file without `storage_time` predates it: storage and Single/Short shared `single_short_time`,
+// so storage takes that value, as the engine reads such a file (crates/model/src/parameters/serde.rs).
+function olderStorageTime(patch: Record<string, Value>): void {
+  const shared = patch.single_short_time;
+  if (shared !== undefined && !("storage_time" in patch)) patch.storage_time = structuredClone(shared);
 }

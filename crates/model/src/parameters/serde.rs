@@ -16,7 +16,37 @@
 //! fields were three components here.
 
 use super::types::Parameters;
+use crate::distributions::TimingDistribution;
 use std::path::PathBuf;
+
+impl serde::Serialize for Parameters {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Parameters::serialize(self, s)
+    }
+}
+
+/// Every door reads a `Parameters` here: the derived reader, then the one rule for a file that
+/// predates `storage_time` ([`older_storage_time`]).
+impl<'de> serde::Deserialize<'de> for Parameters {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let mut p = Parameters::deserialize(d)?;
+        older_storage_time(&mut p);
+        Ok(p)
+    }
+}
+
+/// A file that states no `storage_time` was written when storage and Single/Short shared one bin,
+/// `single_short_time`: storage takes that bin's value, so the file runs exactly as it did. The
+/// value is copied, never linked, so changing Single/Short's time later leaves storage alone.
+fn older_storage_time(p: &mut Parameters) {
+    let unstated = matches!(
+        p.storage_time,
+        TimingDistribution::Full { params: crate::distributions::DistributionParams::Constant { value }, .. } if value.is_nan()
+    );
+    if unstated {
+        p.storage_time = p.single_short_time.clone();
+    }
+}
 
 impl Parameters {
     pub fn from_file(path: &PathBuf) -> Result<Self, String> {

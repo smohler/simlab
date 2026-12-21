@@ -8,11 +8,20 @@ pub const SIM_CLOCK_RATIO: f64 = 0.1;
 /// Simulation runs for one wall‐clock week (in simulated minutes).
 pub const SIM_DURATION_MINUTES: f64 = 7.0 * 24.0 * 60.0;
 
+/// `remote = "Self"`: the derives become `Parameters::serialize`/`deserialize`, and `serde.rs`
+/// implements the traits through them, so a file that predates `storage_time` is read by one rule
+/// on every door (`serde.rs`, `older_storage_time`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, remote = "Self")]
 pub struct Parameters {
     pub b2b_time: f64,
     pub i2i_time: f64,
+    /// Minutes at storage: each plate's retrieval and return. A file without it times storage by
+    /// its `single_short_time`, the one bin the two shared before Single/Short became a
+    /// processing class, so it runs as it did (`serde.rs`).
+    #[serde(default = "crate::parameters::defaults::unstated_storage_time")]
+    pub storage_time: TimingDistribution,
+    /// Minutes on a Single/Short processing instrument (a plate reader, say).
     pub single_short_time: TimingDistribution,
     pub single_long_time: TimingDistribution,
     pub multi_short_time: TimingDistribution,

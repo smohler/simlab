@@ -21,10 +21,10 @@ export interface ClassRow {
   timeKey: string | null;
 }
 
-/** Storage, the four classes of the 2x2, trash. Single/Short shares storage's time setting (the
- * engine's `single_short_time` bin); the random layout holds it only when its share is above 0. */
+/** Storage, the four classes of the 2x2, trash, each timed by its own setting. The random layout
+ * holds Single/Short only when its share is above 0. */
 export const CLASS_ROWS: readonly ClassRow[] = [
-  { id: "st", name: "Storage", example: "Plate hotel", timeKey: "single_short_time" },
+  { id: "st", name: "Storage", example: "Plate hotel", timeKey: "storage_time" },
   { id: "ss", name: "Single/Short", example: "Plate reader", timeKey: "single_short_time" },
   { id: "sl", name: "Single/Long", example: "Incubator", timeKey: "single_long_time" },
   { id: "ms", name: "Multi/Short", example: "Centrifuge", timeKey: "multi_short_time" },

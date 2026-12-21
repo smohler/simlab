@@ -48,6 +48,7 @@ fn recorded_idle_accounts_for_observed_waiting() {
 
     // Largest per-visit processing time the config can draw, plus staging.
     let max_proc = [
+        p.storage_time.mean(),
         p.single_short_time.mean(),
         p.single_long_time.mean(),
         p.multi_short_time.mean(),

@@ -1,4 +1,4 @@
-//! The transit/processing split: `T = b2b + i2i`, `P = 4 node means + downtime`, and the
+//! The transit/processing split: `T = b2b + i2i`, `P = 5 node means (storage and the four processing classes) + downtime`, and the
 //! `transit_fraction` setter that moves the split while holding the time budget.
 
 use crate::distributions::TimingDistribution as TD;
@@ -9,6 +9,7 @@ fn timed(b2b: f64, i2i: f64, node: f64, downtime: f64) -> Parameters {
     Parameters {
         b2b_time: b2b,
         i2i_time: i2i,
+        storage_time: TD::constant(node),
         single_short_time: TD::constant(node),
         single_long_time: TD::constant(node),
         multi_short_time: TD::constant(node),
@@ -23,7 +24,7 @@ fn timed(b2b: f64, i2i: f64, node: f64, downtime: f64) -> Parameters {
 #[test]
 fn the_totals_sum_hops_and_node_means_plus_downtime() {
     assert_eq!(timed(3.0, 1.0, 0.0, 0.0).transit_time_total(), 4.0);
-    assert_eq!(timed(0.0, 0.0, 10.0, 60.0).processing_time_total(), 100.0, "4 x 10 + 60");
+    assert_eq!(timed(0.0, 0.0, 10.0, 60.0).processing_time_total(), 110.0, "5 x 10 + 60");
     let mut p = timed(0.0, 0.0, 5.0, 0.0);
     let constant = p.processing_time_total();
     p.single_short_time = TD::Full {
@@ -36,7 +37,7 @@ fn the_totals_sum_hops_and_node_means_plus_downtime() {
 /// `T / (T + P)`, in [0, 1], at its endpoints exactly, and 0 rather than NaN untimed.
 #[test]
 fn transit_fraction_is_t_over_t_plus_p() {
-    assert!((timed(3.0, 1.0, 2.0, 8.0).transit_fraction() - 0.2).abs() < 1e-12, "4 / (4 + 16)");
+    assert!((timed(3.0, 1.0, 2.0, 8.0).transit_fraction() - 4.0 / 22.0).abs() < 1e-12, "4 / (4 + 18)");
     assert_eq!(timed(5.0, 5.0, 0.0, 0.0).transit_fraction(), 1.0);
     assert_eq!(timed(0.0, 0.0, 10.0, 60.0).transit_fraction(), 0.0);
     assert_eq!(timed(0.0, 0.0, 0.0, 0.0).transit_fraction(), 0.0);

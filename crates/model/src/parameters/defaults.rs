@@ -3,6 +3,7 @@ use crate::distributions::TimingDistribution;
 /// Default simulation parameter values (all times in minutes).
 pub const DEFAULT_B2B_TIME: f64 = 2.0;
 pub const DEFAULT_I2I_TIME: f64 = 0.5;
+pub const DEFAULT_STORAGE_TIME: f64 = 5.0;
 pub const DEFAULT_SINGLE_SHORT_TIME: f64 = 5.0;
 pub const DEFAULT_SINGLE_LONG_TIME: f64 = 30.0;
 pub const DEFAULT_MULTI_SHORT_TIME: f64 = 15.0;
@@ -177,6 +178,16 @@ pub fn default_periodic_period() -> f64 {
 /// `periodic_period`.
 pub fn default_periodic_period_max() -> f64 {
     0.0
+}
+
+pub fn default_timing_storage() -> TimingDistribution {
+    TimingDistribution::constant(DEFAULT_STORAGE_TIME)
+}
+
+/// What a file that states no `storage_time` reads as until `serde.rs` replaces it with the file's
+/// `single_short_time`: a constant no JSON can spell (NaN), so it is never mistaken for a value.
+pub fn unstated_storage_time() -> TimingDistribution {
+    TimingDistribution::constant(f64::NAN)
 }
 
 pub fn default_timing_single_short() -> TimingDistribution {

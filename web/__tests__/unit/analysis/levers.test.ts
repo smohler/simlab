@@ -38,6 +38,13 @@ describe("one change at a time", () => {
     expect(bench.job!.seed).toBe(42);
   });
 
+  // Storage and Single/Short have a time each (#129): "faster instruments" names both, as it
+  // scales a declared lab's storage and a file's retrievals and returns.
+  it("speeds storage and Single/Short each by its own time", () => {
+    const fast = levers(base({}, { single_short_time: 10 })).find((l) => l.id === "faster")!;
+    expect([fast.job!.params.storage_time, fast.job!.params.single_short_time]).toEqual([{ type: "constant", params: { value: 4 } }, 8]);
+  });
+
   it("offers mixed benches to a lab already specialized, and nothing for failures at zero", () => {
     const ls = levers(base({}, { dist_balance: 1, fail_rate: 0 }));
     expect(ls[5].name).toBe("Mixed benches");

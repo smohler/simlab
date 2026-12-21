@@ -178,9 +178,10 @@ fn polling(p: &Parameters, time_factor: f64) -> u64 {
 }
 
 /// The quickest instrument this facility has, by mean: the poll interval is charged per
-/// operation, so the shortest one is where it bites first.
+/// operation, so the shortest one is where it bites first. Storage, not Single/Short: the fleet
+/// builds no Single/Short device.
 fn shortest_operation(p: &Parameters) -> f64 {
-    [&p.single_short_time, &p.single_long_time, &p.multi_short_time, &p.multi_long_time]
+    [&p.storage_time, &p.single_long_time, &p.multi_short_time, &p.multi_long_time]
         .iter()
         .map(|d| d.mean())
         .fold(f64::INFINITY, f64::min)

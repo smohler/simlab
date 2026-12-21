@@ -214,3 +214,21 @@ fn node_type_ratios_take_a_sixth_share_for_single_short_and_write_five_without_i
         assert!(load("badratios", bad).unwrap_err().contains("node_type_ratios has"), "{bad}");
     }
 }
+
+/// Storage and Single/Short have a time each: a reader is timed without re-timing storage. A file
+/// that predates `storage_time` times storage by its `single_short_time`, the bin the two shared,
+/// so it runs as before; the value is copied, so Single/Short's time moves alone afterwards.
+#[test]
+fn storage_has_its_own_time_and_an_older_file_times_it_by_single_short() {
+    use crate::graph::{SINGLE_SHORT_TRAITS, STORAGE_TRAITS};
+    let both = load("st2", r#"{"storage_time": 2.0, "single_short_time": 9.0}"#).unwrap();
+    assert_eq!((STORAGE_TRAITS.processing_time(&both), SINGLE_SHORT_TRAITS.processing_time(&both)), (2.0, 9.0));
+    let mut old = load("st1", r#"{"single_short_time": 7.0}"#).unwrap();
+    assert_eq!((old.storage_time.mean(), old.single_short_time.mean()), (7.0, 7.0));
+    old.single_short_time = crate::distributions::TimingDistribution::constant(1.0);
+    assert_eq!(STORAGE_TRAITS.processing_time(&old), 7.0);
+    let d = Parameters::default();
+    assert_eq!((d.storage_time.mean(), load("st0", "{}").unwrap().storage_time.mean()), (DEFAULT_STORAGE_TIME, DEFAULT_SINGLE_SHORT_TIME));
+    let again: Parameters = serde_json::from_value(serde_json::to_value(&both).unwrap()).unwrap();
+    assert_eq!((again.storage_time.mean(), again.single_short_time.mean()), (2.0, 9.0), "written and read back");
+}

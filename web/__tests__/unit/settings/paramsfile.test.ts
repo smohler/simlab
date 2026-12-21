@@ -61,6 +61,17 @@ describe("reading a params.json", () => {
     expect(getValue("steps_distribution")).toBeNull();
   });
 
+  // Storage got its own time (#129): a file without it times storage by single_short_time, the bin
+  // the two shared, as the engine reads it; a file with both keeps each.
+  it("reads an older file's single_short_time as storage's time too, and keeps a stated storage_time", () => {
+    loadParamsFile('{ "single_short_time": 7 }');
+    expect(getValue("storage_time")).toEqual({ type: "constant", params: { value: 7 } });
+    loadParamsFile('{ "storage_time": 2, "single_short_time": 9 }');
+    expect([getValue("storage_time"), getValue("single_short_time")]).toEqual([
+      { type: "constant", params: { value: 2 } }, { type: "constant", params: { value: 9 } },
+    ]);
+  });
+
   // Single/Short is the instrument mix's sixth share (`parameters/ratios.rs`): five read it as 0.
   it("reads five instrument shares with Single/Short at 0, and takes a sixth", () => {
     loadParamsFile('{ "node_type_ratios": [0.4, 0.2, 0.2, 0.1, 0.1] }');

@@ -48,6 +48,7 @@ static REGISTRY: &[&dyn Tunable] = &[
     &timing::I2iTime,
     &timing::Downtime,
     &timing::TransitFraction,
+    &timing::StorageTime,
     &timing::SingleShortTime,
     &timing::SingleLongTime,
     &timing::MultiShortTime,

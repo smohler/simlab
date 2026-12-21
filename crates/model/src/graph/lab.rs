@@ -182,7 +182,8 @@ fn bin(traits: NodeTraits, params: &Parameters) -> TimingDistribution {
     use NodeCapacity::{MultiSample, SingleSample, Storage, Trash};
     use NodeDuration::{LongDuration, ShortDuration};
     match (traits.capacity, traits.duration) {
-        (SingleSample, ShortDuration) | (Storage, _) => params.single_short_time.clone(),
+        (Storage, _) => params.storage_time.clone(),
+        (SingleSample, ShortDuration) => params.single_short_time.clone(),
         (SingleSample, LongDuration) => params.single_long_time.clone(),
         (MultiSample, ShortDuration) => params.multi_short_time.clone(),
         (MultiSample, LongDuration) => params.multi_long_time.clone(),

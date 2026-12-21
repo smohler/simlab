@@ -74,7 +74,8 @@ impl NodeTraits {
     pub fn processing_time(&self, params: &crate::parameters::Parameters) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample | Storage => self.processing_time_single(params),
+            SingleSample => self.processing_time_single(params),
+            Storage => params.storage_time.mean(),
             MultiSample => self.processing_time_multi(params),
             Trash => 1.0,
         }
@@ -104,7 +105,8 @@ impl NodeTraits {
     ) -> f64 {
         use NodeCapacity::*;
         match self.capacity {
-            SingleSample | Storage => self.sample_time_single(params, rng),
+            SingleSample => self.sample_time_single(params, rng),
+            Storage => params.storage_time.sample(rng),
             MultiSample => self.sample_time_multi(params, rng),
             Trash => 1.0,
         }
@@ -147,16 +149,15 @@ impl NodeTraits {
     }
 }
 
-/// Standard storage node traits (experiments start and end here). Its duration is only the
-/// bin its minutes default to: `single_short_time`, the storage bin before Single/Short became a
-/// processing class, so every parameters file times storage as it always did.
+/// Standard storage node traits (experiments start and end here). Its minutes default to
+/// `storage_time`; its duration is only a placeholder, read by nothing.
 pub const STORAGE_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::Storage,
     duration: NodeDuration::ShortDuration,
 };
 
 /// Single/Short: a processing class (a plate reader that reads one plate in minutes), not
-/// storage. Its default minutes share the `single_short_time` bin with storage's.
+/// storage. Its minutes default to `single_short_time`; storage has its own, `storage_time`.
 pub const SINGLE_SHORT_TRAITS: NodeTraits = NodeTraits {
     capacity: NodeCapacity::SingleSample,
     duration: NodeDuration::ShortDuration,
