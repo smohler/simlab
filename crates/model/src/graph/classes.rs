@@ -11,8 +11,9 @@ pub const NO_TRASH: &str = "the lab has no trash instrument; every lab needs one
 
 /// Why a lab with no measurement station is refused a GENERATED week, which measures every
 /// experiment. An experiment file needs one only for an entry that is measured, and is refused
-/// by that entry instead (`protocol::scenario`).
-pub const NO_MEASUREMENT: &str = "the lab has no single/long instrument; every generated experiment is measured at one (add one, or give an experiment file whose entries say \"measure\": [])";
+/// by that entry instead (`protocol::scenario`). Every remedy is named, `[lab] measure` among them
+/// (#138: a lab of readers that named none was told only to add a Single/Long).
+pub const NO_MEASUREMENT: &str = "the lab has no single/long instrument, where a generated experiment is measured unless the lab names the types that measure (add one, name them in its [lab] table, e.g. measure = [\"Plate reader\"], or give an experiment file whose entries say \"measure\": [])";
 
 /// Whether the random layout holds a trash instrument, without building edges: exactly what
 /// `Graph::build(params)` holds (`build_matches_the_parameters` pins the two together).

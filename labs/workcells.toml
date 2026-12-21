@@ -30,6 +30,8 @@
 
 [lab]
 name = "Three identical workcells"
+# The Reader measures a generated experiment; an experiment file names its own measurement.
+measure = ["Plate reader"]
 
 [transit]
 within_bench = 0.5
