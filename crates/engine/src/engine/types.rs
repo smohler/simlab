@@ -269,11 +269,3 @@ impl Outcome {
         self.finish - self.requested
     }
 }
-
-pub(super) struct VisitCounts {
-    pub staging: f64,
-    pub liquid: f64,
-    pub incubate: f64,
-    pub measurement: f64,
-    pub total: f64,
-}

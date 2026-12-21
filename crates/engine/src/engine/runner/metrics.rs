@@ -63,7 +63,7 @@ fn summarize(experiments: Vec<Outcome>, params: &Parameters, graph: &Graph, busy
     let failures = collect_failures(&experiments);
     let drift = super::drift::calendar_drift(graph, &experiments, &failures, busy);
     let (class_use, type_use) = std::mem::take(&mut metrics.split);
-    let mut results = build_results_from_metrics(metrics, experiments, failures, params);
+    let mut results = build_results_from_metrics(metrics, experiments, failures);
     results.timeline = timeline;
     (results.class_use, results.type_use) = (class_use, type_use);
     results.hours = params.hours();
@@ -97,10 +97,9 @@ fn split(graph: &Graph, node_busy: &[f64], span: f64) -> Split {
     (super::classuse::class_use(graph, node_busy, span), super::classuse::type_use(graph, node_busy, span))
 }
 
-fn build_results_from_metrics(m: MetricBundle, experiments: Vec<Outcome>, failures: Vec<Failure>,
-    params: &Parameters) -> Results {
+fn build_results_from_metrics(m: MetricBundle, experiments: Vec<Outcome>, failures: Vec<Failure>) -> Results {
     build_results(m.total, m.completed, m.rerouted, m.avg_time, m.avg_idle_time, m.avg_backlog_time,
-        m.execution_efficiency, m.facility_utilization, m.avg_complexity, m.sim_span, m.instruments, experiments, failures, params)
+        m.execution_efficiency, m.facility_utilization, m.avg_complexity, m.sim_span, m.instruments, experiments, failures)
 }
 
 fn compute_sim_span(experiments: &[Outcome]) -> f64 {

@@ -95,3 +95,15 @@ fn a_single_short_share_lays_out_single_short_instruments_apart_from_storage() {
     }
     assert_eq!(Parameters::default().node_types(), default_node_types());
 }
+
+/// Storage and trash, which work on no plate, are named by their role alone, the four processing
+/// classes as capacity x duration; and each of the four is a processing instrument, Single/Long
+/// included, since whether its visit measures is the route's to say.
+#[test]
+fn classes_are_named_and_given_roles_consistently() {
+    let names: Vec<String> = every_class().iter().map(|t| t.display_name()).collect();
+    assert_eq!(names, ["Storage", "Single/Short", "Single/Long", "Multi/Short", "Multi/Long", "Trash"]);
+    let roles: Vec<NodeRole> = every_class().iter().map(|t| t.role()).collect();
+    use NodeRole::{Processing, Storage, Trash};
+    assert_eq!(roles, [Storage, Processing, Processing, Processing, Processing, Trash]);
+}

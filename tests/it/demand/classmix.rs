@@ -60,7 +60,7 @@ fn a_random_layout_draws_step_classes_in_the_class_mix() {
     let mix = [1.0, 2.0, 1.0, 0.0];
     let p = Parameters { bpa_num: 10, ipb_num: 10, node_type_ratios: [0.15, 0.1, 0.5, 0.15, 0.1, 0.0], class_mix: mix, ..wide(2500) };
     let nodes = Graph::build(&p).nodes;
-    let (long, all) = (nodes.iter().filter(|n| n.traits == MEASUREMENT_TRAITS).count(), nodes.iter().filter(|n| matches!(n.traits.role(), NodeRole::Measurement | NodeRole::Processing)).count());
+    let (long, all) = (nodes.iter().filter(|n| n.traits == MEASUREMENT_TRAITS).count(), nodes.iter().filter(|n| n.traits.role() == NodeRole::Processing).count());
     assert!(long * 3 < all, "precondition: Single/Long holds {long} of {all} instruments, well under its quarter share");
     assert_follows_mix(&step_classes(&simlab::demand::generate(&p, 11)), mix);
 }

@@ -26,11 +26,12 @@ pub struct NodeTraits {
     pub duration: NodeDuration,
 }
 
-/// Semantic role for special node types in the facility.
+/// What an instrument is for, read off its capacity alone: storage, trash, or processing. Whether
+/// a Single/Long visit is a measurement or an incubation is a property of the route, never of the
+/// node (see [`MEASUREMENT_TRAITS`]), so there is no measurement role.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NodeRole {
     Storage,
-    Measurement,
     Processing,
     Trash,
 }
@@ -56,10 +57,11 @@ impl NodeTraits {
         }
     }
 
-    /// Display name for this trait combination; storage is named by its role alone.
+    /// Display name for this trait combination: capacity x duration for the four processing
+    /// classes, and storage and trash, which work on no plate, by their role alone.
     pub fn display_name(&self) -> String {
         match self.capacity {
-            NodeCapacity::Storage => self.capacity_name().to_string(),
+            NodeCapacity::Storage | NodeCapacity::Trash => self.capacity_name().to_string(),
             _ => format!("{}/{}", self.capacity_name(), self.duration_name()),
         }
     }
@@ -136,15 +138,12 @@ impl NodeTraits {
         }
     }
 
-    /// Identify the semantic role of this trait combination.
+    /// What this instrument is for: storage, trash, or processing (all four classes of the 2x2).
     pub fn role(&self) -> NodeRole {
-        use NodeCapacity::*;
-        use NodeDuration::*;
-        match (self.capacity, self.duration) {
-            (Storage, _) => NodeRole::Storage,
-            (SingleSample, LongDuration) => NodeRole::Measurement,
-            (Trash, _) => NodeRole::Trash,
-            _ => NodeRole::Processing,
+        match self.capacity {
+            NodeCapacity::Storage => NodeRole::Storage,
+            NodeCapacity::Trash => NodeRole::Trash,
+            NodeCapacity::SingleSample | NodeCapacity::MultiSample => NodeRole::Processing,
         }
     }
 }

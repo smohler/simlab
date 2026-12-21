@@ -13,7 +13,6 @@ use crate::parameters::Parameters;
 use crate::paths::{self, Busy, Failure};
 use crate::scheduler::Scheduler;
 use crate::transport::{Clock, Devices, Local, Virtual};
-use super::bounds::validate_bounds;
 use super::core::{self, Setup};
 use metrics::finalize_results;
 use results::{build_results, collect_failures};

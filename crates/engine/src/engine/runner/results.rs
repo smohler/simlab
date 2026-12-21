@@ -1,7 +1,7 @@
-//! `Results` assembly and bounds validation. Split out of `engine/runner.rs`
-//! (C7): that file was 370 LOC against the 250 limit. Pure move — the argument
-//! order, the struct literal and the `validate_bounds` call are unchanged, only
-//! relocated.
+//! `Results` assembly. Split out of `engine/runner.rs` (C7): that file was 370 LOC against
+//! the 250 limit. Pure move — the argument order and the struct literal are unchanged, only
+//! relocated. The `validate_bounds` call it carried checked nothing and is gone with `bounds.rs`
+//! (#139).
 
 use super::*;
 
@@ -20,9 +20,8 @@ pub(super) fn build_results(
     total_instruments: usize,
     experiments: Vec<Outcome>,
     failures: Vec<paths::Failure>,
-    params: &Parameters,
 ) -> Results {
-    let results = create_results_struct(
+    create_results_struct(
         total,
         completed,
         rerouted,
@@ -36,9 +35,7 @@ pub(super) fn build_results(
         total_instruments,
         experiments,
         failures,
-    );
-    validate_bounds(&results, params);
-    results
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
