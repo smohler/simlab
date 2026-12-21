@@ -66,7 +66,7 @@ pub fn run(req: &DeployRequest) -> Result<DeployOutput, String> {
     crate::labweek::check_layout(&req.params)?;
     let which = fidelity::deploy::parse(&req.verb)?;
     let events = demand::generate(&req.params, req.seed);
-    let spec = fidelity::spec(&req.params, req.seed, req.time_factor, req.time_budget_secs)?;
+    let spec = fidelity::spec(&req.params, req.seed, req.time_factor, req.time_budget_secs);
     let (record, message) = fidelity::deploy::perform(which, &events, &spec)?;
     Ok(DeployOutput {
         verb: which.name().to_string(),

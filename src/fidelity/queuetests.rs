@@ -55,7 +55,7 @@ fn tiny() -> Parameters {
 fn a_cloud_run_reports_one_row_per_experiment() {
     let params = tiny();
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
 
     let run = run(&params, &events, &spec, always(json(DONE))).expect("the stub completes");
 
@@ -77,7 +77,7 @@ fn a_cloud_run_reports_one_row_per_experiment() {
 fn a_cloud_run_carries_the_transports_own_count_of_unanswered_operations() {
     let params = tiny();
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
 
     let run = run(&params, &events, &spec, always(json(DONE))).expect("the stub completes");
 
@@ -93,7 +93,7 @@ fn a_cloud_run_carries_the_transports_own_count_of_unanswered_operations() {
 fn a_refusing_queue_ends_the_run_instead_of_reporting_it() {
     let params = tiny();
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
     let refuses = always("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n".to_string());
 
     let why = run(&params, &events, &spec, refuses).expect_err("a refused fleet is an error");
@@ -120,7 +120,7 @@ const REFUSED: &str = r#"{"task_id":"t","workflow_id":"w","status":"failed",
 fn a_cloud_run_reports_the_failures_the_walk_recorded() {
     let params = tiny();
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
     let nodes = Graph::build(&params).nodes.len();
 
     let run = run(&params, &events, &spec, always(json(REFUSED))).expect("a refusal is no error");
@@ -140,7 +140,7 @@ fn a_cloud_run_reports_the_failures_the_walk_recorded() {
 fn a_host_fail_rate_draws_nothing_under_cloud() {
     let params = Parameters { fail_rate: 0.2, ..tiny() };
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
 
     let run = run(&params, &events, &spec, always(json(DONE))).expect("the stub completes");
 
@@ -155,7 +155,7 @@ fn a_host_fail_rate_draws_nothing_under_cloud() {
 fn a_cloud_run_reports_the_utilization_series() {
     let params = tiny();
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
 
     let run = run(&params, &events, &spec, always(json(DONE))).expect("the stub completes");
 
@@ -199,9 +199,9 @@ fn an_empty_port_is_no_fleet() {
 #[test]
 fn the_workflow_id_names_the_policy_as_well_as_the_seed() {
     let params = Parameters { scheduler_type: "edf".to_string(), ..tiny() };
-    let spec = crate::fidelity::spec(&params, 11, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 11, 1.0, 0);
     assert_eq!(super::super::workflow(&spec), "simtile-edf-11");
-    let other = crate::fidelity::spec(&Parameters { scheduler_type: "hrrn".into(), ..tiny() }, 11, 1.0, 0).unwrap();
+    let other = crate::fidelity::spec(&Parameters { scheduler_type: "hrrn".into(), ..tiny() }, 11, 1.0, 0);
     assert_ne!(super::super::workflow(&spec), super::super::workflow(&other), "one seed, two policies, two workflows");
 }
 
@@ -211,7 +211,7 @@ fn the_workflow_id_names_the_policy_as_well_as_the_seed() {
 fn a_cloud_run_refuses_an_unknown_policy_instead_of_ranking_greedily() {
     let params = Parameters { scheduler_type: "edff".to_string(), ..tiny() };
     let events = crate::demand::generate(&params, 7);
-    let spec = crate::fidelity::spec(&params, 7, 1.0, 0).unwrap();
+    let spec = crate::fidelity::spec(&params, 7, 1.0, 0);
     let why = run(&params, &events, &spec, always(json(DONE))).expect_err("'edff' is not a policy");
     assert!(why.contains("edff"), "{why}");
 }

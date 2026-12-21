@@ -19,7 +19,7 @@ use simlab::fidelity::{self, Fidelity, deploy};
 pub(crate) fn dispatch_deploy(params: &parameters::Parameters, cli: &Cli, verb: deploy::Verb) {
     let (_, events) = build_scenario(params, cli);
     let spec = fidelity::spec(params, cli.seed, cli.time_factor(), cli.time_budget_secs());
-    match spec.and_then(|spec| deploy::run(verb, &events, &spec)) {
+    match deploy::run(verb, &events, &spec) {
         Ok(line) => println!("{line}"),
         Err(e) => { eprintln!("Error: {e}"); std::process::exit(1); }
     }
@@ -36,7 +36,7 @@ pub(crate) fn dispatch_detach(params: &parameters::Parameters, cli: &Cli) {
     crate::params::refuse_unorderable_week(params, cli);
     let (_, events) = build_scenario(params, cli);
     let spec = fidelity::spec(params, cli.seed, cli.time_factor(), cli.time_budget_secs());
-    match spec.and_then(|spec| fidelity::host::detach(params, &events, &spec)) {
+    match fidelity::host::detach(params, &events, &spec) {
         Ok(line) => println!("{line}"),
         Err(e) => { eprintln!("Error: {e}"); std::process::exit(1); }
     }

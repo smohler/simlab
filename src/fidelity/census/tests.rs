@@ -26,11 +26,11 @@ fn one(device: &str, device_type: &str) -> Registered {
 /// restates the guest's vocabulary, so each entry must read back as the slot it stands for.
 #[test]
 fn every_class_the_fleet_registers_reads_back_as_the_slot_it_stands_for() {
-    for (slot, traits) in default_node_types().iter().enumerate() {
+    for (slot, traits) in slots().iter().enumerate() {
         let read = device_kind(SLOT_NAMES[slot]).expect("the host must know its own classes");
         assert_eq!(read, *traits, "slot {slot} is '{}', which is another slot", SLOT_NAMES[slot]);
     }
-    assert_eq!(SLOT_NAMES.len(), default_node_types().len(), "one name per slot");
+    assert_eq!(SLOT_NAMES.len(), slots().len(), "one name per slot");
 }
 
 #[test]
@@ -170,13 +170,16 @@ fn the_guests_own_json_parses_into_the_census() {
     assert_eq!(VERB, "--devices", "the flag `input.rs` parses; the two cannot import each other");
 }
 
-/// The fleet builds no Single/Short device, so a share of it is refused by name before anything is
-/// staged, rather than dropped into a fleet this run's graph is not; five shares travel as given.
+/// A Single/Short share travels to the fleet, and a fleet built for that facility, its readers
+/// registered under the class's own name, dispatches; five shares travel as five.
 #[test]
-fn a_single_short_share_the_fleet_cannot_build_is_refused() {
-    let p = Parameters { node_type_ratios: [0.2, 0.2, 0.2, 0.2, 0.1, 0.1], ..Default::default() };
-    let e = fleet_ratios(&p).expect_err("no Single/Short device");
-    assert!(e.contains("no Single/Short instrument") && e.contains("node_type_ratios"), "{e}");
-    assert_eq!(crate::fidelity::spec(&p, 7, 1.0, 60).unwrap_err(), e);
-    assert_eq!(fleet_ratios(&Parameters::default()), Ok([0.2; 5]));
+fn a_single_short_share_reaches_the_fleet_and_its_census_agrees() {
+    let p = Parameters { bpa_num: 2, ipb_num: 10, node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..Default::default() };
+    assert_eq!(crate::fidelity::spec(&p, 7, 1.0, 60).node_type_ratios, p.node_type_ratios);
+    let graph = Graph::build(&p);
+    let fleet = census_of(&graph);
+    assert!(fleet.iter().any(|r| r.device_type == "Single/Short"), "the layout holds readers");
+    assert_eq!(compare(&graph, &fleet), Ok(()));
+    let wire = serde_json::to_value(crate::fidelity::spec(&Parameters::default(), 7, 1.0, 60)).unwrap();
+    assert_eq!(wire["node_type_ratios"].as_array().map(Vec::len), Some(5));
 }

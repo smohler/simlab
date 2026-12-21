@@ -84,6 +84,6 @@ fn a_request_carrying_only_params_and_a_verb_takes_the_clis_defaults() {
 #[test]
 fn the_clocks_the_request_states_are_the_ones_that_travel() {
     let asked = DeployRequest { time_factor: 20.0, time_budget_secs: 90, ..asking("up") };
-    let spec = fidelity::spec(&asked.params, asked.seed, asked.time_factor, asked.time_budget_secs).unwrap();
+    let spec = fidelity::spec(&asked.params, asked.seed, asked.time_factor, asked.time_budget_secs);
     assert_eq!((spec.time_factor, spec.time_budget_secs), (20.0, 90));
 }

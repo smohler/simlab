@@ -83,15 +83,18 @@ pub const POLICY_POLL_MS: u64 = 100;
 /// clocks ride along: the bridge cannot turn host durations into real sleeps
 /// without `time_factor` (real ms per simulated minute), nor clamp N without
 /// `time_budget_secs`. `sim_duration` is RESOLVED, never the raw `Option`.
-/// The `[f64; 5]` array is positional and load-bearing (the fleet lays out five classes and no
-/// Single/Short) — see `fidelity::spec`, which fills it.
+/// `node_type_ratios` is positional and load-bearing — see `fidelity::spec`, which fills it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FacilitySpec {
     pub bpa_num: usize, pub ipb_num: usize, pub dist_balance: f64,
     pub storage_capacity: usize, pub fail_rate: f64, pub downtime: f64,
     pub sim_duration: f64, pub seed: u64, pub time_factor: f64,
-    pub time_budget_secs: u64, pub node_type_ratios: [f64; 5],
+    pub time_budget_secs: u64,
+    /// The instrument mix in its own wire form (`parameters::ratios`): five shares, or six with
+    /// Single/Short's, so a facility.json that gives Single/Short none is the one it was.
+    #[serde(with = "crate::parameters::ratios")]
+    pub node_type_ratios: [f64; 6],
     /// The step mix (`Parameters::class_mix`), in its own wire form (3 weights or 4), so the
     /// bridge draws a synthesized round's class by the host's weights (#135). `default` so an
     /// older facility.json still loads, with the default mix.

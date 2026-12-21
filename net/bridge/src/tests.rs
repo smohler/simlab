@@ -117,7 +117,7 @@ fn the_facility_spec_parses_and_tolerates_a_field_the_host_added_later() {
     assert_eq!((f.bpa_num, f.ipb_num, f.seed), (1, 1, 7));
     assert_eq!(f.time_factor, 2.0);
     assert_eq!(f.time_budget_secs, 60);
-    assert_eq!(f.node_type_ratios, [0.2; 5], "the layout mix must survive the boundary");
+    assert_eq!(f.node_type_ratios, [0.2, 0.2, 0.2, 0.2, 0.2, 0.0], "the layout mix must survive the boundary; five shares read Single/Short as 0");
     let future = SPEC.replace("{", r#"{"some_future_param":1.0,"#);
     input::facility(&write(&dir, "future.json", &future))
         .expect("an unknown host field must NOT break an older bridge");

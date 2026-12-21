@@ -28,7 +28,7 @@ fn dispatch_fidelity(params: &parameters::Parameters, cli: &Cli) {
     crate::params::refuse_unorderable_week(params, cli);
     let (_, events) = build_scenario(params, cli);
     let spec = fidelity::spec(params, cli.seed, cli.time_factor(), cli.time_budget_secs());
-    match spec.and_then(|spec| fidelity::run(params, &events, cli.fidelity, &spec)) {
+    match fidelity::run(params, &events, cli.fidelity, &spec) {
         Ok(run) => report_fidelity_run(&run, cli),
         Err(e) => { eprintln!("Error: {e}"); std::process::exit(1); }
     }

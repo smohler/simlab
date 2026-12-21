@@ -31,7 +31,7 @@ fn small() -> (Parameters, Vec<DemandEvent>) {
 }
 
 fn spec_for(p: &Parameters) -> FacilitySpec {
-    spec(p, 7, 1.0, 60).unwrap()
+    spec(p, 7, 1.0, 60)
 }
 
 /// The spec is what the far side reconstructs the facility from, so a field that
@@ -39,7 +39,7 @@ fn spec_for(p: &Parameters) -> FacilitySpec {
 #[test]
 fn the_spec_carries_the_resolved_window_the_seed_and_both_clocks() {
     let p = Parameters::default();
-    let s = spec(&p, 11, 5.0, 90).unwrap();
+    let s = spec(&p, 11, 5.0, 90);
     assert_eq!(s.sim_duration, p.duration(), "the RESOLVED window, not the raw Option");
     assert_eq!((s.seed, s.time_factor, s.time_budget_secs), (11, 5.0, 90));
     assert_eq!((s.bpa_num, s.ipb_num), (p.bpa_num, p.ipb_num));
@@ -98,15 +98,15 @@ fn a_poll_interval_longer_than_the_work_is_reported_beside_it() {
     let p = Parameters::default();
     // Set here rather than taken from `spec`, which since S-184 derives an interval that fits:
     // what `floor` reports is a property of the interval, not of what chose it.
-    let mut slow = spec(&p, 7, 1.0, 60).unwrap();
+    let mut slow = spec(&p, 7, 1.0, 60);
     slow.poll_interval_ms = 1000;
     let seen = floor(&p, &slow).expect("1000 min of idle per operation");
     assert_eq!(seen.minutes, 1000.0, "1000 ms at 1 ms per simulated minute");
     assert!(seen.shortest < seen.minutes, "the floor swamps a {}-minute step", seen.shortest);
 
-    let fast = FacilitySpec { poll_interval_ms: 1000, ..spec(&p, 7, 1000.0, 60).unwrap() };
+    let fast = FacilitySpec { poll_interval_ms: 1000, ..spec(&p, 7, 1000.0, 60) };
     assert!(floor(&p, &fast).is_none(), "1 simulated minute of polling is not the finding");
-    assert!(floor(&p, &spec(&p, 7, 0.0, 60).unwrap()).is_none(), "a zero factor is refused, not floored");
+    assert!(floor(&p, &spec(&p, 7, 0.0, 60)).is_none(), "a zero factor is refused, not floored");
 }
 
 /// S-184: the interval a fleet is DEPLOYED with is derived from the shortest operation the
@@ -116,14 +116,14 @@ fn a_poll_interval_longer_than_the_work_is_reported_beside_it() {
 #[test]
 fn the_poll_interval_is_derived_from_the_shortest_operation_and_the_clock() {
     let p = Parameters::default();
-    assert_eq!(spec(&p, 7, 20.0, 0).unwrap().poll_interval_ms, 100, "5 minutes at 20 ms a minute");
-    assert!(floor(&p, &spec(&p, 7, 20.0, 0).unwrap()).is_none(), "a fitted interval is not a finding");
+    assert_eq!(spec(&p, 7, 20.0, 0).poll_interval_ms, 100, "5 minutes at 20 ms a minute");
+    assert!(floor(&p, &spec(&p, 7, 20.0, 0)).is_none(), "a fitted interval is not a finding");
 
     let min = crate::protocol::MIN_POLL_INTERVAL_MS;
-    assert_eq!(spec(&p, 7, 1.0, 0).unwrap().poll_interval_ms, min, "5 real ms is a request storm");
-    assert_eq!(spec(&p, 7, f64::NAN, 0).unwrap().poll_interval_ms, min, "a NaN factor asks for nothing");
+    assert_eq!(spec(&p, 7, 1.0, 0).poll_interval_ms, min, "5 real ms is a request storm");
+    assert_eq!(spec(&p, 7, f64::NAN, 0).poll_interval_ms, min, "a NaN factor asks for nothing");
     let ceiling = crate::protocol::DEFAULT_POLL_INTERVAL_MS;
-    assert_eq!(spec(&p, 7, 1e9, 0).unwrap().poll_interval_ms, ceiling, "never slower than it used to be");
+    assert_eq!(spec(&p, 7, 1e9, 0).poll_interval_ms, ceiling, "never slower than it used to be");
 }
 
 /// And a run nothing rerouted has no latency on either side, so the difference is
@@ -142,7 +142,7 @@ fn discovery_is_unmeasured_when_neither_side_rerouted() {
 #[test]
 fn a_spec_written_before_the_poll_interval_existed_still_loads() {
     let p = Parameters::default();
-    let sent = spec(&p, 7, 1.0, 60).unwrap();
+    let sent = spec(&p, 7, 1.0, 60);
     let json = serde_json::to_string(&sent).expect("json");
     let older = json.replace(&format!(r#","poll_interval_ms":{}"#, sent.poll_interval_ms), "");
     assert!(!older.contains("poll_interval_ms"), "the field must be the one removed: {older}");
@@ -156,7 +156,7 @@ fn a_spec_written_before_the_poll_interval_existed_still_loads() {
 #[test]
 fn the_staged_spec_carries_the_policy_the_run_was_asked_for() {
     let p = Parameters { scheduler_type: "lottery".to_string(), ..Default::default() };
-    let s = spec(&p, 7, 1.0, 60).unwrap();
+    let s = spec(&p, 7, 1.0, 60);
     assert_eq!(s.scheduler, "lottery", "not the default, the one asked for");
     let staged = serde_json::to_string(&s).expect("json");
     assert!(staged.contains(r#""scheduler":"lottery""#), "{staged}");
@@ -167,7 +167,7 @@ fn the_staged_spec_carries_the_policy_the_run_was_asked_for() {
 /// greedy, so such a file now deploys fcfs).
 #[test]
 fn a_spec_written_before_the_policy_existed_still_loads_with_the_default_rule() {
-    let json = serde_json::to_string(&spec(&Parameters::default(), 7, 1.0, 60).unwrap()).expect("json");
+    let json = serde_json::to_string(&spec(&Parameters::default(), 7, 1.0, 60)).expect("json");
     let older = json.replace(r#","scheduler":"fcfs""#, "");
     assert!(!older.contains("scheduler"), "the field must be the one removed: {older}");
     let back: FacilitySpec = serde_json::from_str(&older).expect("an older spec still parses");
@@ -179,11 +179,11 @@ fn a_spec_written_before_the_policy_existed_still_loads_with_the_default_rule() 
 #[test]
 fn an_unknown_policy_is_refused_by_name_instead_of_becoming_the_default() {
     let p = Parameters { scheduler_type: "edff".to_string(), ..Default::default() };
-    let e = policy(&spec(&p, 7, 1.0, 60).unwrap()).map(|_| ()).expect_err("'edff' must not resolve");
+    let e = policy(&spec(&p, 7, 1.0, 60)).map(|_| ()).expect_err("'edff' must not resolve");
     assert!(e.contains("edff"), "{e}");
     assert!(e.contains("edf") && e.contains("random"), "the error must list the valid set: {e}");
     let good = Parameters { scheduler_type: "edf".to_string(), ..Default::default() };
-    assert!(policy(&spec(&good, 7, 1.0, 60).unwrap()).is_ok(), "and the real name resolves");
+    assert!(policy(&spec(&good, 7, 1.0, 60)).is_ok(), "and the real name resolves");
 }
 
 /// Stub-bridge tests, split out at S-52b when this file reached its 250-line limit.

@@ -16,7 +16,7 @@ fn spec(bpa_num: usize, ipb_num: usize, dist_balance: f64) -> Facility {
         seed: 7,
         time_factor: 1.0,
         time_budget_secs: 60,
-        node_type_ratios: [0.2; 5],
+        node_type_ratios: [0.2, 0.2, 0.2, 0.2, 0.2, 0.0],
         class_mix: crate::input::default_class_mix(),
         poll_interval_ms: 1000,
         scheduler: "fcfs".to_string(),
@@ -136,8 +136,8 @@ fn every_kind_maps_to_its_pinned_operation() {
 /// #135: storage is named storage, and Single/Short is a reader of its own. The slot the
 /// ratios call first is the storage hotel (`device_type` "storage", advertising only Wait);
 /// Single/Short is a slot of its own whose device registers under the host's name for the
-/// class and reads, so a second class reads besides Single/Long. The random layout holds no
-/// Single/Short instrument, so no layout of these ratios builds one.
+/// class and reads, so a second class reads besides Single/Long. These ratios give Single/Short
+/// no share, so no layout of them builds one.
 #[test]
 fn storage_is_named_storage_and_single_short_is_a_reader() {
     assert_eq!((slot_type(0), slot_ops(0)), ("storage", vec![Operation::Wait]));
@@ -179,4 +179,17 @@ fn every_device_advertises_at_least_one_operation() {
         let lab = build(&spec(5, 4, balance)).unwrap();
         assert!(lab.equipment.iter().all(|e| !e.operations.is_empty()), "balance {balance}");
     }
+}
+
+/// #128: a Single/Short share lays out readers as the host lays them out (`Parameters::node_types`):
+/// the sixth slot, after trash on each bench, at its share of a mixed bench, and a whole bench of
+/// its own in the rotation when benches specialize.
+#[test]
+fn a_single_short_share_lays_out_readers_as_the_host_does() {
+    let mixed = Facility { node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..spec(2, 10, 0.0) };
+    let lab = build(&mixed).unwrap();
+    let bench: Vec<&str> = lab.equipment[..10].iter().map(|e| e.device_type.as_str()).collect();
+    assert_eq!(bench, ["storage", "storage", "storage", "measure", "measure", "liquid", "liquid", "liquidslow", "trash", "Single/Short"]);
+    let apart = Facility { node_type_ratios: [0.3, 0.2, 0.2, 0.1, 0.1, 0.1], ..spec(6, 4, 1.0) };
+    assert_eq!(bench_types(&build(&apart).unwrap(), 5, 4), ["Single/Short"; 4]);
 }

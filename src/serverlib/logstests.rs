@@ -23,9 +23,9 @@ fn params_alone_is_a_valid_request_and_takes_the_clis_seed() {
 #[test]
 fn the_workflow_named_is_policy_and_seed() {
     let params = parameters::Parameters { scheduler_type: "edf".to_string(), ..small() };
-    let spec = fidelity::spec(&params, 7, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS).unwrap();
+    let spec = fidelity::spec(&params, 7, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS);
     assert_eq!(fidelity::workflow(&spec), "simtile-edf-7");
-    let other = fidelity::spec(&small(), 7, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS).unwrap();
+    let other = fidelity::spec(&small(), 7, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS);
     assert_ne!(fidelity::workflow(&spec), fidelity::workflow(&other));
 }
 

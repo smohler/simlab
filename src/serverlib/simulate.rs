@@ -60,7 +60,7 @@ fn across(
     fidelity_name: &str,
 ) -> Result<SimOutput, String> {
     let which = fidelity::parse(fidelity_name)?;
-    let spec = fidelity::spec(params, seed, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS)?;
+    let spec = fidelity::spec(params, seed, DEFAULT_TIME_FACTOR, DEFAULT_TIME_BUDGET_SECS);
     let run = fidelity::run(params, events, which, &spec)?;
     crate::scheduler::inputs::announce(&run.results.inputs);
     run.notes(DEFAULT_TIME_BUDGET_SECS).into_iter().for_each(crate::journal::say);

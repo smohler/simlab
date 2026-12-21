@@ -96,24 +96,24 @@ pub fn parse(s: &str) -> Result<Fidelity, String> {
 /// wire spec. Lives here, not in `protocol.rs`, because this is the only module
 /// that knows a run can leave the process.
 ///
-/// `node_type_ratios` is positional over the five trait slots in
-/// `graph::default_node_types()` order — storage, Single/Long, Multi/Short,
-/// Multi/Long, trash. It is not informational (T-237): without it the far side must
+/// `node_type_ratios` is positional over the six class slots — storage, Single/Long,
+/// Multi/Short, Multi/Long, trash, Single/Short (`Parameters::node_types`), the last laid
+/// out only when it has a share. It is not informational (T-237): without it the far side must
 /// assume the default mix, so any other mix silently builds a facility nobody asked
 /// for. Per-slot means used to travel beside it so the guest's own re-enactment had
 /// a duration to hold; that re-enactment is gone (S-21..S-23) and real per-operation
 /// durations reach the devices through the transport (S-38).
-pub fn spec(p: &Parameters, seed: u64, time_factor: f64, time_budget_secs: u64) -> Result<FacilitySpec, String> {
-    Ok(FacilitySpec {
+pub fn spec(p: &Parameters, seed: u64, time_factor: f64, time_budget_secs: u64) -> FacilitySpec {
+    FacilitySpec {
         bpa_num: p.bpa_num, ipb_num: p.ipb_num, dist_balance: p.dist_balance,
         storage_capacity: p.storage_capacity, fail_rate: p.fail_rate,
         downtime: p.downtime, sim_duration: p.duration(),
         seed, time_factor, time_budget_secs,
-        node_type_ratios: census::fleet_ratios(p)?,
+        node_type_ratios: p.node_type_ratios,
         class_mix: p.class_mix,
         poll_interval_ms: polling(p, time_factor),
         scheduler: p.scheduler_type.clone(),
-    })
+    }
 }
 
 /// One run is one workflow, named by its POLICY and its seed (S-104a) so two runs against
@@ -178,11 +178,11 @@ fn polling(p: &Parameters, time_factor: f64) -> u64 {
 }
 
 /// The quickest instrument this facility has, by mean: the poll interval is charged per
-/// operation, so the shortest one is where it bites first. Storage, not Single/Short: the fleet
-/// builds no Single/Short device.
+/// operation, so the shortest one is where it bites first. Single/Short counts only when the
+/// layout holds it (a share above 0).
 fn shortest_operation(p: &Parameters) -> f64 {
-    [&p.storage_time, &p.single_long_time, &p.multi_short_time, &p.multi_long_time]
-        .iter()
+    let reader = (p.node_type_ratios[crate::parameters::SINGLE_SHORT_SHARE] > 0.0).then_some(&p.single_short_time);
+    [&p.storage_time, &p.single_long_time, &p.multi_short_time, &p.multi_long_time].into_iter().chain(reader)
         .map(|d| d.mean())
         .fold(f64::INFINITY, f64::min)
 }

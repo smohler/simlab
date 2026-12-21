@@ -21,8 +21,8 @@
 //! operations — a Single/Long instrument is the host's measurement device *and* its
 //! incubator (`traits.rs:180`), a Multi/Short one covers `liquid` and `liquidfast`.
 //! Grouping by kind instead would give 8 equal shares of a bench where the host gives 5,
-//! i.e. a different facility. The sixth slot, Single/Short, has no share: the random
-//! layout holds no Single/Short instrument, so no facility built here does either.
+//! i.e. a different facility. The sixth slot, Single/Short, is laid out only when
+//! `node_type_ratios` gives it a share, as the host lays it out ([`laid_out`]).
 
 use crate::input::Facility;
 use shared::models::device::lab::{EquipmentEntry, LabConfig};
@@ -33,8 +33,8 @@ use shared::models::operation::Operation;
 /// Slots 0-4 index the host's `default_node_types()`, so they decide both the bench
 /// proportions and which kinds share an instrument: 0 storage, 1 Single/Long, 2
 /// Multi/Short, 3 Multi/Long, 4 trash. Slot 5 is Single/Short, a single-plate reader
-/// (#124); it has no share in `node_type_ratios`, so a layout builds none, but its kind
-/// resolves and its device type is the host's own name for the class. Order within a
+/// (#124), laid out when `node_type_ratios` gives it a share (#128); its device type is
+/// the host's own name for the class. Order within a
 /// slot matters once — the first kind names the `device_type`.
 ///
 /// `Read` is advertised by the two single-plate classes that read: the Single/Long
@@ -65,9 +65,17 @@ static KIND_OPS: [(&str, usize, Operation); 8] = [
     ("Single/Short", 5, Operation::Read),
 ];
 
-/// The host's `NODE_TYPE_COUNT`, restated: the slots above that `node_type_ratios` lays
-/// out, which is every slot but Single/Short's.
+/// The slots the layout always lays out: every slot above but Single/Short's.
 const SLOTS: usize = 5;
+
+/// The host's `NODE_TYPE_COUNT`, restated: the shares `node_type_ratios` holds, Single/Short's last.
+pub const SHARES: usize = 6;
+
+/// The host's `Parameters::node_types`, restated: how many slots a bench lays out. Single/Short's
+/// only when it has a share, so a spread above 0 rotates benches through five slots as it did.
+fn laid_out(ratios: &[f64; SHARES]) -> usize {
+    if ratios[SHARES - 1] > 0.0 { SHARES } else { SLOTS }
+}
 
 /// `devices.json` (`cluster::manifest`) names devices this way, 1-based. T-234 looks them
 /// up by this convention, and `orchestrator`'s own lab generator used it too before
@@ -140,15 +148,16 @@ fn push_bench(equipment: &mut Vec<EquipmentEntry>, bench: usize, spec: &Facility
 /// How many devices of each slot one bench gets — the host's `trait_counts`
 /// (`crates/model/src/graph/layout.rs:41`) re-derived: a slot's count interpolates linearly
 /// between its fair share (`balance` 0) and the entire bench (`balance` 1, for the
-/// single slot `bench % SLOTS`). The ratios are the HOST's own
+/// single slot `bench % n`, `n` the slots [`laid_out`]). The ratios are the HOST's own
 /// (`FacilitySpec::node_type_ratios`, carried since T-242) — they used to be assumed
 /// uniform `1/SLOTS`, which is the default but not the parameter, so any other mix
 /// built a facility the host never asked for and nothing errored (T-237).
-fn slot_counts(ipb: usize, balance: f64, bench: usize, ratios: &[f64; SLOTS]) -> Vec<usize> {
-    let mut counts = vec![0usize; SLOTS];
+fn slot_counts(ipb: usize, balance: f64, bench: usize, ratios: &[f64; SHARES]) -> Vec<usize> {
+    let n = laid_out(ratios);
+    let mut counts = vec![0usize; n];
     for (slot, count) in counts.iter_mut().enumerate() {
         let fair_share = ratios[slot] * ipb as f64;
-        let specialized = if bench % SLOTS == slot { ipb as f64 } else { 0.0 };
+        let specialized = if bench % n == slot { ipb as f64 } else { 0.0 };
         *count = (fair_share * (1.0 - balance) + specialized * balance).round() as usize;
     }
     adjust_to_sum(&mut counts, ipb);

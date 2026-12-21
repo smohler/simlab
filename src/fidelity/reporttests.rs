@@ -55,7 +55,7 @@ fn the_device_share_of_a_run_with_no_visits_is_zero_not_a_nan() {
 fn quiet() -> Run {
     let params = Parameters { total_experiments: 1, ..Default::default() };
     let events = crate::demand::generate(&params, 42);
-    let spec = crate::fidelity::spec(&params, 42, 1.0, 600).unwrap();
+    let spec = crate::fidelity::spec(&params, 42, 1.0, 600);
     crate::fidelity::run(&params, &events, Fidelity::Local, &spec).expect("local never fails")
 }
 
