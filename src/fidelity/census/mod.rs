@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use crate::graph::{Graph, Node, NodeTraits, default_node_types};
-use crate::protocol::{FacilitySpec, kind_from_name};
+use crate::protocol::{FacilitySpec, device_kind};
 use crate::transport::device_id;
 
 use super::bridge;
@@ -34,7 +34,7 @@ type Census<'a> = HashMap<&'a str, &'a Registered>;
 /// `graph::default_node_types()` order — `net/bridge`'s `lab.rs::slot_type` emits the first
 /// kind of each slot, and these are those five. A restatement like `identity.rs`'s
 /// `DEVICE_PREFIX`, and one that can only ever misword a message: the verdict below is
-/// `kind_from_name`'s, which is the host's own table.
+/// `device_kind`'s, which is the host's own table.
 const SLOT_NAMES: [&str; 5] = ["storage", "measure", "liquid", "liquidslow", "trash"];
 
 /// Refuse the run unless the fleet already up holds this facility.
@@ -110,7 +110,7 @@ fn disagrees(node: &Node, fleet: &Census) -> Option<String> {
     let Some(found) = fleet.get(id.as_str()) else {
         return Some(format!("the fleet has no {id}"));
     };
-    match kind_from_name(&found.device_type) {
+    match device_kind(&found.device_type) {
         Ok(traits) if traits == node.traits => None,
         _ => Some(format!("{id} is registered as {}", registered_as(found))),
     }
@@ -122,7 +122,7 @@ fn registered_as(found: &Registered) -> String {
     if found.device_type.is_empty() {
         return "no DEVICE_TYPE at all".to_string();
     }
-    match kind_from_name(&found.device_type) {
+    match device_kind(&found.device_type) {
         Ok(traits) => {
             format!("'{}' ({}, {})", found.device_type, traits.display_name(), accepting(found))
         }

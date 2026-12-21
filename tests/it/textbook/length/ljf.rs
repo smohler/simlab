@@ -26,7 +26,7 @@ use crate::harness::chain;
 /// Today: FIFO. E1 runs 305-311 and E2 312-512.
 #[test]
 fn the_longest_waiting_job_takes_the_freed_instrument() {
-    let jobs = vec![chain(0.0, &[("incubate", 300.0)]), chain(5.0, &[("incubate", 6.0)]), chain(10.0, &[("incubate", 200.0)])];
+    let jobs = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(5.0, &[("Single/Long", 6.0)]), chain(10.0, &[("Single/Long", 200.0)])];
     let r = run("ljf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");
@@ -51,7 +51,7 @@ fn the_longest_waiting_job_takes_the_freed_instrument() {
 /// liquid work ends at 364.
 #[test]
 fn a_job_goes_to_the_handler_available_first() {
-    let r = run("ljf", (0..6).map(|_| chain(0.0, &[("liquid", 60.0)])).collect());
+    let r = run("ljf", (0..6).map(|_| chain(0.0, &[("Multi/Short", 60.0)])).collect());
     assert_serial(&r, "LiqA");
     assert_serial(&r, "LiqB");
     let visits: Vec<_> = [steps_at(&r, "LiqA"), steps_at(&r, "LiqB")].concat();

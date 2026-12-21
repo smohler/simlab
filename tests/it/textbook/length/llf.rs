@@ -37,9 +37,9 @@ use crate::harness::chain;
 #[test]
 fn laxity_crosses_over_as_remaining_work_drops() {
     let jobs = vec![
-        chain(0.0, &[("incubate", 300.0)]),
-        deadline(chain(1.0, &[("liquid", 100.0), ("incubate", 10.0)]), 400.0),
-        deadline(chain(150.0, &[("incubate", 60.0)]), 420.0),
+        chain(0.0, &[("Single/Long", 300.0)]),
+        deadline(chain(1.0, &[("Multi/Short", 100.0), ("Single/Long", 10.0)]), 400.0),
+        deadline(chain(150.0, &[("Single/Long", 60.0)]), 420.0),
     ];
     let r = run("llf", jobs);
     let free = step(&r, "Inc", 0).end;
@@ -61,7 +61,7 @@ fn laxity_crosses_over_as_remaining_work_drops() {
 /// Today: N runs first (305-315), its fallback deadline `arrival + 2 x proxy` being early.
 #[test]
 fn a_missing_deadline_has_infinite_laxity() {
-    let jobs = vec![chain(0.0, &[("incubate", 300.0)]), chain(5.0, &[("incubate", 10.0)]), deadline(chain(10.0, &[("incubate", 100.0)]), 2000.0)];
+    let jobs = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(5.0, &[("Single/Long", 10.0)]), deadline(chain(10.0, &[("Single/Long", 100.0)]), 2000.0)];
     let r = run("llf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");

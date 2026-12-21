@@ -45,7 +45,7 @@ pub const STEP: f64 = 10.0;
 /// A one-plate experiment submitted at `submit` that incubates `steps` times in a row, each
 /// step taking `Inc`'s own 10 minutes; with measurement it is `steps + 1` slices on `Inc`.
 pub fn incubations(submit: f64, steps: usize) -> serde_json::Value {
-    chain(submit, &vec![("incubate", 0.0); steps])
+    chain(submit, &vec![("Single/Long", 0.0); steps])
 }
 
 /// Run `rule` at `seed` on [`LAB`] with storage out of the picture (capacity 1000) and

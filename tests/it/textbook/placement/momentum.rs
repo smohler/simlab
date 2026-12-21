@@ -50,8 +50,8 @@ fn momentum_spreads_a_rising_burst_evenly_per_instrument() {
 fn momentum_does_not_read_an_idle_lab_as_rising_load() {
     let lab = SPLIT_LAB.replace("between_benches = 1.0", "between_benches = 20.0");
     for probe in [1000.0, 10000.0] {
-        let mut e: Vec<_> = [100.0, 110.0, 80.0].iter().map(|&d| chain(0.0, &[("liquidslow", d)])).collect();
-        e.push(chain(probe, &[("liquidslow", 0.0)]));
+        let mut e: Vec<_> = [100.0, 110.0, 80.0].iter().map(|&d| chain(0.0, &[("Multi/Long", d)])).collect();
+        e.push(chain(probe, &[("Multi/Long", 0.0)]));
         let r = run_with("momentum", &lab, &file(e), SEED, |p, _| p.storage_capacity = 100);
         let last = (0..3).map(|x| r.finish(x)).fold(0.0, f64::max);
         assert!(last < probe - 800.0, "precondition: the lab has been idle for ~800+ min when the probe arrives");

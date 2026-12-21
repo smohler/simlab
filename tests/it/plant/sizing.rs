@@ -8,7 +8,7 @@ use simlab::sizing::{bykind, grow, Stop, Week};
 /// 30-minute imager images 48 a day, so 2 a day expire (96% on time); two image all 50.
 fn file() -> String {
     let plate = r#"{"samples":1,"measure":[],"repeat":{"every":1440,"times":3},
-        "steps":[{"name":"image","kind":"incubate","samples":[0],"deps":[],"release_at":0,"expires":1440}]}"#;
+        "steps":[{"name":"image","kind":"Single/Long","samples":[0],"deps":[],"release_at":0,"expires":1440}]}"#;
     format!(r#"{{"experiments":[{}]}}"#, vec![plate; 50].join(","))
 }
 
@@ -50,7 +50,7 @@ fn the_whole_lab_grows_until_on_time_and_not_past_it() {
 /// mean minutes waited for people are (480 + 0) / 2. Round the clock, none.
 #[test]
 fn a_lab_says_how_long_its_experiments_waited_for_people() {
-    let one = |at: f64| format!(r#"{{"samples":1,"measure":[],"submit_time":{at},"steps":[{{"name":"image","kind":"incubate","samples":[0],"deps":[],"duration":30}}]}}"#);
+    let one = |at: f64| format!(r#"{{"samples":1,"measure":[],"submit_time":{at},"steps":[{{"name":"image","kind":"Single/Long","samples":[0],"deps":[],"duration":30}}]}}"#);
     let text = format!(r#"{{"experiments":[{},{}]}}"#, one(0.0), one(600.0));
     let lab = lab_manifest::parse(LAB).unwrap();
     let closed = |params: Parameters| grow::step(&week(&params, &text, &lab), &[], 20).unwrap().rung.figures.closed_wait;

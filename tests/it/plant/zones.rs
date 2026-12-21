@@ -30,7 +30,7 @@ instruments = [{ name = "Bin", capacity = "trash" }]
 "#;
 
 fn plates(zone: &str, n: usize) -> String {
-    let one = format!(r#"{{"samples":1,"measure":[],{zone}"steps":[{{"kind":"incubate","samples":[0],"deps":[]}}]}}"#);
+    let one = format!(r#"{{"samples":1,"measure":[],{zone}"steps":[{{"kind":"Single/Long","samples":[0],"deps":[]}}]}}"#);
     format!(r#"{{"experiments":[{}]}}"#, vec![one; n].join(","))
 }
 
@@ -65,7 +65,7 @@ fn a_down_instrument_does_not_send_its_zone_elsewhere() {
 fn an_unmeasured_zone_needs_no_measuring_instrument() {
     let lab = LAB.replace("[[bench]]\nname = \"Bay\"", "[[bench]]\nname = \"Cold\"\nzone = \"C\"\ninstruments = [{ name = \"Fridge\", capacity = \"storage\", processing_time = 1.0 }]\n[[bench]]\nname = \"Bay\"");
     let lab = lab.replace(r#"instruments = [{ name = "Bin", capacity = "trash" }]"#, r#"instruments = [{ name = "Bin", capacity = "trash" }, { name = "Feeder", capacity = "multi", duration = "short", processing_time = 5.0 }]"#);
-    let file = r#"{"experiments":[{"samples":1,"measure":[],"zone":"C","steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+    let file = r#"{"experiments":[{"samples":1,"measure":[],"zone":"C","steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     let r = run("fcfs", &lab, file);
     assert_eq!((r.at("Fridge").len(), r.at("Feeder").len()), (2, 1));
 }

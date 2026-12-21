@@ -53,8 +53,8 @@ fn a_finished_plate_blocks_its_instrument_until_a_carrier_takes_it() {
 #[test]
 fn a_plate_waiting_for_its_sibling_goes_home_instead_of_blocking() {
     let lh = lab(ONE_ARM).replace("processing_time = 5.0 }]", "processing_time = 5.0 }, { name = \"LH\", capacity = \"multi\", duration = \"short\", processing_time = 2.0 }]");
-    let inc = |p: u16| serde_json::json!({ "kind": "incubate", "samples": [p], "deps": [], "duration": 5.0 });
-    let both = serde_json::json!({ "kind": "liquid", "samples": [0, 1], "deps": [0, 1], "duration": 2.0 });
+    let inc = |p: u16| serde_json::json!({ "kind": "Single/Long", "samples": [p], "deps": [], "duration": 5.0 });
+    let both = serde_json::json!({ "kind": "Multi/Short", "samples": [0, 1], "deps": [0, 1], "duration": 2.0 });
     let exp = serde_json::json!({ "samples": 2, "submit_time": 0.0, "steps": [inc(0), inc(1), both], "measure": [] });
     let r = run_local(&Fcfs, scenario(&lh, vec![exp]));
     assert_sane(&r);

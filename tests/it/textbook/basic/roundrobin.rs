@@ -32,8 +32,8 @@ const RULE: &str = "roundrobin";
 /// between steps.
 #[test]
 fn roundrobin_a_long_job_cannot_hold_the_incubator_while_short_jobs_wait() {
-    let mut experiments = vec![chain(0.0, &[("incubate", 60.0); 6])];
-    experiments.extend((0..4).map(|_| chain(0.0, &[("incubate", 60.0)])));
+    let mut experiments = vec![chain(0.0, &[("Single/Long", 60.0); 6])];
+    experiments.extend((0..4).map(|_| chain(0.0, &[("Single/Long", 60.0)])));
     let r = run(RULE, &one(), &file(experiments));
     let first = lasting(&r, "Inc", 60.0)[0];
     assert_eq!((first.experiment_id, first.end), (0, 63.0), "precondition: E0's first step holds Inc until 63");
@@ -64,7 +64,7 @@ fn roundrobin_a_long_job_cannot_hold_the_incubator_while_short_jobs_wait() {
 /// step.
 #[test]
 fn roundrobin_rotates_jobs_one_step_per_turn() {
-    let r = run(RULE, &one(), &file((0..3).map(|_| chain(0.0, &[("incubate", 60.0); 3])).collect()));
+    let r = run(RULE, &one(), &file((0..3).map(|_| chain(0.0, &[("Single/Long", 60.0); 3])).collect()));
     let first = lasting(&r, "Inc", 60.0)[0];
     assert_eq!((first.experiment_id, first.end), (0, 63.0), "precondition: A's first step holds Inc until 63");
     for e in [1, 2] {

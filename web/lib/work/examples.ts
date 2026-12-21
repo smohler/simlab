@@ -8,26 +8,26 @@ export const EXP_SNIPPET = [
   '  { "submit_time": 0,',
   '    "samples": 2,',
   '    "steps": [',
-  '      { "kind": "liquid",',
+  '      { "kind": "Multi/Long",',
   '        "samples": [0, 1],',
   '        "deps": [] },',
-  '      { "kind": "incubate",',
+  '      { "kind": "Single/Long",',
   '        "samples": [0],',
   '        "deps": [0] }',
   "    ] }",
   "] }",
 ].join("\n");
 
-/** One branching experiment: four plates prepared together (Multi/Short), each incubated on
- * its own for an hour (Single/Long), then read together (Multi/Long). */
+/** One branching experiment: four plates prepared together on a liquid handler (Multi/Long), each
+ * incubated on its own for an hour (Single/Long), then measured: every experiment ends with its
+ * measurement, which is not a step of the file. */
 export const DOSE_RESPONSE = `{"experiments": [
 {"submit_time": 0, "samples": 4, "priority": 1, "steps": [
-  {"kind": "liquid", "samples": [0, 1, 2, 3], "deps": []},
-  {"kind": "incubate", "samples": [0], "deps": [0], "duration": 60},
-  {"kind": "incubate", "samples": [1], "deps": [0], "duration": 60},
-  {"kind": "incubate", "samples": [2], "deps": [0], "duration": 60},
-  {"kind": "incubate", "samples": [3], "deps": [0], "duration": 60},
-  {"kind": "liquidslow", "samples": [0, 1, 2, 3], "deps": [1, 2, 3, 4]}
+  {"kind": "Multi/Long", "samples": [0, 1, 2, 3], "deps": []},
+  {"kind": "Single/Long", "samples": [0], "deps": [0], "duration": 60},
+  {"kind": "Single/Long", "samples": [1], "deps": [0], "duration": 60},
+  {"kind": "Single/Long", "samples": [2], "deps": [0], "duration": 60},
+  {"kind": "Single/Long", "samples": [3], "deps": [0], "duration": 60}
 ]}
 ]}
 `;

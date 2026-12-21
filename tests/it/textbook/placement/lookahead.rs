@@ -32,15 +32,15 @@ fn lab(a_first: bool) -> String {
 ///
 /// Scenario: one experiment, liquid then `next`, no declared durations. The store is 50 min
 /// from both handlers, so the liquid step's EFT ties: 4 + 50 + 10 = 64 on LiqA or LiqB
-/// (precondition: it starts at 54 either way). By hand, next = liquidslow (shaker on A):
+/// (precondition: it starts at 54 either way). By hand, next = Multi/Long (shaker on A):
 /// from LiqA 64 + 1 + 10 = 75, from LiqB 64 + 50 + 10 = 124, so LiqA. next = incubate
 /// (incubator on B): from LiqB 75, from LiqA 124, so LiqB. Same in both file orders.
 /// Today: the first-listed handler every time (ties on residual and same-class centrality).
 #[test]
 fn lookahead_puts_a_step_beside_the_instrument_its_next_step_needs() {
     for a_first in [true, false] {
-        for (next, want) in [("liquidslow", "LiqA"), ("incubate", "LiqB")] {
-            let r = run("lookahead", &lab(a_first), &file(vec![chain(0.0, &[("liquid", 0.0), (next, 0.0)])]));
+        for (next, want) in [("Multi/Long", "LiqA"), ("Single/Long", "LiqB")] {
+            let r = run("lookahead", &lab(a_first), &file(vec![chain(0.0, &[("Multi/Short", 0.0), (next, 0.0)])]));
             assert_eq!(r.of(0)[1].start, 54.0, "precondition: the liquid step's own EFT ties on either handler");
             let why = format!("Lookahead-HEFT: min EFT of the NEXT step ({next}); bench A listed first: {a_first}");
             assert_eq!(r.path(0)[1], want, "{why}");
@@ -81,7 +81,7 @@ instruments = [
 /// Today: LiqA1, because its same-class peers average 25.5 min away against LiqB's 50.
 #[test]
 fn lookahead_keeps_the_plate_where_its_next_step_is() {
-    let r = run("lookahead", NEAR_LAB, &file(vec![chain(0.0, &[("liquid", 0.0), ("incubate", 0.0)])]));
+    let r = run("lookahead", NEAR_LAB, &file(vec![chain(0.0, &[("Multi/Short", 0.0), ("Single/Long", 0.0)])]));
     assert_eq!(r.path(0)[2], "Incub", "precondition: the incubate step has one instrument");
     assert_eq!(r.path(0)[1], "LiqB", "lookahead: the next hop (to Incub on bench B) costs 1 min from LiqB, 50 from bench A");
     assert!(r.finish(0) < 50.0, "lookahead: the experiment finishes by ~39 when the next hop stays on bench B");

@@ -64,7 +64,7 @@ fn slow_fast(slow_first: bool) -> String {
 #[test]
 fn balanced_sends_a_step_to_the_fast_incubator_when_both_are_empty() {
     for slow_first in [true, false] {
-        let r = run(RULE, &slow_fast(slow_first), &file(vec![chain(0.0, &[("incubate", 0.0)])]));
+        let r = run(RULE, &slow_fast(slow_first), &file(vec![chain(0.0, &[("Single/Long", 0.0)])]));
         let step = r.of(0)[1];
         let own = if step.instrument.as_deref() == Some("Slow") { 100.0 } else { 10.0 };
         assert_eq!((step.start, step.end - step.start), (3.0, own), "precondition: the undeclared step starts at 3 and takes its instrument's own time");

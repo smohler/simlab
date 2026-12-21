@@ -24,7 +24,7 @@ instruments = [
 /// fifth waits for the first plate back; no storage instrument ever holds more than it says.
 #[test]
 fn each_storage_instrument_holds_its_own_number() {
-    let one = r#"{"samples":1,"measure":[],"steps":[{"kind":"incubate","samples":[0],"deps":[]}]}"#;
+    let one = r#"{"samples":1,"measure":[],"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]}"#;
     let r = run("fcfs", LAB, &format!(r#"{{"experiments":[{}]}}"#, [one; 5].join(",")));
     let mut backlog: Vec<f64> = r.results.experiments.iter().map(|o| o.backlog_time).collect();
     backlog.sort_by(f64::total_cmp);

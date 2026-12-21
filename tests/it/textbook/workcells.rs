@@ -35,7 +35,7 @@ instruments = [{ name = "Handler", capacity = "multi", duration = "short", proce
 /// One plate, one liquid step of `minutes`, kept in the cell, nothing measured.
 fn batch(minutes: f64) -> serde_json::Value {
     serde_json::json!({ "samples": 1, "submit_time": 0.0, "zone": "cell", "measure": [],
-        "steps": [{ "kind": "liquid", "samples": [0], "deps": [], "duration": minutes }] })
+        "steps": [{ "kind": "Multi/Short", "samples": [0], "deps": [], "duration": minutes }] })
 }
 
 fn week() -> String {

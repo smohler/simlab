@@ -16,7 +16,7 @@ use serde_json::Value;
 /// Experiment `step` with its one step due `due` minutes after it joins; every experiment is due
 /// at 5000.
 fn one(minutes: f64, due: Option<f64>) -> Value {
-    let mut e = chain(0.0, &[("incubate", minutes)]);
+    let mut e = chain(0.0, &[("Single/Long", minutes)]);
     e["deadline"] = 5000.0.into();
     if let Some(d) = due {
         e["steps"][0]["due"] = d.into();

@@ -8,9 +8,9 @@ use crate::parameters::Parameters;
 /// Three experiments submitted together: a 100-minute incubation, then a 5-minute read. One storage
 /// slot per plate and to spare; no failures.
 const THREE: &str = r#"{"experiments":[
-  {"name":"A","samples":1,"steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
-  {"name":"B","samples":1,"steps":[{"kind":"incubate","type":"incubator ","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
-  {"name":"C","samples":1,"steps":[{"kind":"incubate","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
+  {"name":"A","samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
+  {"name":"B","samples":1,"steps":[{"kind":"Single/Long","type":"incubator ","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"},
+  {"name":"C","samples":1,"steps":[{"kind":"Single/Long","samples":[0],"deps":[],"duration":100}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
 
 fn params() -> Parameters {
     Parameters { fail_rate: 0.0, trash_probability: 0.0, total_experiments: 60, ..Parameters::default() }
@@ -177,7 +177,7 @@ fn a_timed_week_is_scaled_at_its_own_minutes() {
 #[test]
 fn the_dial_follows_how_many_experiments_there_are() {
     let p = params();
-    let one = r#"{"experiments":[{"count":9,"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}"#;
+    let one = r#"{"experiments":[{"count":9,"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#;
     assert_eq!((week(&p, Some(one)).goal(), week(&p, Some(THREE)).goal()), (Goal::Throughput, Goal::TimeToResult));
 }
 
@@ -211,7 +211,7 @@ fn a_count_past_a_ceiling_ends_the_load_and_the_search_instead_of_failing_them()
 #[test]
 fn a_load_names_its_busiest_type_and_the_types_it_was_short_of() {
     let p = params();
-    let long = r#"{"experiments":[{"name":"A","count":1,"samples":1,"steps":[{"kind":"incubate","type":"Incubator","samples":[0],"deps":[],"duration":10080}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
+    let long = r#"{"experiments":[{"name":"A","count":1,"samples":1,"steps":[{"kind":"Single/Long","type":"Incubator","samples":[0],"deps":[],"duration":10080}],"measure_min":5,"measure_type":"Plate reader"}]}"#;
     let lab = rung(&week(&p, Some(long)), &[]).unwrap().lab;
     let on = Week { lab: Some(&lab), ..week(&p, Some(long)) };
     let read = |m| {

@@ -24,7 +24,7 @@ use crate::harness::{Run, chain, file, run_with, SEED};
 
 /// Run rms on `jobs` (submit, incubate minutes), giving experiment `i` the period `periods[i]`.
 fn periodic(jobs: &[(f64, f64)], periods: &'static [Option<f64>]) -> Run {
-    let f = file(jobs.iter().map(|&(t, d)| chain(t, &[("incubate", d)])).collect());
+    let f = file(jobs.iter().map(|&(t, d)| chain(t, &[("Single/Long", d)])).collect());
     let r = run_with("rms", LAB, &f, SEED, |_, events| events.iter_mut().for_each(|e| e.period = periods[e.experiment_id]));
     for (e, &(t, _)) in jobs.iter().enumerate() {
         assert_eq!(r.of(e)[0].arrive, t, "precondition: experiment {e} is the job submitted at {t}, so its period is {:?}", periods[e]);

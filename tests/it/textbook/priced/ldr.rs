@@ -15,7 +15,7 @@ use super::ewr::TWIN;
 /// the same order, so ldr's timetable is prw's; fcfs's differs, and both handlers are used.
 #[test]
 fn with_equal_minutes_and_keys_it_routes_as_earliest_start() {
-    let jobs = || (0..12).map(|_| chain(0.0, &[("liquid", 30.0)])).collect::<Vec<_>>();
+    let jobs = || (0..12).map(|_| chain(0.0, &[("Multi/Short", 30.0)])).collect::<Vec<_>>();
     let (prw, fcfs) = (run("prw", TWIN, jobs()), run("fcfs", TWIN, jobs()));
     assert_ne!(timetable(&prw), timetable(&fcfs), "precondition: the queue order changes this week");
     assert!(!prw.at("LiqA").is_empty() && !prw.at("LiqB").is_empty(), "precondition: routing has a choice");

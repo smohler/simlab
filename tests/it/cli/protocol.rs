@@ -37,19 +37,19 @@ use std::process::Command;
 const FORK: &str = r#"{ "experiments": [
   { "submit_time": 0.0, "samples": 4,
     "steps": [
-      { "kind": "liquid",   "samples": [0,1,2,3], "deps": [] },
-      { "kind": "incubate", "samples": [0,1],     "deps": [0], "duration": 240.0 },
-      { "kind": "incubate", "samples": [2,3],     "deps": [0], "duration": 240.0 },
-      { "kind": "liquid",   "samples": [0,1,2,3], "deps": [1,2] }
+      { "kind": "Multi/Short",   "samples": [0,1,2,3], "deps": [] },
+      { "kind": "Single/Long", "samples": [0,1],     "deps": [0], "duration": 240.0 },
+      { "kind": "Single/Long", "samples": [2,3],     "deps": [0], "duration": 240.0 },
+      { "kind": "Multi/Short",   "samples": [0,1,2,3], "deps": [1,2] }
     ] } ] }"#;
 
 /// Three stages in series over two samples, each waiting on the one before.
 const CHAIN: &str = r#"{ "experiments": [
   { "samples": 2,
     "steps": [
-      { "kind": "liquid",   "samples": [0,1], "deps": [],  "duration": 20.0 },
-      { "kind": "incubate", "samples": [0,1], "deps": [0], "duration": 20.0 },
-      { "kind": "liquid",   "samples": [0,1], "deps": [1], "duration": 20.0 }
+      { "kind": "Multi/Short",   "samples": [0,1], "deps": [],  "duration": 20.0 },
+      { "kind": "Single/Long", "samples": [0,1], "deps": [0], "duration": 20.0 },
+      { "kind": "Multi/Short",   "samples": [0,1], "deps": [1], "duration": 20.0 }
     ] } ] }"#;
 
 fn params() -> simlab::parameters::Parameters {
@@ -123,7 +123,7 @@ fn a_declared_duration_is_honored_to_the_minute() {
 #[test]
 fn an_omitted_duration_falls_back_to_the_instrument() {
     let text = r#"{"experiments":[{"samples":2,"steps":[
-        {"kind":"liquid","samples":[0,1],"deps":[]}]}]}"#;
+        {"kind":"Multi/Short","samples":[0,1],"deps":[]}]}]}"#;
     let rows = schedule(text, "random");
     let (s, e) = window(&rows, 0, 1);
     assert!(e - s > 0.0, "an omitted duration scheduled zero work");
@@ -133,7 +133,7 @@ fn an_omitted_duration_falls_back_to_the_instrument() {
 /// whatever `total_experiments` says.
 #[test]
 fn the_file_is_the_demand_and_total_experiments_is_ignored() {
-    let one = r#"{"samples":2,"steps":[{"kind":"liquid","samples":[0,1],"deps":[]}]}"#;
+    let one = r#"{"samples":2,"steps":[{"kind":"Multi/Short","samples":[0,1],"deps":[]}]}"#;
     let text = format!(r#"{{"experiments":[{}]}}"#, [one; 7].join(","));
     let p = simlab::parameters::Parameters { total_experiments: 900, ..params() };
     let events = simlab::protocol::from_json(&text, &p, 42).expect("valid submission");
@@ -153,11 +153,11 @@ fn rejected(text: &str) -> String {
 #[test]
 fn a_malformed_protocol_is_rejected_by_name() {
     let cases: [(&str, &str); 4] = [
-        (r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[1]},
-            {"kind":"liquid","samples":[0],"deps":[]}]}]}"#, "not earlier"),
-        (r#"{"experiments":[{"samples":2,"steps":[{"kind":"liquid","samples":[0,9],"deps":[]}]}]}"#, "outside 0..2"),
+        (r#"{"experiments":[{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[1]},
+            {"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#, "not earlier"),
+        (r#"{"experiments":[{"samples":2,"steps":[{"kind":"Multi/Short","samples":[0,9],"deps":[]}]}]}"#, "outside 0..2"),
         (r#"{"experiments":[{"samples":1,"steps":[{"kind":"centrifuge","samples":[0],"deps":[]}]}]}"#, "unknown kind"),
-        (r#"{"experiments":[{"samples":0,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}"#, "at least 1"),
+        (r#"{"experiments":[{"samples":0,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}"#, "at least 1"),
     ];
     for (text, want) in cases {
         let e = rejected(text);

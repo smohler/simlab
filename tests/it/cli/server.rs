@@ -50,7 +50,7 @@ fn echo(body: rocket::serde::json::Json<serde_json::Value>) -> String {
 
 fn post_two_mib(rocket: rocket::Rocket<rocket::Build>) -> Status {
     let client = Client::tracked(rocket.mount("/", rocket::routes![echo])).expect("valid rocket instance");
-    let one = r#"{"submit_time":0.0,"samples":3,"steps":[{"kind":"liquid","samples":[0,1,2],"deps":[]}]}"#;
+    let one = r#"{"submit_time":0.0,"samples":3,"steps":[{"kind":"Multi/Short","samples":[0,1,2],"deps":[]}]}"#;
     let body = format!(r#"{{"experiments":[{}]}}"#, vec![one; 2 * 1024 * 1024 / one.len() + 1].join(","));
     assert!(body.len() > 2 * 1024 * 1024);
     client.post("/echo").header(rocket::http::ContentType::JSON).body(body).dispatch().status()

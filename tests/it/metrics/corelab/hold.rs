@@ -9,7 +9,7 @@ use super::lab::{chain, one, run_local, scenario, Ran};
 use simlab::scheduler::{Fcfs, HoldCtx, Init, Scheduler, Session};
 
 fn late_plate(t: f64, max_wait: Option<f64>) -> Vec<serde_json::Value> {
-    vec![chain(0.0, &[("incubate", 100.0); 6], max_wait), chain(t, &[("incubate", 10.0)], None)]
+    vec![chain(0.0, &[("Single/Long", 100.0); 6], max_wait), chain(t, &[("Single/Long", 10.0)], None)]
 }
 
 /// S's incubation (10 min) on Inc.
@@ -83,9 +83,9 @@ fn holding_is_the_rules_answer() {
 #[test]
 fn a_time_sensitive_step_that_waits_is_counted_late() {
     let late = serde_json::json!({ "samples": 1, "submit_time": 1.0, "steps": [
-        { "kind": "liquid", "samples": [0], "deps": [], "duration": 10.0 },
-        { "kind": "incubate", "samples": [0], "deps": [0], "duration": 50.0, "max_wait": 5.0 } ] });
-    let r = super::lab::run_local(&simlab::scheduler::Fcfs, super::lab::scenario(&super::lab::one(), vec![super::lab::chain(0.0, &[("incubate", 100.0)], None), late]));
+        { "kind": "Multi/Short", "samples": [0], "deps": [], "duration": 10.0 },
+        { "kind": "Single/Long", "samples": [0], "deps": [0], "duration": 50.0, "max_wait": 5.0 } ] });
+    let r = super::lab::run_local(&simlab::scheduler::Fcfs, super::lab::scenario(&super::lab::one(), vec![super::lab::chain(0.0, &[("Single/Long", 100.0)], None), late]));
     let ts = r.results.time_sensitive;
     assert_eq!((ts.steps, ts.late, ts.worst_lateness), (1, 1, 82.0));
 }

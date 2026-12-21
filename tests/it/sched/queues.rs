@@ -30,8 +30,8 @@ instruments = [
 /// Without the boost J's second step waits until the shorts run out (about t=1200).
 #[test]
 fn the_boost_returns_a_starved_job_to_the_top_queue() {
-    let mut exps = vec![chain(0.0, &[("incubate", 60.0), ("incubate", 60.0)])];
-    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 1.0, &[("incubate", 20.0)])));
+    let mut exps = vec![chain(0.0, &[("Single/Long", 60.0), ("Single/Long", 60.0)])];
+    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 1.0, &[("Single/Long", 20.0)])));
     let r = run_with("mlfq", LAB, &file(exps), 42, |p, _| p.storage_capacity = 1000);
     let second = r.at("Inc").into_iter().filter(|v| v.experiment_id == 0).nth(1).expect("J's second incubation").start;
     assert!((720.0..750.0).contains(&second), "J's second step should start right after the boost at 720, started {second}");
@@ -45,7 +45,7 @@ fn the_boost_returns_a_starved_job_to_the_top_queue() {
 /// every instrument; by band E0 would be.
 #[test]
 fn a_declared_class_beats_the_priority_band() {
-    let exps = vec![chain(0.0, &[("incubate", 60.0)]), chain(0.0, &[("incubate", 60.0)])];
+    let exps = vec![chain(0.0, &[("Single/Long", 60.0)]), chain(0.0, &[("Single/Long", 60.0)])];
     let r = run_with("multilevel", LAB, &file(exps), 42, |p, ev| {
         p.storage_capacity = 1000;
         (ev[0].class, ev[0].priority, ev[1].class, ev[1].priority) = (Some(2), Some(10), Some(0), Some(1));
@@ -62,8 +62,8 @@ fn a_declared_class_beats_the_priority_band() {
 #[test]
 fn a_policy_switched_into_mlfq_still_boosts() {
     use simlab::{engine, protocol, scheduler};
-    let mut exps = vec![chain(0.0, &[("incubate", 60.0), ("incubate", 60.0)])];
-    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 1.0, &[("incubate", 20.0)])));
+    let mut exps = vec![chain(0.0, &[("Single/Long", 60.0), ("Single/Long", 60.0)])];
+    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 1.0, &[("Single/Long", 20.0)])));
     let mut p = crate::harness::round_the_clock();
     let manifest = lab_manifest::parse(LAB).unwrap();
     let (graph, events) = protocol::scenario(&mut p, &file(exps), Some(&manifest), 42).unwrap();
@@ -87,8 +87,8 @@ fn a_policy_switched_into_mlfq_still_boosts() {
 #[test]
 fn a_policy_switched_into_mlfq_late_boosts_720_after_the_commit() {
     use simlab::{engine, protocol, scheduler};
-    let mut exps = vec![chain(500.0, &[("incubate", 60.0), ("incubate", 60.0)])];
-    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 501.0, &[("incubate", 20.0)])));
+    let mut exps = vec![chain(500.0, &[("Single/Long", 60.0), ("Single/Long", 60.0)])];
+    exps.extend((0..60).map(|k| chain(15.0 * f64::from(k) + 501.0, &[("Single/Long", 20.0)])));
     let mut p = crate::harness::round_the_clock();
     let manifest = lab_manifest::parse(LAB).unwrap();
     let (graph, events) = protocol::scenario(&mut p, &file(exps), Some(&manifest), 42).unwrap();

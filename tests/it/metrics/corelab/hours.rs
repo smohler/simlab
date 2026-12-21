@@ -32,7 +32,7 @@ fn visit(name: &str, start: f64, end: f64) -> (String, f64, f64) {
 /// waits for the opening, 1440, though the store stands idle all night.
 #[test]
 fn an_experiment_under_way_runs_on_after_closing_and_a_new_one_waits_for_the_opening() {
-    let both = vec![chain(0.0, &[("incubate", 200.0)], None), chain(150.0, &[("incubate", 10.0)], None)];
+    let both = vec![chain(0.0, &[("Single/Long", 200.0)], None), chain(150.0, &[("Single/Long", 10.0)], None)];
     let r = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), both)));
     assert_eq!(starts(&r, 0), [visit("Store", 0.0, 3.0), visit("Inc", 3.0, 203.0), visit("Inc", 203.0, 208.0), visit("Store", 208.0, 209.0)]);
     assert_eq!(starts(&r, 1)[0], visit("Store", 1440.0, 1443.0));
@@ -41,16 +41,16 @@ fn an_experiment_under_way_runs_on_after_closing_and_a_new_one_waits_for_the_ope
 /// Submitted at 300, in the night: admitted, and retrieved at the opening.
 #[test]
 fn an_arrival_at_night_is_fetched_at_the_opening() {
-    let r = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), vec![chain(300.0, &[("incubate", 10.0)], None)])));
+    let r = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), vec![chain(300.0, &[("Single/Long", 10.0)], None)])));
     assert_eq!(starts(&r, 0)[0], visit("Store", 1440.0, 1443.0));
 }
 
 /// A step ready exactly at the close does not start; one ready exactly at the opening does.
 #[test]
 fn the_close_is_shut_and_the_opening_is_open() {
-    let at_close = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), vec![chain(120.0, &[("incubate", 10.0)], None)])));
+    let at_close = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), vec![chain(120.0, &[("Single/Long", 10.0)], None)])));
     assert_eq!(starts(&at_close, 0)[0].1, 1440.0);
-    let at_open = run_local(&Fcfs, staffed(2.0, 4.0, scenario(&one(), vec![chain(120.0, &[("incubate", 10.0)], None)])));
+    let at_open = run_local(&Fcfs, staffed(2.0, 4.0, scenario(&one(), vec![chain(120.0, &[("Single/Long", 10.0)], None)])));
     assert_eq!(starts(&at_open, 0)[0].1, 120.0);
 }
 
@@ -58,7 +58,7 @@ fn the_close_is_shut_and_the_opening_is_open() {
 /// way, so either way the second follows at 203, at night, and the held one is on time.
 #[test]
 fn a_second_step_follows_at_night_held_or_not() {
-    let two = [("incubate", 200.0), ("incubate", 50.0)];
+    let two = [("Single/Long", 200.0), ("Single/Long", 50.0)];
     let held = run_local(&Fcfs, staffed(0.0, 2.0, scenario(&one(), vec![chain(0.0, &two, Some(0.0))])));
     assert_eq!(starts(&held, 0)[2], visit("Inc", 203.0, 253.0));
     assert_eq!(held.results.time_sensitive.late, 0);

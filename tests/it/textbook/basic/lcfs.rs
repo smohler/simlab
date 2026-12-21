@@ -27,7 +27,7 @@ const RULE: &str = "lcfs";
 /// the rule's discipline). Q3 only for the measurement leg, which is excluded.
 #[test]
 fn lcfs_serves_the_newest_waiting_plate_first() {
-    let experiments = (0..4).map(|i| chain(f64::from(i), &[("incubate", 100.0)])).collect();
+    let experiments = (0..4).map(|i| chain(f64::from(i), &[("Single/Long", 100.0)])).collect();
     let r = run(RULE, &one(), &file(experiments));
     assert_eq!(order_lasting(&r, "Inc", 100.0)[0], 0, "precondition: E0 takes the empty incubator first");
     let mut plates = lasting(&r, "Inc", 100.0);
@@ -63,7 +63,7 @@ fn lcfs_serves_the_newest_waiting_plate_first() {
 /// cause a bypass on its own.
 #[test]
 fn lcfs_never_parks_a_plate_at_a_busy_incubator_while_another_is_empty() {
-    let r = run(RULE, &two(), &file((0..6).map(|_| chain(0.0, &[("incubate", 60.0)])).collect()));
+    let r = run(RULE, &two(), &file((0..6).map(|_| chain(0.0, &[("Single/Long", 60.0)])).collect()));
     let incubations: Vec<_> = r.rows.iter().filter(|v| (v.end - v.start - 60.0).abs() < 1e-9).collect();
     assert_eq!(incubations.len(), 6, "precondition: six 60-min incubations");
     assert!(incubations.iter().all(|v| v.arrive < 63.0), "precondition: all six arrive before any incubation can end");

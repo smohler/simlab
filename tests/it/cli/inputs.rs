@@ -14,8 +14,8 @@ use std::process::Command;
 
 /// Two one-step experiments; neither declares a deadline, a priority, tickets or a period.
 const BARE: &str = r#"{"experiments":[
-    {"samples":1,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]},
-    {"samples":1,"submit_time":5.0,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]}]}"#;
+    {"samples":1,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]},
+    {"samples":1,"submit_time":5.0,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]}]}"#;
 
 fn scenario(rule: &str, text: &str) -> Result<usize, String> {
     let mut p = Parameters { scheduler_type: rule.to_string(), ..Default::default() };
@@ -44,8 +44,8 @@ fn a_file_without_a_label_its_rule_ranks_on_is_refused_by_name() {
 #[test]
 fn the_refusal_names_experiments_by_their_place_in_the_file() {
     let text = r#"{"experiments":[
-        {"samples":1,"submit_time":50.0,"deadline":900.0,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]},
-        {"samples":1,"submit_time":0.0,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]}]}"#;
+        {"samples":1,"submit_time":50.0,"deadline":900.0,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]},
+        {"samples":1,"submit_time":0.0,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]}]}"#;
     assert_eq!(scenario("edf", text).unwrap_err(), "edf needs a deadline on every experiment; 1 of 2 have none (ids 1); declare \"deadline\" in the file");
 }
 
@@ -54,8 +54,8 @@ fn the_refusal_names_experiments_by_their_place_in_the_file() {
 #[test]
 fn declared_tickets_and_periods_are_what_the_run_reads() {
     let text = r#"{"experiments":[
-        {"samples":1,"tickets":300,"period":60.0,"task":"assay","steps":[{"kind":"incubate","samples":[0],"deps":[]}]},
-        {"samples":1,"submit_time":60.0,"tickets":100,"period":60.0,"task":"assay","steps":[{"kind":"incubate","samples":[0],"deps":[]}]}]}"#;
+        {"samples":1,"tickets":300,"period":60.0,"task":"assay","steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]},
+        {"samples":1,"submit_time":60.0,"tickets":100,"period":60.0,"task":"assay","steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]}]}"#;
     let mut p = Parameters { scheduler_type: "lottery".into(), ..Default::default() };
     let (g, events) = simlab::protocol::scenario(&mut p, text, None, 42).expect("a file declaring tickets runs under lottery");
     assert_eq!(events.iter().map(|e| (e.tickets, e.period)).collect::<Vec<_>>(), [(Some(300), Some(60.0)), (Some(100), Some(60.0))]);
@@ -121,8 +121,8 @@ fn the_cli_refuses_rms_on_a_week_with_no_recurring_task() {
 fn the_cli_runs_rms_on_a_file_that_declares_periods() {
     let file = std::env::temp_dir().join("simlab_rms_periods.json");
     std::fs::write(&file, r#"{"experiments":[
-        {"samples":1,"task":"a","period":100.0,"deadline":100.0,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]},
-        {"samples":1,"task":"b","period":200.0,"deadline":200.0,"submit_time":5.0,"steps":[{"kind":"incubate","samples":[0],"deps":[]}]}]}"#).unwrap();
+        {"samples":1,"task":"a","period":100.0,"deadline":100.0,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]},
+        {"samples":1,"task":"b","period":200.0,"deadline":200.0,"submit_time":5.0,"steps":[{"kind":"Single/Long","samples":[0],"deps":[]}]}]}"#).unwrap();
     let run = cli(&["--scheduler", "rms", "--experiments", file.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&run.stderr);
     assert!(run.status.success(), "{stderr}");

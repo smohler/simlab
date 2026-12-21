@@ -40,7 +40,7 @@ instruments = [
 "#;
 
 fn week() -> Vec<serde_json::Value> {
-    vec![chain(&[("liquid", 2.0), ("incubate", 5.0)]); 4]
+    vec![chain(&[("Multi/Short", 2.0), ("Single/Long", 5.0)]); 4]
 }
 
 /// The arm's minutes holding plates at doors.

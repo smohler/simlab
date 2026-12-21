@@ -30,10 +30,10 @@ use crate::harness::chain;
 #[test]
 fn the_largest_remaining_work_goes_first_and_ties_go_fifo() {
     let jobs = vec![
-        chain(0.0, &[("incubate", 300.0)]),
-        chain(5.0, &[("incubate", 20.0)]),
-        chain(10.0, &[("incubate", 200.0)]),
-        chain(15.0, &[("incubate", 20.0)]),
+        chain(0.0, &[("Single/Long", 300.0)]),
+        chain(5.0, &[("Single/Long", 20.0)]),
+        chain(10.0, &[("Single/Long", 200.0)]),
+        chain(15.0, &[("Single/Long", 20.0)]),
     ];
     let r = run("lrtf", jobs);
     let free = step(&r, "Inc", 0).end;
@@ -56,7 +56,7 @@ fn the_largest_remaining_work_goes_first_and_ties_go_fifo() {
 /// Today: J 305-315, then K 315-375.
 #[test]
 fn the_largest_remaining_work_goes_first_not_the_largest_total() {
-    let jobs = vec![chain(0.0, &[("incubate", 300.0)]), chain(1.0, &[("liquid", 100.0), ("incubate", 10.0)]), chain(150.0, &[("incubate", 60.0)])];
+    let jobs = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(1.0, &[("Multi/Short", 100.0), ("Single/Long", 10.0)]), chain(150.0, &[("Single/Long", 60.0)])];
     let r = run("lrtf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");

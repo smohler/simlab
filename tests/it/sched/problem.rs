@@ -95,8 +95,8 @@ instruments = [
 /// Two plates: step 0 incubates plate 0, step 1 both (after step 0), then both are read.
 fn two_plates() -> (simlab::graph::Graph, Parameters, Vec<simlab::demand::DemandEvent>) {
     let steps = serde_json::json!([
-        { "kind": "incubate", "samples": [0], "deps": [], "duration": 5.0 },
-        { "kind": "incubate", "samples": [0, 1], "deps": [0], "duration": 4.0 },
+        { "kind": "Single/Long", "samples": [0], "deps": [], "duration": 5.0 },
+        { "kind": "Single/Long", "samples": [0, 1], "deps": [0], "duration": 4.0 },
     ]);
     let file = crate::harness::file(vec![serde_json::json!({ "samples": 2, "submit_time": 0.0, "steps": steps, "measure_min": 3.0 })]);
     let mut p = crate::harness::params("fcfs");

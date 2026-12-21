@@ -23,7 +23,7 @@ instruments = [
 /// time, and the walk is retrieve, the steps, measurement, return.
 #[test]
 fn a_lone_experiment_walks_its_declared_chain() {
-    let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("liquid", 30.0), ("liquid", 0.0)])]));
+    let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("Multi/Short", 30.0), ("Multi/Short", 0.0)])]));
     assert_eq!(r.path(0), ["Store", "Liquid", "Liquid", "Reader", "Store"]);
     let liquid = r.at("Liquid");
     assert_eq!(liquid[0].end - liquid[0].start, 30.0);
@@ -33,6 +33,6 @@ fn a_lone_experiment_walks_its_declared_chain() {
 /// Ids follow arrival order, ties in file order.
 #[test]
 fn ids_follow_arrival_order() {
-    let r = run("fcfs", LAB, &file(vec![chain(50.0, &[("liquid", 1.0)]), chain(0.0, &[("liquid", 1.0)])]));
+    let r = run("fcfs", LAB, &file(vec![chain(50.0, &[("Multi/Short", 1.0)]), chain(0.0, &[("Multi/Short", 1.0)])]));
     assert!(r.start(0, "Liquid") < r.start(1, "Liquid"));
 }

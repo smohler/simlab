@@ -20,7 +20,7 @@ use crate::harness::chain;
 /// A 300-min blocker E0 holds `Inc` 4-304. Waiting when it frees: E1 (300 min, reached
 /// `Inc` at 9) and E2 (6 min, reached it at 14).
 fn blocker_long_short() -> Vec<serde_json::Value> {
-    vec![chain(0.0, &[("incubate", 300.0)]), chain(5.0, &[("incubate", 300.0)]), chain(10.0, &[("incubate", 6.0)])]
+    vec![chain(0.0, &[("Single/Long", 300.0)]), chain(5.0, &[("Single/Long", 300.0)]), chain(10.0, &[("Single/Long", 6.0)])]
 }
 
 /// SJF picks the shortest waiting job at the free instant, whoever arrived first.
@@ -56,7 +56,7 @@ fn the_shortest_waiting_job_takes_the_freed_instrument() {
 /// Today (before the rebuild): id order [0, 1, 2, 3, 4, 5]; finishes 518, 539, 640, 691, 693.
 #[test]
 fn a_deep_queue_runs_shortest_first_and_beats_fifo_mean_flow() {
-    let jobs = [300.0, 10.0, 200.0, 20.0, 100.0, 50.0].iter().map(|&d| chain(0.0, &[("incubate", d)])).collect();
+    let jobs = [300.0, 10.0, 200.0, 20.0, 100.0, 50.0].iter().map(|&d| chain(0.0, &[("Single/Long", d)])).collect();
     let r = run("sjf", jobs);
     let mut retrieved: Vec<usize> = Vec::new();
     for v in super::visits(&r, "Hotel") {
@@ -86,7 +86,7 @@ fn a_deep_queue_runs_shortest_first_and_beats_fifo_mean_flow() {
 /// one slot) and took `Inc` at 404, while E1's third step, ready at 391, waited until 415.
 #[test]
 fn a_job_that_has_not_arrived_cannot_take_the_instrument() {
-    let jobs = vec![chain(0.0, &[("incubate", 300.0)]), chain(5.0, &[("incubate", 40.0); 3]), chain(400.0, &[("incubate", 10.0)])];
+    let jobs = vec![chain(0.0, &[("Single/Long", 300.0)]), chain(5.0, &[("Single/Long", 40.0); 3]), chain(400.0, &[("Single/Long", 10.0)])];
     let r = run_cap("sjf", jobs, 1);
     let entered = r.of(1)[0].start;
     assert!(entered < 400.0, "precondition: E1 entered at {entered}, before E2 was submitted at 400");

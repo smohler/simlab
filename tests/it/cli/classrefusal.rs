@@ -18,7 +18,7 @@ instruments = [{ name = "h", capacity = "storage" }, { name = "r", capacity = "s
 
 /// One liquid step: runs on any lab holding a Single/Short and a Single/Long.
 const FILE: &str = r#"{ "experiments": [ { "samples": 1,
-  "steps": [ { "kind": "incubate", "samples": [0], "deps": [], "duration": 20.0 } ] } ] }"#;
+  "steps": [ { "kind": "Single/Long", "samples": [0], "deps": [], "duration": 20.0 } ] } ] }"#;
 
 fn scratch(name: &str, text: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!("simlab-refusal-{}-{name}", std::process::id()));

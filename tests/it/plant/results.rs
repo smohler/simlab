@@ -12,7 +12,7 @@ use crate::harness::run;
 /// share a name, so they are one experiment row of 3.
 #[test]
 fn a_named_step_has_one_row_across_experiments() {
-    let one = r#"{"name":"plate","samples":1,"measure":[],"steps":[{"name":"image","kind":"incubate","samples":[0],"deps":[],"release_at":60,"expires":45,"due":40}]}"#;
+    let one = r#"{"name":"plate","samples":1,"measure":[],"steps":[{"name":"image","kind":"Single/Long","samples":[0],"deps":[],"release_at":60,"expires":45,"due":40}]}"#;
     let r = run("fcfs", LAB, &format!(r#"{{"experiments":[{one},{one},{one}]}}"#));
     let s = &r.results.by_step;
     assert_eq!(s.len(), 1);
@@ -26,7 +26,7 @@ fn a_named_step_has_one_row_across_experiments() {
 #[test]
 fn a_repeated_step_is_one_row() {
     let plate = r#"{"samples":1,"measure":[],"repeat":{"every":1440,"times":3},
-        "steps":[{"name":"image","kind":"incubate","samples":[0],"deps":[],"release_at":0}]}"#;
+        "steps":[{"name":"image","kind":"Single/Long","samples":[0],"deps":[],"release_at":0}]}"#;
     let r = run("fcfs", LAB, &format!(r#"{{"experiments":[{plate},{plate}]}}"#));
     let s = &r.results.by_step;
     assert_eq!((s.len(), s[0].visits, s[0].done), (1, 6, 6));

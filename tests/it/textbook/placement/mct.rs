@@ -24,7 +24,7 @@ use crate::harness::{chain, file, run, run_with, SEED};
 #[test]
 fn mct_sends_a_step_to_the_faster_idle_instrument_in_either_file_order() {
     for slow_first in [false, true] {
-        let r = run("mct", &slow_fast(slow_first), &file(vec![chain(0.0, &[("liquid", 0.0)])]));
+        let r = run("mct", &slow_fast(slow_first), &file(vec![chain(0.0, &[("Multi/Short", 0.0)])]));
         let step = &r.of(0)[1];
         assert_eq!(step.start, 5.0, "precondition: both handlers idle, the plate arrives at 5");
         let chose = step.instrument.as_deref().unwrap_or_default();
@@ -42,7 +42,7 @@ fn mct_sends_a_step_to_the_faster_idle_instrument_in_either_file_order() {
 /// SlowLiquid's free-at (0) is earlier — Braun's OLB, not MCT.
 #[test]
 fn mct_waits_for_a_busy_fast_instrument_when_it_still_finishes_sooner() {
-    let e = file(vec![chain(0.0, &[("liquid", 40.0)]), chain(1.0, &[("liquid", 0.0)])]);
+    let e = file(vec![chain(0.0, &[("Multi/Short", 40.0)]), chain(1.0, &[("Multi/Short", 0.0)])]);
     let r = run_with("mct", &slow_fast(false), &e, SEED, |p, _| p.storage_capacity = 100);
     let first = &r.of(0)[1];
     assert_eq!((first.instrument.as_deref(), first.start, first.end), (Some("FastLiquid"), 5.0, 45.0), "precondition");
@@ -83,7 +83,7 @@ instruments = [
 /// Today: LiqA, LiqB, LiqA, LiqB — it prices transit from the last pick, not from the plate.
 #[test]
 fn mct_prices_the_trip_from_where_the_plate_is() {
-    let e = file([0.0, 200.0, 400.0, 600.0].iter().map(|&t| chain(t, &[("liquid", 0.0)])).collect());
+    let e = file([0.0, 200.0, 400.0, 600.0].iter().map(|&t| chain(t, &[("Multi/Short", 0.0)])).collect());
     let r = run("mct", TRANSIT_LAB, &e);
     for x in 0..4 {
         assert!(r.finish(x) < 200.0 * (x + 1) as f64, "precondition: exp {x} is done before the next arrives");

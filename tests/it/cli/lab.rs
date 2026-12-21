@@ -195,12 +195,12 @@ fn an_experiment_step_on_a_class_the_lab_lacks_is_refused_not_a_panic() {
         { name = \"H\", capacity = \"storage\" }, { name = \"R\", capacity = \"single\", duration = \"long\" }, \
         { name = \"L\", capacity = \"multi\", duration = \"short\" }, { name = \"B\", capacity = \"trash\" }]");
     let file = |kind: &str| format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"{kind}","samples":[0],"deps":[]}}]}}]}}"#);
-    let bad = scratch("needs-multilong.json", &file("liquidslow"));
+    let bad = scratch("needs-multilong.json", &file("Multi/Long"));
     let run = simlab(&["--lab", lab.to_str().unwrap(), "--experiments", bad.to_str().unwrap()]);
     let stderr = String::from_utf8_lossy(&run.stderr);
     assert_eq!(run.status.code(), Some(1), "{stderr}");
     assert!(stderr.contains("needs a Multi/Long instrument, and this lab has none") && !stderr.contains("panicked"), "{stderr}");
-    let good = scratch("held-class.json", &file("liquid"));
+    let good = scratch("held-class.json", &file("Multi/Short"));
     let run = simlab(&["--lab", lab.to_str().unwrap(), "--experiments", good.to_str().unwrap()]);
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
 }

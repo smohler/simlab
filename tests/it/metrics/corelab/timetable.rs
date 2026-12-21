@@ -92,7 +92,7 @@ impl Session for FirstRun {
 
 #[test]
 fn a_timetable_keeps_an_instrument_idle_until_the_entry_it_serves_next_is_there() {
-    let day = || scenario(&one(), (0..2).map(|_| chain(0.0, &[("incubate", 100.0)], None)).collect());
+    let day = || scenario(&one(), (0..2).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     let inc = day().0.nodes.iter().position(|n| n.name.as_deref() == Some("Inc")).expect("the lab has Inc");
     let r = run_local(&First { at: "Inc", first: 1 }, day());
     assert_eq!((incubated_at(&r, 1), incubated_at(&r, 0)), ((inc, 6.0), (inc, 106.0)));

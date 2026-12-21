@@ -34,7 +34,7 @@ instruments = [
 /// the queues matters here (fcfs's timetable differs), and both handlers are used.
 #[test]
 fn with_equal_weights_and_minutes_it_routes_as_earliest_start() {
-    let jobs = || (0..12).map(|_| chain(0.0, &[("liquid", 30.0)])).collect::<Vec<_>>();
+    let jobs = || (0..12).map(|_| chain(0.0, &[("Multi/Short", 30.0)])).collect::<Vec<_>>();
     let (prw, fcfs) = (run("prw", TWIN, jobs()), run("fcfs", TWIN, jobs()));
     assert_ne!(timetable(&prw), timetable(&fcfs), "precondition: the queue order changes this week");
     assert!(!prw.at("LiqA").is_empty() && !prw.at("LiqB").is_empty(), "precondition: routing has a choice");
@@ -52,7 +52,7 @@ fn with_equal_weights_and_minutes_it_routes_as_earliest_start() {
 ///   each ratio below 1; at LiqB, 128 + 10 = 138. So LiqA, where prw's order serves it at 64.
 #[test]
 fn a_light_step_goes_where_it_overtakes_heavier_work() {
-    let jobs = || vec![chain(0.0, &[("liquid", 60.0)]), chain(4.0, &[("liquid", 120.0)]), chain(8.0, &[("liquid", 50.0)]), chain(12.0, &[("liquid", 50.0)]), chain(20.0, &[("liquid", 10.0)])];
+    let jobs = || vec![chain(0.0, &[("Multi/Short", 60.0)]), chain(4.0, &[("Multi/Short", 120.0)]), chain(8.0, &[("Multi/Short", 50.0)]), chain(12.0, &[("Multi/Short", 50.0)]), chain(20.0, &[("Multi/Short", 10.0)])];
     let prw = run("prw", TWIN, jobs());
     assert_eq!(prw.path(2)[1], "LiqA", "precondition: E2 queues on LiqA");
     assert_eq!(prw.path(3)[1], "LiqA", "precondition: E3 queues on LiqA");

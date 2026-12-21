@@ -39,7 +39,7 @@ fn lab(table: &str) -> String {
 fn plates(at: &[(f64, Option<f64>)]) -> String {
     let one = |(t, m): &(f64, Option<f64>)| {
         let d = m.map_or(String::new(), |m| format!(r#","duration":{m}"#));
-        format!(r#"{{"samples":1,"zone":"cell","submit_time":{t},"steps":[{{"kind":"liquid","samples":[0],"deps":[]{d}}}]}}"#)
+        format!(r#"{{"samples":1,"zone":"cell","submit_time":{t},"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[]{d}}}]}}"#)
     };
     format!(r#"{{"experiments":[{}]}}"#, at.iter().map(one).collect::<Vec<_>>().join(","))
 }
@@ -106,7 +106,7 @@ fn every_visit_stays_in_the_copy_it_was_placed_in() {
 /// waits too though storage has room, and is retrieved after plate 1, 47-50.
 #[test]
 fn a_full_copy_holds_the_gate_head_of_line() {
-    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
     let file = plates(&[(0.0, None), (0.0, None)]).replace("]}]}]}", &format!("]}}]}},{free}]}}"));
     let r = run("fcfs", &lab("[[zone]]\nname = \"cell\"\nbatches = 1"), &file);
     assert_eq!(span(&r, 0), (0.0, 44.0));
@@ -130,7 +130,7 @@ fn a_plain_table_gives_the_timetable_of_no_table() {
 /// (`copy_of` reads it off the instruments' names): 1, 2, 1, 2 as above. A plate of no zone has none.
 #[test]
 fn each_outcome_records_the_copy_it_ran_in() {
-    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}"#;
+    let free = r#"{"samples":1,"submit_time":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}"#;
     let file = together(4).replace("]}]}]}", &format!("]}}]}},{free}]}}"));
     let r = run("fcfs", &lab("[[zone]]\nname = \"cell\"\ncopies = 2"), &file);
     let recorded = |e: usize| r.results.experiments.iter().find(|o| o.path.experiment_id == e).unwrap().copy;

@@ -89,7 +89,7 @@ fn on_a_lab_the_plan_and_the_walk_time_a_drawn_step_alike() {
 fn a_step_distribution_plans_its_mean_as_declared() {
     let params = Parameters::default();
     let graph = Graph::build(&params);
-    let text = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquid","samples":[0],"deps":[],"duration":{"distribution":"uniform","min":10,"max":20}}]}]}"#;
+    let text = r#"{"experiments":[{"samples":1,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[],"duration":{"distribution":"uniform","min":10,"max":20}}]}]}"#;
     let events = crate::protocol::from_json(text, &params, 1).expect("the file reads");
     let plan = Plan::from_dag(events[0].dag.as_deref().unwrap(), &graph, &params);
     assert_eq!((plan.steps[0].minutes, plan.steps[0].declared, plan.steps[0].own_time), (15.0, true, false));

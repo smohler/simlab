@@ -19,7 +19,7 @@ fn lab(long: &[(&str, f64, Option<&str>)]) -> String {
 
 /// `n` one-plate experiments at 0, each incubating `minutes` on `needs`, then read on `reads`.
 fn week(n: usize, minutes: f64, needs: Option<&str>, reads: Option<&str>) -> Vec<serde_json::Value> {
-    let mut step = serde_json::json!({ "kind": "incubate", "samples": [0], "deps": [], "duration": minutes });
+    let mut step = serde_json::json!({ "kind": "Single/Long", "samples": [0], "deps": [], "duration": minutes });
     if let Some(t) = needs {
         step["type"] = t.into();
     }

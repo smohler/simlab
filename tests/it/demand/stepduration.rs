@@ -31,7 +31,7 @@ instruments = [
 /// `n` one-plate experiments, `gap` minutes apart, each one liquid step of `duration`.
 fn week(n: usize, gap: f64, duration: serde_json::Value) -> String {
     let one = |i: usize| serde_json::json!({ "samples": 1, "submit_time": i as f64 * gap, "measure": [],
-        "steps": [{ "kind": "liquid", "samples": [0], "deps": [], "duration": duration }] });
+        "steps": [{ "kind": "Multi/Short", "samples": [0], "deps": [], "duration": duration }] });
     serde_json::json!({ "experiments": (0..n).map(one).collect::<Vec<_>>() }).to_string()
 }
 
@@ -74,8 +74,8 @@ fn a_step_draw_is_reproducible_per_seed() {
 #[test]
 fn a_fixed_duration_timetable_is_unchanged() {
     let exp = r#"{"experiments":[{"samples":1,"steps":[
-        {"kind":"liquid","samples":[0],"deps":[],"duration":15},
-        {"kind":"liquidslow","samples":[0],"deps":[0],"duration":0}]}]}"#;
+        {"kind":"Multi/Short","samples":[0],"deps":[],"duration":15},
+        {"kind":"Multi/Long","samples":[0],"deps":[0],"duration":0}]}]}"#;
     let r = run("fcfs", LAB, exp);
     let rows: Vec<(String, f64, f64)> = r.of(0).iter().map(|v| (v.instrument.clone().unwrap_or_default(), v.start, v.end)).collect();
     let want = [("Incubator", 0.0, 3.0), ("Handler", 3.5, 18.5), ("Shaker", 19.0, 24.0), ("Reader", 24.5, 30.5), ("Incubator", 31.0, 32.0)];
@@ -85,7 +85,7 @@ fn a_fixed_duration_timetable_is_unchanged() {
 
 /// The error a file with this step `duration` is refused with.
 fn refusal(duration: &str) -> String {
-    let text = format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"liquid","samples":[0],"deps":[],"duration":{duration}}}]}}]}}"#);
+    let text = format!(r#"{{"experiments":[{{"samples":1,"steps":[{{"kind":"Multi/Short","samples":[0],"deps":[],"duration":{duration}}}]}}]}}"#);
     protocol::from_json(&text, &params("fcfs"), SEED).expect_err("the file is refused")
 }
 

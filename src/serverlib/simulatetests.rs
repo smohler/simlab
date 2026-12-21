@@ -57,7 +57,7 @@ fn an_experiment_file_in_the_body_is_the_demand() {
 /// A bad file is refused with `protocol`'s own words, on the lab path and off it.
 #[test]
 fn a_bad_experiment_file_is_refused_with_its_reason() {
-    let slow = r#"{"experiments":[{"samples":1,"steps":[{"kind":"liquidslow","samples":[0],"deps":[]}]}]}"#;
+    let slow = r#"{"experiments":[{"samples":1,"steps":[{"kind":"Multi/Long","samples":[0],"deps":[]}]}]}"#;
     assert!(run_file(&small(), slow, Some(&lab()), 42, "local").unwrap_err().contains("Multi/Long"));
     assert!(run_file(&small(), slow, Some(&lab()), 42, "cloud").unwrap_err().contains("locally"));
     assert!(run_file(&small(), r#"{"experiments":[]}"#, None, 42, "local").unwrap_err().contains("no experiments"));

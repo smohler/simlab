@@ -26,8 +26,8 @@ use crate::harness::{chain, file, run_with};
 /// behind the long jobs' later steps.
 #[test]
 fn a_job_that_used_its_allotment_yields_to_a_new_job() {
-    let long = || chain(0.0, &[("incubate", 60.0); 4]);
-    let exps = vec![long(), long(), chain(100.0, &[("incubate", 0.0)])];
+    let long = || chain(0.0, &[("Single/Long", 60.0); 4]);
+    let exps = vec![long(), long(), chain(100.0, &[("Single/Long", 0.0)])];
     let r = run_with("mlfq", LAB, &file(exps), 42, |p, _| p.storage_capacity = 1000);
     let (zero, short) = (r.at(INC).into_iter().filter(|v| v.experiment_id == 0).collect::<Vec<_>>(), r.start(2, INC));
     assert_short_had_to_queue(&r, zero[1].arrive);

@@ -32,7 +32,7 @@
 //!   before it is written, as the run names it (`paths::plan::measured`), so the file states the
 //!   measuring type and class.
 
-use super::{Protocol, Step, Submission, kind_name};
+use super::{Protocol, Step, Submission, class_label};
 use crate::demand::DemandEvent;
 use crate::parameters::Parameters;
 use crate::graph::{Graph, MEASUREMENT_TRAITS, NodeTraits, STORAGE_TRAITS};
@@ -92,7 +92,7 @@ fn protocol(e: &DemandEvent, at: Facility) -> Result<Protocol, String> {
         tickets: tickets(e.tickets)?, class: e.class, task: e.task.clone(), period: e.period, measure: dag.measure.clone(),
         trash: (!dag.trash.is_empty()).then(|| dag.trash.clone()), retrieve_min: storage(&dag.retrieve),
         measure_type: dag.measurement_type().map(str::to_string), return_min: storage(&dag.returns), measure_min: dag.measurement_minutes().map(|m| units(m, (dag.measurement_class(), dag.measurement_type()))),
-        measure_kind: (dag.measurement_class() != MEASUREMENT_TRAITS).then(|| kind_name(dag.measurement_class()).to_string()),
+        measure_kind: (dag.measurement_class() != MEASUREMENT_TRAITS).then(|| class_label(dag.measurement_class()).to_string()),
         repeat: None, zone: dag.zone.clone(),
     })
 }
@@ -112,7 +112,7 @@ fn step(s: &DagStep, minutes: f64) -> Step {
     let duration = s.spread.clone().map_or(Timing::Fixed(minutes), Timing::Distribution);
     let w = &s.window;
     let (name, release_at, expires, due) = (w.name.clone(), w.release_at, w.expires, w.due);
-    Step { name, instrument_type: s.instrument_type.clone(), kind: kind_name(s.kind).to_string(), samples: s.samples.clone(), deps, duration, max_wait: s.max_wait, release_at, expires, due, spawns: None }
+    Step { name, instrument_type: s.instrument_type.clone(), kind: class_label(s.kind).to_string(), samples: s.samples.clone(), deps, duration, max_wait: s.max_wait, release_at, expires, due, spawns: None }
 }
 
 /// Why a file written from `events` for `at`'s facility may not reproduce their run under its

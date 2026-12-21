@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 /// [0, 1, 2, 0], and nothing is overtaken.
 #[test]
 fn fcfs_on_the_core_serves_each_instrument_in_arrival_order() {
-    let experiments = vec![chain(0.0, &[("incubate", 100.0), ("liquid", 10.0), ("incubate", 100.0)], None), chain(1.0, &[("incubate", 100.0)], None), chain(2.0, &[("incubate", 100.0)], None)];
+    let experiments = vec![chain(0.0, &[("Single/Long", 100.0), ("Multi/Short", 10.0), ("Single/Long", 100.0)], None), chain(1.0, &[("Single/Long", 100.0)], None), chain(2.0, &[("Single/Long", 100.0)], None)];
     let r = run_local(&Fcfs, scenario(&one(), experiments));
     assert_sane(&r);
     let long: Vec<(usize, f64, f64)> = r.at("Inc").iter().filter(|v| v.end - v.start == 100.0).map(|v| (v.experiment_id, v.start, v.end)).collect();
@@ -34,7 +34,7 @@ fn fcfs_on_the_core_serves_each_instrument_in_arrival_order() {
 /// E1 is back at 204 and measures 403-408 (Inc's own 5 min), E2 408-413, E0 413-418.
 #[test]
 fn every_plate_walks_its_plan_and_ends_in_storage() {
-    let experiments = vec![chain(0.0, &[("incubate", 100.0), ("liquid", 10.0), ("incubate", 100.0)], None), chain(1.0, &[("incubate", 100.0)], None), chain(2.0, &[("incubate", 100.0)], None)];
+    let experiments = vec![chain(0.0, &[("Single/Long", 100.0), ("Multi/Short", 10.0), ("Single/Long", 100.0)], None), chain(1.0, &[("Single/Long", 100.0)], None), chain(2.0, &[("Single/Long", 100.0)], None)];
     let r = run_local(&Fcfs, scenario(&one(), experiments));
     assert_eq!(r.path(1), ["Store", "Inc", "Store", "Inc", "Store"], "retrieve, incubate, park, measure, return");
     assert_eq!(r.path(2), ["Store", "Inc", "Store", "Inc", "Store"]);
@@ -47,7 +47,7 @@ fn every_plate_walks_its_plan_and_ends_in_storage() {
 /// incubators, nine one-step experiments use more than one of them, and the run is as sane.
 #[test]
 fn random_on_the_core_spreads_over_the_class_and_runs_sanely() {
-    let experiments = (0..9).map(|i| chain(i as f64, &[("incubate", 30.0)], None)).collect();
+    let experiments = (0..9).map(|i| chain(i as f64, &[("Single/Long", 30.0)], None)).collect();
     let r = run_local(&Random, scenario(&three(), experiments));
     assert_sane(&r);
     let used = ["Inc1", "Inc2", "Inc3"].iter().filter(|n| !r.at(n).is_empty()).count();
@@ -115,7 +115,7 @@ impl Session for Count {
 #[test]
 fn every_commit_hook_fires_once_per_event_and_the_timer_stops_with_the_work() {
     let count = Count::default();
-    let experiments = vec![chain(0.0, &[("incubate", 100.0), ("liquid", 10.0), ("incubate", 100.0)], None), chain(1.0, &[("incubate", 100.0)], None), chain(2.0, &[("incubate", 100.0)], None)];
+    let experiments = vec![chain(0.0, &[("Single/Long", 100.0), ("Multi/Short", 10.0), ("Single/Long", 100.0)], None), chain(1.0, &[("Single/Long", 100.0)], None), chain(2.0, &[("Single/Long", 100.0)], None)];
     let r = run_local(&count, scenario(&one(), experiments));
     let visits: usize = r.results.experiments.iter().flat_map(|e| &e.path.dots).map(|d| d.arrivals.len()).sum();
     assert_eq!(*count.0.lock().unwrap(), [3, 3, visits, visits, visits, 3], "join, admit, enqueue, start, complete, leave");
@@ -130,7 +130,7 @@ fn every_commit_hook_fires_once_per_event_and_the_timer_stops_with_the_work() {
 /// 9. Without the inbound count all three would see Inc1 empty and queue there, 9, 109, 209.
 #[test]
 fn plates_routed_at_one_instant_see_the_work_already_sent() {
-    let step = serde_json::json!({ "kind": "incubate", "samples": [0, 1, 2], "deps": [], "duration": 100.0 });
+    let step = serde_json::json!({ "kind": "Single/Long", "samples": [0, 1, 2], "deps": [], "duration": 100.0 });
     let r = run_local(&Fcfs, scenario(&three(), vec![serde_json::json!({ "samples": 3, "submit_time": 0.0, "steps": [step] })]));
     let mut incubations: Vec<(String, f64)> = r.of(0).iter().filter(|v| v.end - v.start == 100.0).map(|v| (v.instrument.clone().unwrap_or_default(), v.start)).collect();
     incubations.sort_by(|a, b| a.0.cmp(&b.0));
@@ -159,7 +159,7 @@ instruments = [
   { name = "Bin", capacity = "trash" },
 ]
 "#;
-    let week = || scenario(lab, (0..4).map(|i| chain(f64::from(i), &[("incubate", 0.0)], None)).collect());
+    let week = || scenario(lab, (0..4).map(|i| chain(f64::from(i), &[("Single/Long", 0.0)], None)).collect());
     let minutes = |r: &super::lab::Ran| -> Vec<f64> { (0..4).map(|e| r.of(e).iter().find(|v| v.instrument.as_deref() == Some("Inc")).map(|v| v.end - v.start).expect("an incubation")).collect() };
     let (a, b) = (minutes(&run_local(&Fcfs, week())), minutes(&run_local(&Fcfs, week())));
     assert!(a.iter().all(|m| (20.0..=60.0).contains(m)) && a.iter().any(|&m| (m - 40.0).abs() > 1e-9), "{a:?}");

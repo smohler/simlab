@@ -17,7 +17,7 @@ const LAB: Lab = {
 };
 
 /** A file that puts its one experiment at a minute of its own. */
-const FIXED = '{"experiments":[{"samples":1,"submit_time":5,"steps":[{"kind":"liquid","samples":[0],"deps":[]}]}]}';
+const FIXED = '{"experiments":[{"samples":1,"submit_time":5,"steps":[{"kind":"Multi/Short","samples":[0],"deps":[]}]}]}';
 
 describe("one change at a time", () => {
   it("words each lever from the lab's own values", () => {
