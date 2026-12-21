@@ -12,7 +12,8 @@ import { setWorkSource } from "../../../../lib/work/expfile.js";
 import { ADHERENT } from "../../../../lib/workflows/culture.js";
 import { currentLab, labDraft, readGraphFrom, setLab } from "../../../../apps/render/editor/store.js";
 import { labEditor, labView, onWorkcells, startLab } from "../../../../apps/render/shell/startlab.js";
-import { startList } from "../../../../apps/render/work/listpane.js";
+import { addExperiment, startList } from "../../../../apps/render/work/listpane.js";
+import { EXAMPLES } from "../../../../lib/work/explist.js";
 
 const traits = (capacity: string, duration: string) => ({ capacity, duration }) as unknown as NodeTraits;
 const graph: Graph = { edges: [], nodes: [
@@ -82,6 +83,34 @@ describe("the Start view's lab editor", () => {
     expect(labDraft()?.lab.name).toBe("A lab for this work");
     change(field(labView(() => {}), "Start from"), "yours");
     expect(labDraft()?.lab.name).toBe("Mine");
+  });
+
+  // The random layout is offered only when the engine takes the work on it: a list read on a class it
+  // holds none of (a Single/Short plate reader) is refused there, so it is never a lab to start from.
+  it("offers the random layout only for work the engine takes on it", () => {
+    const refusing = (_p: string, _t: string, lab: string) => JSON.stringify(lab ? { experiments: 1, samples: [1, 1], steps: [1, 1], last_arrival: 0 } : { error: 'needs a Single/Short "Plate reader"' });
+    vi.mocked(describe_experiments).mockImplementation(refusing);
+    startList([EXAMPLES[0]]);
+    setWorkSource("list");
+    startLab();
+    const offered = () => [...field(labView(() => {}), "Start from").querySelectorAll("option")].map((o) => o.value);
+    expect(offered()).not.toContain("random");
+    vi.mocked(describe_experiments).mockImplementation(() => JSON.stringify({ experiments: 1, samples: [1, 1], steps: [1, 1], last_arrival: 0 }));
+    expect(offered()).toContain("random");
+  });
+
+  // The lab for the work follows the work while no one has changed it; once someone has, it is theirs.
+  it("gives the lab for the work what an added experiment needs, until it is changed", () => {
+    startList([ADHERENT]);
+    setWorkSource("list");
+    startLab();
+    addExperiment(EXAMPLES[0]);
+    startLab();
+    expect([labDraft()?.lab.name, kindsOf(currentLab()!).some((k) => k.name === "Plate reader")]).toEqual(["A lab for this work", true]);
+    change(field(labEditor(), "Benches"), "3");
+    addExperiment(EXAMPLES[2]);
+    startLab();
+    expect([labDraft()?.lab.name, kindsOf(currentLab()!).some((k) => k.name === "Extraction robot")]).toEqual(["Your lab", false]);
   });
 
   it("sends a lab of workcells to the Lab sheet, which keeps its zones", () => {
