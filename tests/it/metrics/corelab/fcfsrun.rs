@@ -7,11 +7,11 @@ use simlab::engine::core::{Entry, ExpId, ExpView};
 use simlab::scheduler::{Fcfs, Init, Random, Scheduler, Served, Session};
 use std::sync::{Arc, Mutex};
 
-/// **Scenario:** [`one`]: one Store, one Liquid, one Inc. E0 at 0: incubate 100, liquid 10,
+/// **Scenario:** [`one`]: one Store, one Centrifuge, one Inc. E0 at 0: incubate 100, spin 10,
 /// incubate 100. E1 at 1 and E2 at 2: incubate 100.
 ///
 /// **By hand:** the Store retrieves one plate at a time, 3 min each, so the plates reach Inc at 3
-/// (E0), 6 (E1) and 9 (E2). E0 incubates 3-103, then the Liquid 103-113, and is back at Inc at
+/// (E0), 6 (E1) and 9 (E2). E0 incubates 3-103, then the Centrifuge 103-113, and is back at Inc at
 /// 113. At 103 Inc serves the plate that has waited longest, E1 (since 6): 103-203. At 203, E2
 /// (since 9) before E0 (since 113): 203-303. Then E0 303-403. The 100-minute visits go
 /// [0, 1, 2, 0], and nothing is overtaken.
@@ -38,7 +38,7 @@ fn every_plate_walks_its_plan_and_ends_in_storage() {
     let r = run_local(&Fcfs, scenario(&one(), experiments));
     assert_eq!(r.path(1), ["Store", "Inc", "Store", "Inc", "Store"], "retrieve, incubate, park, measure, return");
     assert_eq!(r.path(2), ["Store", "Inc", "Store", "Inc", "Store"]);
-    assert_eq!(r.path(0), ["Store", "Inc", "Liquid", "Inc", "Store", "Inc", "Store"]);
+    assert_eq!(r.path(0), ["Store", "Inc", "Centrifuge", "Inc", "Store", "Inc", "Store"]);
     let measured: Vec<(usize, f64, f64, f64)> = r.at("Inc").iter().filter(|v| v.end - v.start == 5.0).map(|v| (v.experiment_id, v.arrive, v.start, v.end)).collect();
     assert_eq!(measured, vec![(1, 204.0, 403.0, 408.0), (2, 304.0, 408.0, 413.0), (0, 404.0, 413.0, 418.0)]);
 }
@@ -154,7 +154,7 @@ between_benches = 0.0
 name = "A"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 1.0 },
-  { name = "Liquid", capacity = "multi", duration = "short", processing_time = 1.0 },
+  { name = "Centrifuge", capacity = "multi", duration = "short", processing_time = 1.0 },
   { name = "Inc", capacity = "single", duration = "long", processing_time = { distribution = "uniform", min = 20.0, max = 60.0 } },
   { name = "Bin", capacity = "trash" },
 ]

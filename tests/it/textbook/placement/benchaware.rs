@@ -18,12 +18,12 @@ use super::{burst, split, twin};
 /// Spec: penalize the overloaded bench — the one with more outstanding minutes per
 /// instrument — at any time of week.
 ///
-/// Scenario (the audit's `p3b` twin): two equivalent 10-min liquid handlers on benches A and
+/// Scenario (the audit's `p3b` twin): two equivalent 10-min centrifuges on benches A and
 /// B, two instruments per bench. A long job (submitted t=0) still has ~515 min to run on one
-/// handler when a 10-min probe arrives; the other handler has been idle ~980 min (both
+/// centrifuge when a 10-min probe arrives; the other centrifuge has been idle ~980 min (both
 /// preconditions, read off the timetable, so they hold wherever the long job landed). By
-/// hand: the busy handler's bench carries ~515 / 2 = 257 outstanding min per instrument, the
-/// other bench 0, so the probe goes to the idle handler with no wait, in both weeks.
+/// hand: the busy centrifuge's bench carries ~515 / 2 = 257 outstanding min per instrument, the
+/// other bench 0, so the probe goes to the idle centrifuge with no wait, in both weeks.
 /// Today: late in the week it waits 510 min on the bench running the 9500-min job; early it
 /// takes the idle one.
 #[test]

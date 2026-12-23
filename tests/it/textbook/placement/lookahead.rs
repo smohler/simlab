@@ -16,12 +16,12 @@
 
 use crate::harness::{chain, file, run};
 
-/// Store alone on bench C; bench A holds LiqA and the only shaker (Multi/Long); bench B
-/// holds LiqB and the only incubator (Single/Long, so also the only measurement instrument).
+/// Store alone on bench C; bench A holds SpinA and the only shaker (Multi/Long); bench B
+/// holds SpinB and the only incubator (Single/Long, so also the only measurement instrument).
 /// All 10 min; 1 min within a bench, 50 between. `a_first` lists bench A before bench B.
 fn lab(a_first: bool) -> String {
-    let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"LiqA\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Shaker\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n]\n";
-    let b = "[[bench]]\nname = \"B\"\ninstruments = [\n  { name = \"LiqB\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Incub\", capacity = \"single\", duration = \"long\", processing_time = 10.0 },\n]\n";
+    let a = "[[bench]]\nname = \"A\"\ninstruments = [\n  { name = \"SpinA\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Shaker\", capacity = \"multi\", duration = \"long\", processing_time = 10.0 },\n]\n";
+    let b = "[[bench]]\nname = \"B\"\ninstruments = [\n  { name = \"SpinB\", capacity = \"multi\", duration = \"short\", processing_time = 10.0 },\n  { name = \"Incub\", capacity = \"single\", duration = \"long\", processing_time = 10.0 },\n]\n";
     let c = "[[bench]]\nname = \"C\"\ninstruments = [ { name = \"Store\", capacity = \"storage\", processing_time = 2.0 }, { name = \"Bin\", capacity = \"trash\" } ]\n";
     let (x, y) = if a_first { (a, b) } else { (b, a) };
     format!("[lab]\nname = \"next step decides\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 50.0\n{x}{y}{c}")
@@ -30,26 +30,26 @@ fn lab(a_first: bool) -> String {
 /// Bittencourt et al.: when the current step's EFT ties, the candidate from which the next
 /// step finishes earliest wins, so changing ONLY the next step's class changes the choice.
 ///
-/// Scenario: one experiment, liquid then `next`, no declared durations. The store is 50 min
-/// from both handlers, so the liquid step's EFT ties: 4 + 50 + 10 = 64 on LiqA or LiqB
+/// Scenario: one experiment, spin then `next`, no declared durations. The store is 50 min
+/// from both centrifuges, so the spin step's EFT ties: 4 + 50 + 10 = 64 on SpinA or SpinB
 /// (precondition: it starts at 54 either way). By hand, next = Multi/Long (shaker on A):
-/// from LiqA 64 + 1 + 10 = 75, from LiqB 64 + 50 + 10 = 124, so LiqA. next = incubate
-/// (incubator on B): from LiqB 75, from LiqA 124, so LiqB. Same in both file orders.
-/// Today: the first-listed handler every time (ties on residual and same-class centrality).
+/// from SpinA 64 + 1 + 10 = 75, from SpinB 64 + 50 + 10 = 124, so SpinA. next = incubate
+/// (incubator on B): from SpinB 75, from SpinA 124, so SpinB. Same in both file orders.
+/// Today: the first-listed centrifuge every time (ties on residual and same-class centrality).
 #[test]
 fn lookahead_puts_a_step_beside_the_instrument_its_next_step_needs() {
     for a_first in [true, false] {
-        for (next, want) in [("Multi/Long", "LiqA"), ("Single/Long", "LiqB")] {
+        for (next, want) in [("Multi/Long", "SpinA"), ("Single/Long", "SpinB")] {
             let r = run("lookahead", &lab(a_first), &file(vec![chain(0.0, &[("Multi/Short", 0.0), (next, 0.0)])]));
-            assert_eq!(r.of(0)[1].start, 54.0, "precondition: the liquid step's own EFT ties on either handler");
+            assert_eq!(r.of(0)[1].start, 54.0, "precondition: the spin step's own EFT ties on either centrifuge");
             let why = format!("Lookahead-HEFT: min EFT of the NEXT step ({next}); bench A listed first: {a_first}");
             assert_eq!(r.path(0)[1], want, "{why}");
         }
     }
 }
 
-/// The audit's next-hop probe (`lalab.toml`): bench B, listed first, holds the store, LiqB
-/// and the only incubator; bench A holds LiqA1 and LiqA2. 1 min within a bench, 50 between.
+/// The audit's next-hop probe (`lalab.toml`): bench B, listed first, holds the store, SpinB
+/// and the only incubator; bench A holds SpinA1 and SpinA2. 1 min within a bench, 50 between.
 const NEAR_LAB: &str = r#"
 [lab]
 name = "next hop on the home bench"
@@ -60,14 +60,14 @@ between_benches = 50.0
 name = "B"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 2.0 },
-  { name = "LiqB",  capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "SpinB",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Incub", capacity = "single", duration = "long",  processing_time = 10.0 },
 ]
 [[bench]]
 name = "A"
 instruments = [
-  { name = "LiqA1", capacity = "multi", duration = "short", processing_time = 10.0 },
-  { name = "LiqA2", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "SpinA1", capacity = "multi", duration = "short", processing_time = 10.0 },
+  { name = "SpinA2", capacity = "multi", duration = "short", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -75,14 +75,14 @@ instruments = [
 /// The spec's "cheapest expected next hop" is the hop to where the plate goes NEXT, not the
 /// mean distance to other instruments of the same class.
 ///
-/// Scenario: one experiment, liquid then incubate, no declared durations. By hand via LiqB:
-/// retrieve [0, 4], LiqB [5, 15], Incub [16, 26], measured on Incub [26, 36], returned by ~39.
-/// Via an A handler each leg crosses benches (50 min out, 50 back), finishing ~137. So LiqB.
-/// Today: LiqA1, because its same-class peers average 25.5 min away against LiqB's 50.
+/// Scenario: one experiment, spin then incubate, no declared durations. By hand via SpinB:
+/// retrieve [0, 4], SpinB [5, 15], Incub [16, 26], measured on Incub [26, 36], returned by ~39.
+/// Via an A centrifuge each leg crosses benches (50 min out, 50 back), finishing ~137. So SpinB.
+/// Today: SpinA1, because its same-class peers average 25.5 min away against SpinB's 50.
 #[test]
 fn lookahead_keeps_the_plate_where_its_next_step_is() {
     let r = run("lookahead", NEAR_LAB, &file(vec![chain(0.0, &[("Multi/Short", 0.0), ("Single/Long", 0.0)])]));
     assert_eq!(r.path(0)[2], "Incub", "precondition: the incubate step has one instrument");
-    assert_eq!(r.path(0)[1], "LiqB", "lookahead: the next hop (to Incub on bench B) costs 1 min from LiqB, 50 from bench A");
+    assert_eq!(r.path(0)[1], "SpinB", "lookahead: the next hop (to Incub on bench B) costs 1 min from SpinB, 50 from bench A");
     assert!(r.finish(0) < 50.0, "lookahead: the experiment finishes by ~39 when the next hop stays on bench B");
 }

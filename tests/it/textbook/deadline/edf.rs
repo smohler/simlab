@@ -59,7 +59,7 @@ fn the_earliest_deadline_waiting_step_takes_the_freed_instrument() {
 }
 
 /// EDF meets every deadline of a feasible instance. Experiment 2's one step is a 5-min
-/// liquid step, so its only Incubator visit is its measurement: retrieve 20-24, Liquid
+/// spin step, so its only Incubator visit is its measurement: retrieve 20-24, Centrifuge
 /// 24.5-29.5, at the Incubator from 30.0, due 200.
 ///
 /// By hand (EDF at 104.5): exp 2 measures 104.5-114.5, returns 115-117: finish 117 <= 200.
@@ -78,7 +78,7 @@ fn a_feasible_instance_meets_every_deadline() {
     assert!(missed.is_empty(), "EDF meets every deadline of a feasible instance; missed {missed:?} (experiment, deadline), finishes {finishes:?}");
 }
 
-/// A job's own deadline decides its place: the same experiment 2 (the liquid step, so its
+/// A job's own deadline decides its place: the same experiment 2 (the spin step, so its
 /// measurement is what competes) due at 200 or at 5050.
 ///
 /// By hand: due 200 it measures first at 104.5 and finishes 117. Due 5050 it is last of the

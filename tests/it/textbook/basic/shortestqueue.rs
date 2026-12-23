@@ -40,10 +40,10 @@ fn shortestqueue_spreads_a_burst_evenly() {
 /// present. A plate booked for later but still elsewhere is not in the queue.
 ///
 /// **Scenario:** [`two`] with [`gap_probe`]: E0 at 0 incubates 450; E1 at 0 spends 395 on
-/// the Liquid handler and then incubates 600; E2 at 20 incubates 50.
+/// the Centrifuge and then incubates 600; E2 at 20 incubates 50.
 ///
 /// **By hand:** at 23, when E2 reaches the incubators, E0's incubator holds one plate (E0,
-/// 3-453) and the other holds none (E1 is on the Liquid until about 400). 0 < 1, so E2
+/// 3-453) and the other holds none (E1 is on the Centrifuge until about 400). 0 < 1, so E2
 /// joins the other and starts at 23.
 ///
 /// **Today:** E2 joins Inc1 and starts at 453. Inc2 counts as occupied because bookings

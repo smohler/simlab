@@ -13,7 +13,7 @@
 //! step-count proxy, lowered by 15 per engine pass; "preemption" is booking order inside a
 //! pass; and the node leg is argmax(busy).
 
-use super::{assert_waiting, liquid_end, run, step, step_order};
+use super::{assert_waiting, run, spin_end, step, step_order};
 use crate::harness::chain;
 
 /// The largest remaining work goes first, and equal remaining goes FIFO.
@@ -45,7 +45,7 @@ fn the_largest_remaining_work_goes_first_and_ties_go_fifo() {
 /// Remaining, not total: a partly run job with a little left yields to a fresh job with
 /// more left, even though its total is larger and it reached the queue first.
 ///
-/// Scenario: blocker E0 (300 min) holds `Inc` 4-304. J = E1: a 100-min liquid step
+/// Scenario: blocker E0 (300 min) holds `Inc` 4-304. J = E1: a 100-min spin step
 /// (8-108) then a 10-min incubation, waiting at `Inc` from 108. K = E2: one 60-min
 /// incubation submitted at 150, waiting from 154. Different instruments, so Q3 is moot.
 ///
@@ -60,7 +60,7 @@ fn the_largest_remaining_work_goes_first_not_the_largest_total() {
     let r = run("lrtf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");
-    assert!(liquid_end(&r, 1) <= free, "precondition: J's 100-min liquid step is done before 304");
+    assert!(spin_end(&r, 1) <= free, "precondition: J's 100-min spin step is done before 304");
     assert_waiting(&r, "Inc", &[1, 2], free);
     let (j, k) = (step(&r, "Inc", 1).start, step(&r, "Inc", 2).start);
     assert!(k < j, "LRTF: K (60 min remaining) must take Inc before J (10 min remaining); got K at {k}, J at {j}");

@@ -16,14 +16,14 @@
 //! flights never changes; a missing deadline becomes `arrival + 2 x proxy`; the node leg
 //! is argmax(busy).
 
-use super::{assert_waiting, deadline, liquid_end, run, step};
+use super::{assert_waiting, deadline, run, spin_end, step};
 use crate::harness::chain;
 
 /// The laxity order crosses over because one job's remaining work dropped, so LLF picks
 /// the job EDF would not.
 ///
 /// Scenario: blocker E0 (300 min, no deadline) holds `Inc` 4-304. J = E1, deadline 400: a
-/// 100-min liquid step (8-108), then a 10-min incubation, waiting at `Inc` from 108.
+/// 100-min spin step (8-108), then a 10-min incubation, waiting at `Inc` from 108.
 /// K = E2, deadline 420: one 60-min incubation submitted 150, waiting from 154.
 ///
 /// By hand at 304: laxity(J) = 400 - 304 - 10 = 86 (83 with measure and return);
@@ -44,10 +44,10 @@ fn laxity_crosses_over_as_remaining_work_drops() {
     let r = run("llf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");
-    assert!(liquid_end(&r, 1) <= free, "precondition: J's 100-min liquid step is done before 304");
+    assert!(spin_end(&r, 1) <= free, "precondition: J's 100-min spin step is done before 304");
     assert_waiting(&r, "Inc", &[1, 2], free);
     let (j, k) = (step(&r, "Inc", 1).start, step(&r, "Inc", 2).start);
-    assert!(k < j, "LLF: K (laxity 56) must take Inc before J (laxity 86 once its liquid work is done); got K at {k}, J at {j}");
+    assert!(k < j, "LLF: K (laxity 56) must take Inc before J (laxity 86 once its spin work is done); got K at {k}, J at {j}");
 }
 
 /// A missing deadline is +infinity laxity: such a job yields to any job with a deadline.

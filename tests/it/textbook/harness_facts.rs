@@ -13,7 +13,7 @@ between_benches = 0.0
 name = "A"
 instruments = [
   { name = "Store",  capacity = "storage", processing_time = 2.0 },
-  { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Imager", capacity = "single", duration = "long",  processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
@@ -24,15 +24,15 @@ instruments = [
 #[test]
 fn a_lone_experiment_walks_its_declared_chain() {
     let r = run("fcfs", LAB, &file(vec![chain(0.0, &[("Multi/Short", 30.0), ("Multi/Short", 0.0)])]));
-    assert_eq!(r.path(0), ["Store", "Liquid", "Liquid", "Imager", "Store"]);
-    let liquid = r.at("Liquid");
-    assert_eq!(liquid[0].end - liquid[0].start, 30.0);
-    assert_eq!(liquid[1].end - liquid[1].start, 10.0);
+    assert_eq!(r.path(0), ["Store", "Centrifuge", "Centrifuge", "Imager", "Store"]);
+    let spin = r.at("Centrifuge");
+    assert_eq!(spin[0].end - spin[0].start, 30.0);
+    assert_eq!(spin[1].end - spin[1].start, 10.0);
 }
 
 /// Ids follow arrival order, ties in file order.
 #[test]
 fn ids_follow_arrival_order() {
     let r = run("fcfs", LAB, &file(vec![chain(50.0, &[("Multi/Short", 1.0)]), chain(0.0, &[("Multi/Short", 1.0)])]));
-    assert!(r.start(0, "Liquid") < r.start(1, "Liquid"));
+    assert!(r.start(0, "Centrifuge") < r.start(1, "Centrifuge"));
 }

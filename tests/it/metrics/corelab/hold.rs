@@ -1,6 +1,6 @@
 //! Q3 through the core: consecutive steps on one instrument park only when others wait there,
 //! continue in place when nobody does, and a time-sensitive step is held in place. Every number
-//! is worked by hand on [`one`] (one Store, one Liquid, one Inc; zero transit).
+//! is worked by hand on [`one`] (one Store, one Centrifuge, one Inc; zero transit).
 //!
 //! The scenario is the textbook fcfs "late plate" one: L = E0 at 0, six consecutive incubate 100
 //! steps; S = E1 at `t`, one incubate 10. L is retrieved 0-3 and incubates 3-103.
@@ -77,7 +77,7 @@ fn holding_is_the_rules_answer() {
 
 /// `Results.time_sensitive` (rebuild slice 5b): a time-sensitive step that cannot start at once
 /// is counted late, by how far past its `max_wait` it started. On `one`: E0 at 0 incubates 100
-/// (3-103). E1 at 1 is retrieved 3-6, spends 10 on the Liquid (6-16), and its incubation, which
+/// (3-103). E1 at 1 is retrieved 3-6, spends 10 on the Centrifuge (6-16), and its incubation, which
 /// declares `max_wait` 5, is ready at 16 but Inc is E0's until 103: one time-sensitive start,
 /// late by 103 - 16 - 5 = 82 minutes.
 #[test]

@@ -30,16 +30,16 @@ pub fn duration(d: &str) -> String {
 }
 
 pub const STORE: (&str, &str, &str, f64) = ("Store", "storage", "", 1.0);
-pub const LIQUID: (&str, &str, &str, f64) = ("Liquid", "multi", "short", 1.0);
+pub const CENTRIFUGE: (&str, &str, &str, f64) = ("Centrifuge", "multi", "short", 1.0);
 
-/// One Store, one Liquid handler and ONE incubator `Inc`, also the only measuring instrument.
+/// One Store, one Centrifuge and ONE incubator `Inc`, also the only measuring instrument.
 pub fn one() -> String {
-    lab(&[STORE, LIQUID, ("Inc", "single", "long", 5.0)])
+    lab(&[STORE, CENTRIFUGE, ("Inc", "single", "long", 5.0)])
 }
 
-/// One Store, one Liquid handler and three identical incubators.
+/// One Store, one Centrifuge and three identical incubators.
 pub fn three() -> String {
-    lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0), ("Inc3", "single", "long", 5.0)])
+    lab(&[STORE, CENTRIFUGE, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0), ("Inc3", "single", "long", 5.0)])
 }
 
 /// A one-plate chain of `(kind, minutes)` steps submitted at `submit`; `max_wait` on every step
