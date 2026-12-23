@@ -2,12 +2,13 @@
 
 Notable changes to simlab, newest first. The log starts at the first public release; the
 history before it is in git. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (before 1.0,
-a minor version may change the experiment-file or lab-manifest formats, and says so here).
+and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (while the
+version carries a pre-release label such as `-alpha.1`, the next one may change the experiment-file
+or lab-manifest formats, and says so here).
 
 ## [Unreleased]
 
-The first public release, to be tagged `v0.1.0`.
+The first public release, to be tagged `v1.0.0-alpha.1`.
 
 ### Added
 
@@ -108,4 +109,4 @@ The first public release, to be tagged `v0.1.0`.
   in an experiment file and by the fleet, whose devices register under class names; the refusal
   names the classes to use.
 
-[0.1.0]: https://github.com/smohler/simlab/releases/tag/v0.1.0
+[1.0.0-alpha.1]: https://github.com/smohler/simlab/releases/tag/v1.0.0-alpha.1
