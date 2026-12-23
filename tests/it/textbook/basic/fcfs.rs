@@ -10,11 +10,11 @@ const RULE: &str = "fcfs";
 /// **Property (Kleinrock 1975, FIFO at a station):** at an instrument, a plate that has
 /// waited longer is always served first. If `a` reached Inc before `b`, `b` never starts first.
 ///
-/// **Scenario:** [`one`] (one Store, one Liquid, one Inc). E0 at 0: incubate 100, liquid 10,
+/// **Scenario:** [`one`] (one Store, one Centrifuge, one Inc). E0 at 0: incubate 100, spin 10,
 /// incubate 100. E1 at 1 and E2 at 2: incubate 100.
 ///
 /// **By hand:** retrievals take 3 min each, one at a time, so the plates reach Inc at
-/// E0 3, E1 6, E2 9. E0 runs 3-103, goes to the Liquid (103-113) and is back at Inc at 113.
+/// E0 3, E1 6, E2 9. E0 runs 3-103, goes to the Centrifuge (103-113) and is back at Inc at 113.
 /// At 103 E1 (since 6) and E2 (since 9) wait: E1 103-203. At 203 E2 (since 9), E0 (since 113)
 /// and E1's measurement (since >= 203) wait: E2 203-303, E0 303-403, then the measurements.
 /// The 100-min visits start in the order [0, 1, 2, 0], with zero overtakes.

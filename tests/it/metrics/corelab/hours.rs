@@ -2,7 +2,7 @@
 //! under way runs on overnight on the lab's automation, every later step starting as by day. A new
 //! experiment, submitted at night or still waiting for its first visit at the close, waits for the
 //! opening. Every
-//! number is worked by hand on [`one`] (one Store, one Liquid, one Inc; zero transit): a
+//! number is worked by hand on [`one`] (one Store, one Centrifuge, one Inc; zero transit): a
 //! retrieval is 3 min, a return 1, a measurement 5.
 
 use super::fleet::Fleet;

@@ -9,7 +9,7 @@
 //! Lab mapping: a task is a step; mean_w is the declared duration, else the mean
 //! `processing_time` of the instruments of the step's class; mean_c is transit. Across
 //! experiments, the waiting step with the larger rank_u gets a freed instrument first.
-//! The contended instrument is a Multi/Short handler that serves one plate at a time today
+//! The contended instrument is a Multi/Short centrifuge that serves one plate at a time today
 //! (asserted); this assumes Q7 keeps it so. Ranks below are far apart, so Q5 (whether
 //! transit, storage and measurement count as work) cannot change any expected order.
 //!
@@ -20,10 +20,10 @@
 use crate::harness::{chain, file, run, run_with, Run, SEED};
 use serde_json::{json, Value};
 
-/// Store, one 10-min liquid handler, two 300-min shakers (Multi/Long), one imager. 1 min.
+/// Store, one 10-min centrifuge, two 300-min shakers (Multi/Long), one imager. 1 min.
 const LAB: &str = r#"
 [lab]
-name = "one handler, two shakers"
+name = "one centrifuge, two shakers"
 [transit]
 within_bench = 1.0
 between_benches = 1.0
@@ -31,7 +31,7 @@ between_benches = 1.0
 name = "A"
 instruments = [
   { name = "Store",   capacity = "storage", processing_time = 2.0 },
-  { name = "Liquid",  capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Shaker1", capacity = "multi",  duration = "long",  processing_time = 300.0 },
   { name = "Shaker2", capacity = "multi",  duration = "long",  processing_time = 300.0 },
   { name = "Imager",  capacity = "single", duration = "long",  processing_time = 5.0 },
@@ -39,25 +39,25 @@ instruments = [
 ]
 "#;
 
-/// Experiment 0 of every queue scenario: one 100-min liquid step at t=0 that holds the
-/// handler while the others arrive, so they are ALL waiting when it frees.
+/// Experiment 0 of every queue scenario: one 100-min spin step at t=0 that holds the
+/// centrifuge while the others arrive, so they are ALL waiting when it frees.
 fn blocker() -> Value {
     chain(0.0, &[("Multi/Short", 100.0)])
 }
 
 /// Runs `rest` behind the blocker and returns the run plus the experiment that got the
-/// handler first after the blocker, after asserting that the scenario holds: the handler
+/// centrifuge first after the blocker, after asserting that the scenario holds: the centrifuge
 /// serves one plate at a time and every other experiment reached it before it freed.
 fn next_after_blocker(rest: Vec<Value>) -> (Run, usize) {
     let n = rest.len();
     let r = run_with("heft", LAB, &file([vec![blocker()], rest].concat()), SEED, |p, _| p.storage_capacity = 100);
-    let v = r.at("Liquid");
-    assert_eq!(v[0].experiment_id, 0, "precondition: the blocker takes the idle handler first");
+    let v = r.at("Centrifuge");
+    assert_eq!(v[0].experiment_id, 0, "precondition: the blocker takes the idle centrifuge first");
     let serial = v.windows(2).all(|w| w[1].experiment_id == w[0].experiment_id || w[1].start >= w[0].end);
-    assert!(serial, "precondition: the handler serves one experiment at a time");
+    assert!(serial, "precondition: the centrifuge serves one experiment at a time");
     for x in 1..=n {
-        let first = r.at("Liquid").into_iter().find(|w| w.experiment_id == x).expect("visits the handler").arrive;
-        assert!(first < v[0].end, "precondition: exp {x} is waiting at the handler when the blocker leaves at {}", v[0].end);
+        let first = r.at("Centrifuge").into_iter().find(|w| w.experiment_id == x).expect("visits the centrifuge").arrive;
+        assert!(first < v[0].end, "precondition: exp {x} is waiting at the centrifuge when the blocker leaves at {}", v[0].end);
     }
     let next = v[1].experiment_id;
     (r, next)
@@ -69,7 +69,7 @@ fn next_after_blocker(rest: Vec<Value>) -> (Run, usize) {
 /// (t=2) a 2-step chain of 5-min steps, exp 3 (t=3, the LAST to arrive) one 600-min step.
 /// By hand, with 1-min hops, a ~4-min retrieve, the 5-min read and a ~2-min return:
 /// rank_u(exp 3's step) = 600 + 1 + 5 + 1 + 2 = 609; exp 1's first step = 3*(5+1) + 5 + 1 + 2
-/// = 26; exp 2's = 2*(5+1) + 8 = 20. HEFT serves exp 3 first when the handler frees at ~103.
+/// = 26; exp 2's = 2*(5+1) + 8 = 20. HEFT serves exp 3 first when the centrifuge frees at ~103.
 /// FIFO would serve exp 1, and so does a rank that counts steps. Today: exp 1.
 #[test]
 fn heft_serves_the_largest_upward_rank_first_even_when_it_arrived_last() {
@@ -82,9 +82,9 @@ fn heft_serves_the_largest_upward_rank_first_even_when_it_arrived_last() {
 /// rank_u from the INSTRUMENT's own time when the file declares none (mean_w over the
 /// instruments of the step's class).
 ///
-/// Scenario: behind the blocker, exp 1 (t=1) runs liquid -> liquid; exp 2 (t=1) runs liquid
-/// -> Multi/Long. No step declares a duration, so the handler takes 10 min and a shaker 300.
-/// By hand: rank_u(exp 2's liquid) = 10 + 1 + 300 + 1 + 5 + 1 + 2 = 320; rank_u(exp 1's) =
+/// Scenario: behind the blocker, exp 1 (t=1) runs spin -> spin; exp 2 (t=1) runs spin
+/// -> Multi/Long. No step declares a duration, so the centrifuge takes 10 min and a shaker 300.
+/// By hand: rank_u(exp 2's spin) = 10 + 1 + 300 + 1 + 5 + 1 + 2 = 320; rank_u(exp 1's) =
 /// 10 + 1 + 10 + 1 + 5 + 1 + 2 = 30. HEFT serves exp 2 first. Both have 2 steps and exp 1 is
 /// older, so FIFO and a step-count rank serve exp 1. Today: exp 1.
 #[test]
@@ -107,7 +107,7 @@ fn step(kind: &str, samples: &[u32], deps: &[usize], minutes: f64) -> Value {
 /// Scenario: behind the blocker, exp 1 (t=1, two plates) runs a 5-min Multi/Short step on both,
 /// then two PARALLEL 200-min Multi/Long branches, one per plate (3 steps, 405 min of work).
 /// Exp 2 (t=1, one plate) runs a 5-min Multi/Short step then one 300-min Multi/Long (2 steps,
-/// 305 min). By hand: rank_u(exp 1's liquid) = 5 + 1 + max(200, 200) + 1 + 5 + 1 + 2 = 215;
+/// 305 min). By hand: rank_u(exp 1's spin) = 5 + 1 + max(200, 200) + 1 + 5 + 1 + 2 = 215;
 /// rank_u(exp 2's) = 5 + 1 + 300 + 9 = 315. HEFT serves exp 2 first. FIFO, step count (3 > 2)
 /// and total work (405 > 305) all serve exp 1. Assumes Q5/Q8 do not make a 2-plate
 /// experiment's rank a sum over plates (rank_u is per task). Today: exp 1.
@@ -124,14 +124,14 @@ fn heft_upward_rank_follows_the_longest_branch_of_the_dag() {
 
 /// HEFT phase 2: each task goes to the processor of minimum EFT = EST + w(task, processor).
 ///
-/// Scenario: Store, SlowLiquid (100 min), FastLiquid (10 min), imager; one experiment with
-/// one liquid step and no declared duration. By hand: the plate reaches either at 5; EFT(Fast)
-/// = 15, EFT(Slow) = 105, so FastLiquid in BOTH file orders. Today: by file order.
+/// Scenario: Store, SlowSpin (100 min), FastSpin (10 min), imager; one experiment with
+/// one spin step and no declared duration. By hand: the plate reaches either at 5; EFT(Fast)
+/// = 15, EFT(Slow) = 105, so FastSpin in BOTH file orders. Today: by file order.
 #[test]
 fn heft_places_a_step_on_the_earliest_finishing_instrument_in_either_file_order() {
     for slow_first in [false, true] {
         let r = run("heft", &super::slow_fast(slow_first), &file(vec![chain(0.0, &[("Multi/Short", 0.0)])]));
-        assert_eq!(r.of(0)[1].start, 5.0, "precondition: both handlers idle, the plate arrives at 5");
-        assert_eq!(r.path(0)[1], "FastLiquid", "HEFT: minimum EFT = 5 + 10 = 15 < 105; slow listed first: {slow_first}");
+        assert_eq!(r.of(0)[1].start, 5.0, "precondition: both centrifuges idle, the plate arrives at 5");
+        assert_eq!(r.path(0)[1], "FastSpin", "HEFT: minimum EFT = 5 + 10 = 15 < 105; slow listed first: {slow_first}");
     }
 }

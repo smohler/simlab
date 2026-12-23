@@ -5,7 +5,7 @@
 //! (mct, which has no such term) taking the lowest id.
 //!
 //! Lab: bench A holds the store and LA1, LA2; bench B holds LB1, LB2; the imager is alone on C.
-//! Every handler is a 10-minute Multi/Short, 1 minute between any two instruments.
+//! Every centrifuge is a 10-minute Multi/Short, 1 minute between any two instruments.
 
 use crate::harness::{chain, file, run};
 
@@ -33,7 +33,7 @@ name = "C"
 instruments = [ { name = "Imager", capacity = "single", duration = "long", processing_time = 1.0 }, { name = "Bin", capacity = "trash" } ]
 "#;
 
-/// Where the probe's liquid step ran: a long job at t=0 (it lands on LA1, the lowest id of an
+/// Where the probe's spin step ran: a long job at t=0 (it lands on LA1, the lowest id of an
 /// all-idle class), then a 10-minute probe at `at`.
 fn probe_on(rule: &str, long: f64, at: f64) -> String {
     let e = file(vec![chain(0.0, &[("Multi/Short", long)]), chain(at, &[("Multi/Short", 10.0)])]);
@@ -63,7 +63,7 @@ fn momentum_penalizes_a_bench_only_while_its_load_is_rising() {
     assert_eq!(probe_on("momentum", 600.0, 300.0), "LA2", "momentum: the load has been flat for over 60 min, so nothing rises and the tie goes to the lowest id");
 }
 
-/// adaptive: every handler is idle at the probe, so the start ties, but LA1 worked 30 minutes a
+/// adaptive: every centrifuge is idle at the probe, so the start ties, but LA1 worked 30 minutes a
 /// while ago and the others have not: its decayed usage sends the probe to LA2, the lowest id
 /// among the instruments that have not worked (mct: LA1). The decay itself is pinned by the
 /// unit tests in `priority/adaptive.rs`.
@@ -79,7 +79,7 @@ fn adaptive_prefers_the_instrument_that_worked_less_lately() {
     assert_eq!(probe("adaptive", 100.0), "LA2", "adaptive: LA1's 30 recent busy minutes (about 11 left after 69 min) outweigh a tie");
 }
 
-/// One bench, zero transit: a store, a liquid handler and two incubators (also the measurement pool).
+/// One bench, zero transit: a store, a centrifuge and two incubators (also the measurement pool).
 const BASIC: &str = r#"
 [lab]
 name = "basic"
@@ -90,7 +90,7 @@ between_benches = 0.0
 name = "A"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 1.0 },
-  { name = "Liquid", capacity = "multi", duration = "short", processing_time = 1.0 },
+  { name = "Centrifuge", capacity = "multi", duration = "short", processing_time = 1.0 },
   { name = "Inc1", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Inc2", capacity = "single", duration = "long", processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
@@ -98,7 +98,7 @@ instruments = [
 "#;
 
 /// balanced and shortestqueue count what is PRESENT, never what is booked ahead: E1 spends 395
-/// minutes on the liquid handler before it will incubate, so when E2 reaches the incubators at 23
+/// minutes on the centrifuge before it will incubate, so when E2 reaches the incubators at 23
 /// only E0 (3-453) is there. Both rules put E2 on the other incubator at once. This is the
 /// textbook scenario `basic::{balanced,shortestqueue}::*_joins_the_incubator_with_no_*_present`
 /// (whose precondition now excludes E2's own visit); the check here is on the choice and the start.
@@ -118,7 +118,7 @@ fn balanced_and_shortestqueue_join_the_incubator_with_nothing_present() {
 /// not a step's own minutes. Pinned here because the textbook scenarios admit in an order the
 /// longest single step also gives; this one makes the two differ (rebuild slice 12).
 ///
-/// **Scenario** (lab: Store, Liquid, one incubator `Inc`, zero transit): E0 holds `Inc` 3-203.
+/// **Scenario** (lab: Store, Centrifuge, one incubator `Inc`, zero transit): E0 holds `Inc` 3-203.
 /// E1 is one 50-minute incubation (longest single step, short chain); E2 is three 30-minute
 /// incubations (shorter steps, longest chain). All three arrive at 0 and wait for `Inc` together.
 ///

@@ -4,7 +4,7 @@
 
 use super::failure::{incubated_at, INC1, INC2};
 use super::fleet::Failing;
-use super::lab::{chain, lab, run_on, scenario, LIQUID, STORE};
+use super::lab::{chain, lab, run_on, scenario, CENTRIFUGE, STORE};
 use simlab::engine::core::NodeId;
 use simlab::paths::Busy;
 use simlab::scheduler::{Init, RouteCtx, Scheduler, Session};
@@ -41,7 +41,7 @@ impl Session for Stay {
 /// wait for Inc2 until 303.
 #[test]
 fn the_first_repair_in_a_class_takes_the_work_waiting_at_a_still_down_one() {
-    let lab = lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
+    let lab = lab(&[STORE, CENTRIFUGE, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
     let mut s = scenario(&lab, (0..3).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 200.0;
     let mut busy = Busy::new(4);

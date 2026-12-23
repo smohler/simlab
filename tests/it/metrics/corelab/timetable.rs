@@ -2,14 +2,14 @@
 //! a plan fixed before the run. Off by default, so every rule that decides as it goes runs as
 //! before (the rest of `corelab` and `unchanged` pin that).
 //!
-//! **Kept work** (worked by hand, the scenario of `failure.rs`): one Store, one Liquid, `Inc1`,
+//! **Kept work** (worked by hand, the scenario of `failure.rs`): one Store, one Centrifuge, `Inc1`,
 //! `Inc2`; five one-step experiments at 0, incubate 100 each; `downtime` 50. fcfs routes E0, E2,
 //! E4 to Inc1 and E1, E3 to Inc2; Inc1's second dispatch (E2, at 103) fails. Deciding as it
 //! goes, E2 and E4 are routed again to Inc2. Under a timetable both stay at Inc1: down 103-153,
 //! then E2 (the failed entry, back at its own place, first in join order) 153-253, then E4
 //! 253-353, while Inc2 serves only E1 and E3.
 //!
-//! **Waiting for the plan** (on `one`: Store, Liquid, a single `Inc`; two experiments at 0): E0
+//! **Waiting for the plan** (on `one`: Store, Centrifuge, a single `Inc`; two experiments at 0): E0
 //! joins Inc at 3 and E1 at 6. A timetable that serves E1 first keeps Inc idle 3-6 (`wait`),
 //! then serves E1 6-106 and E0 106-206; without `wait` fcfs serves E0 3-103.
 

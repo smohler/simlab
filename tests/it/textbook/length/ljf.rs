@@ -36,31 +36,31 @@ fn the_longest_waiting_job_takes_the_freed_instrument() {
 }
 
 /// LPT's machine choice: a job goes to the identical machine that is available first, so
-/// no job waits at one handler while its twin is idle.
+/// no job waits at one centrifuge while its twin is idle.
 ///
-/// Scenario (the audit's eq6 on the twin handlers): six one-step 60-min liquid jobs at
-/// t=0; retrieval makes them ready at 4, 8, 12, 16, 20, 24. Assumes `LiqA`/`LiqB` are
+/// Scenario (the audit's eq6 on the twin centrifuges): six one-step 60-min spin jobs at
+/// t=0; retrieval makes them ready at 4, 8, 12, 16, 20, 24. Assumes `SpinA`/`SpinB` are
 /// identical (same class, same 10-min time, zero transit) and serve one plate group at a
 /// time (checked).
 ///
-/// By hand (LPT, equal lengths so FIFO among them): E0 LiqA 4-64, E1 LiqB 8-68 (LiqB is
-/// idle at 8), E2 LiqA 64-124, E3 LiqB 68-128, E4 LiqA 124-184, E5 LiqB 128-188. No job
-/// waits while the other handler is idle; makespan of the liquid work 188.
+/// By hand (LPT, equal lengths so FIFO among them): E0 SpinA 4-64, E1 SpinB 8-68 (SpinB is
+/// idle at 8), E2 SpinA 64-124, E3 SpinB 68-128, E4 SpinA 124-184, E5 SpinB 128-188. No job
+/// waits while the other centrifuge is idle; makespan of the spin work 188.
 ///
-/// Today: every job goes to LiqA (argmax busy): E1 waits 8-64 with LiqB idle, and the
-/// liquid work ends at 364.
+/// Today: every job goes to SpinA (argmax busy): E1 waits 8-64 with SpinB idle, and the
+/// spin work ends at 364.
 #[test]
-fn a_job_goes_to_the_handler_available_first() {
+fn a_job_goes_to_the_centrifuge_available_first() {
     let r = run("ljf", (0..6).map(|_| chain(0.0, &[("Multi/Short", 60.0)])).collect());
-    assert_serial(&r, "LiqA");
-    assert_serial(&r, "LiqB");
-    let visits: Vec<_> = [steps_at(&r, "LiqA"), steps_at(&r, "LiqB")].concat();
-    assert_eq!(visits.len(), 6, "precondition: six 60-min liquid steps");
+    assert_serial(&r, "SpinA");
+    assert_serial(&r, "SpinB");
+    let visits: Vec<_> = [steps_at(&r, "SpinA"), steps_at(&r, "SpinB")].concat();
+    assert_eq!(visits.len(), 6, "precondition: six 60-min spin steps");
     for v in &visits {
-        let twin = if v.instrument.as_deref() == Some("LiqA") { "LiqB" } else { "LiqA" };
+        let twin = if v.instrument.as_deref() == Some("SpinA") { "SpinB" } else { "SpinA" };
         let waited = v.start > v.arrive + 1e-9;
         assert!(!waited || busy_at(&r, twin, v.arrive), "LPT list scheduling: E{} waited at {:?} from {} while {twin} was idle", v.experiment_id, v.instrument, v.arrive);
     }
     let makespan = visits.iter().map(|v| v.end).fold(0.0, f64::max);
-    assert_eq!(makespan, 188.0, "LPT on two identical handlers: the liquid work ends at 188");
+    assert_eq!(makespan, 188.0, "LPT on two identical centrifuges: the spin work ends at 188");
 }

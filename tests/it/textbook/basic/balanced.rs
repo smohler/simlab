@@ -13,10 +13,10 @@ const RULE: &str = "balanced";
 /// least work present. A plate that is still elsewhere is not work.
 ///
 /// **Scenario:** [`two`] with [`gap_probe`]: E0 at 0 incubates 450; E1 at 0 spends 395 on
-/// the Liquid handler and then incubates 600; E2 at 20 incubates 50.
+/// the Centrifuge and then incubates 600; E2 at 20 incubates 50.
 ///
 /// **By hand:** E0 reaches an incubator at 3 (both empty) and holds it 3-453. E1 is on the
-/// Liquid until about 400. E2 reaches the incubators at 23. Work present: E0's incubator
+/// Centrifuge until about 400. E2 reaches the incubators at 23. Work present: E0's incubator
 /// 430 min, the other 0. So E2 joins the other one and runs 23-73. This holds whichever
 /// incubator E0 took, and whether or not the step's own 50 min are counted (480 vs 50).
 ///

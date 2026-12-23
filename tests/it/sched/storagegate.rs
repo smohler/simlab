@@ -22,7 +22,7 @@
 
 use crate::harness::{chain, file, run_with, Run};
 
-/// One Store (1 min), one Liquid handler, one incubator (5 min, also the measurement pool). The
+/// One Store (1 min), one Centrifuge, one incubator (5 min, also the measurement pool). The
 /// bin is never visited: it is there because a lab without one is refused.
 const LAB: &str = r#"
 [lab]
@@ -34,7 +34,7 @@ between_benches = 0.0
 name = "A"
 instruments = [
   { name = "Store",  capacity = "storage", processing_time = 1.0 },
-  { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 1.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 1.0 },
   { name = "Inc",    capacity = "single", duration = "long",  processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]

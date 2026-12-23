@@ -1,7 +1,7 @@
 //! roundrobin versus fcfs, pinned by hand-derived timetables (rebuild slice 6). The rule is a
 //! circular FIFO per instrument with a quantum of one step: an experiment's entry joins the
 //! tail at the later of its arrival at the queue and the end of the instrument's last step for
-//! that experiment. Lab: one Store (1 min), one Liquid handler, ONE incubator `Inc` (5 min),
+//! that experiment. Lab: one Store (1 min), one Centrifuge, ONE incubator `Inc` (5 min),
 //! zero transit; a retrieval costs 3 min and plates leave the Store one at a time.
 
 use crate::harness::{chain, file, run, Run};
@@ -17,7 +17,7 @@ between_benches = 0.0
 name = "A"
 instruments = [
   { name = "Store",  capacity = "storage", processing_time = 1.0 },
-  { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 1.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 1.0 },
   { name = "Inc",    capacity = "single", duration = "long",  processing_time = 5.0 },
   { name = "Bin", capacity = "trash" },
 ]
@@ -51,7 +51,7 @@ fn with_one_plate_per_experiment_roundrobin_is_fcfs() {
 }
 
 /// **Scenario:** A (experiment 0, at 0) has two plates, each one incubate-60 (they converge at
-/// the Liquid handler); B (experiment 1, at 0) has one plate and one incubate-60.
+/// the Centrifuge); B (experiment 1, at 0) has one plate and one incubate-60.
 ///
 /// **By hand:** at the Store all three retrievals are ready at 0. A0 goes first (lowest entry
 /// id), 0-3. At 3, A1's tail time is 3 (the Store just served A) and B's is 0, so B goes

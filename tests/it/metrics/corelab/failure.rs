@@ -2,7 +2,7 @@
 //! the rule's ROUTING from that instrument, the instrument is down for `downtime`, and a refused
 //! pick leaves no trace in the rule (a drawn failure never reaches `on_start`).
 //!
-//! **Scenario** (worked by hand): one Store, one Liquid, two incubators `Inc1`, `Inc2`; five
+//! **Scenario** (worked by hand): one Store, one Centrifuge, two incubators `Inc1`, `Inc2`; five
 //! one-step experiments at 0, incubate 100 each; `downtime` 50. Retrievals run 0-3, 3-6, ...,
 //! 12-15. fcfs routes to the earliest start, ties to the lowest id: E0 at 3 to Inc1 (until 103),
 //! E1 at 6 to Inc2 (until 106), E2 at 9 to Inc1 (start 103), E3 at 12 to Inc2 (start 106), E4 at
@@ -10,7 +10,7 @@
 //! 103-153 and E2 (the pick) and E4 (waiting) are routed again from Inc1, where only Inc2 is up.
 
 use super::fleet::{Failing, Fleet};
-use super::lab::{chain, lab, run_on, scenario, Ran, LIQUID, STORE};
+use super::lab::{chain, lab, run_on, scenario, Ran, CENTRIFUGE, STORE};
 use simlab::engine::core::NodeId;
 use simlab::paths::Busy;
 use simlab::scheduler::{compose, Init, RouteCtx, Scheduler, Served, Session};
@@ -70,7 +70,7 @@ pub(super) const INC1: NodeId = 2;
 pub(super) const INC2: NodeId = 3;
 
 pub(super) fn five() -> (simlab::graph::Graph, simlab::parameters::Parameters, Vec<simlab::demand::DemandEvent>) {
-    let lab = lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
+    let lab = lab(&[STORE, CENTRIFUGE, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)]);
     let mut s = scenario(&lab, (0..5).map(|_| chain(0.0, &[("Single/Long", 100.0)], None)).collect());
     s.1.downtime = 50.0;
     assert_eq!((s.0.nodes[INC1].name.as_deref(), s.0.nodes[INC2].name.as_deref()), (Some("Inc1"), Some("Inc2")));
@@ -153,7 +153,7 @@ fn failures(r: &Ran) -> String {
     serde_json::to_string(&r.results.failures).expect("failures serialize")
 }
 
-/// The ONLY instrument of a class fails (worked by hand): one Store, one Liquid, one `Inc`; two
+/// The ONLY instrument of a class fails (worked by hand): one Store, one Centrifuge, one `Inc`; two
 /// one-step experiments at 0, incubate 100 each; `downtime` 50. E0 is retrieved 0-3 and its
 /// first dispatch on Inc, at 3, fails: Inc is down 3-53. No other incubator exists, so E0 is not
 /// carried anywhere: it waits in Inc's queue, as E1 does when it arrives at 6. At the repair FIFO

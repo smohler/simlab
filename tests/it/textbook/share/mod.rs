@@ -20,7 +20,7 @@ mod wfq;
 use crate::harness::{Run, chain, file, run_with};
 use simlab::report::schedule::Row;
 
-/// One bench: a 1-minute plate hotel, a batch liquid handler, and ONE 10-minute incubator.
+/// One bench: a 1-minute plate hotel, a batch centrifuge, and ONE 10-minute incubator.
 /// The bin is never visited; a lab without one is refused.
 pub const LAB: &str = r#"
 [lab]
@@ -32,7 +32,7 @@ between_benches = 0.5
 name = "Only"
 instruments = [
   { name = "Hotel",  capacity = "storage", processing_time = 1.0 },
-  { name = "Liquid", capacity = "multi",  duration = "short", processing_time = 5.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 5.0 },
   { name = "Inc",    capacity = "single", duration = "long",  processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]

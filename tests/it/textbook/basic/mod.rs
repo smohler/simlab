@@ -45,16 +45,16 @@ pub fn lab(instruments: &[(&str, &str, &str, f64)]) -> String {
 }
 
 const STORE: (&str, &str, &str, f64) = ("Store", "storage", "", 1.0);
-const LIQUID: (&str, &str, &str, f64) = ("Liquid", "multi", "short", 1.0);
+const CENTRIFUGE: (&str, &str, &str, f64) = ("Centrifuge", "multi", "short", 1.0);
 
-/// One Store, one Liquid handler, ONE incubator `Inc` (also the only measurement instrument).
+/// One Store, one Centrifuge, ONE incubator `Inc` (also the only measurement instrument).
 pub fn one() -> String {
-    lab(&[STORE, LIQUID, ("Inc", "single", "long", 5.0)])
+    lab(&[STORE, CENTRIFUGE, ("Inc", "single", "long", 5.0)])
 }
 
-/// One Store, one Liquid handler, two identical incubators `Inc1`, `Inc2`.
+/// One Store, one Centrifuge, two identical incubators `Inc1`, `Inc2`.
 pub fn two() -> String {
-    lab(&[STORE, LIQUID, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)])
+    lab(&[STORE, CENTRIFUGE, ("Inc1", "single", "long", 5.0), ("Inc2", "single", "long", 5.0)])
 }
 
 /// One Store and three identical incubators `Inc1`..`Inc3`.
@@ -69,7 +69,7 @@ pub fn with_priority(priority: u8, mut experiment: serde_json::Value) -> serde_j
 }
 
 /// The gap probe (audit `gap2`, on [`two`]): E0 at 0 incubates 450; E1 at 0 spends 395 on
-/// the Liquid handler before a 600-min incubation; E2 at 20 incubates 50.
+/// the Centrifuge before a 600-min incubation; E2 at 20 incubates 50.
 pub fn gap_probe() -> String {
     file(vec![
         chain(0.0, &[("Single/Long", 450.0)]),

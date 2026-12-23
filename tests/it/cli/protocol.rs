@@ -31,7 +31,7 @@
 
 use std::process::Command;
 
-/// Four samples: one shared liquid stage, then two two-sample incubate branches
+/// Four samples: one shared Multi/Short stage, then two two-sample incubate branches
 /// that BOTH depend on it, then a rejoin. `duration` is declared so overlap is a
 /// consequence of precedence rather than of two draws happening to agree.
 const FORK: &str = r#"{ "experiments": [
@@ -83,7 +83,7 @@ fn window(rows: &[simlab::report::schedule::Row], dot: usize, visit: usize) -> (
 fn dep_parallel_branches_overlap_in_time() {
     for name in ["random", "fcfs", "edf", "benchaware"] {
         let rows = schedule(FORK, name);
-        // Visit 0 is the storage retrieve, visit 1 the shared liquid stage,
+        // Visit 0 is the storage retrieve, visit 1 the shared Multi/Short stage,
         // visit 2 the branch — dots 0/1 on one, dots 2/3 on the other.
         let left = window(&rows, 0, 2);
         let right = window(&rows, 2, 2);

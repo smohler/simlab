@@ -20,13 +20,13 @@ use super::{burst, split, twin};
 /// Spec (load smoother, "routes away from overloaded nodes"), in minutes: invariant to
 /// shifting every time by a constant.
 ///
-/// Scenario (the audit's `p3` twin): two equivalent 10-min liquid handlers; a long job
+/// Scenario (the audit's `p3` twin): two equivalent 10-min centrifuges; a long job
 /// (submitted t=1) still has ~515 min to run on one of them when a 10-min probe arrives,
 /// and the other has stood idle ~980 min. Late in the week (probe at 8990) and 7000 min
 /// earlier (probe at 1990) the relative state is identical (preconditions). By hand, in
-/// minutes: availability 0 on the idle handler vs ~515 on the busy one; bench load per
+/// minutes: availability 0 on the idle centrifuge vs ~515 on the busy one; bench load per
 /// instrument 0 vs ~257; recent usage lower on the idle one. Every term favours the idle
-/// handler, so the probe runs there with no wait, in both weeks. Today: late, it queues
+/// centrifuge, so the probe runs there with no wait, in both weeks. Today: late, it queues
 /// 514 min behind the long job; early, it takes the idle one.
 #[test]
 fn adaptive_takes_the_idle_equivalent_at_any_time_of_week() {

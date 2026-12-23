@@ -69,7 +69,7 @@ pub fn split(r: &Run) -> [usize; 3] {
 }
 
 /// The time-of-week twin lab of the placement audit (`p3lab.toml`): two equivalent 10-min
-/// liquid handlers, LiqA beside the store on bench A, LiqB beside the only imager on bench B.
+/// centrifuges, SpinA beside the store on bench A, SpinB beside the only imager on bench B.
 pub const TWIN_LAB: &str = r#"
 [lab]
 name = "time-of-week twin"
@@ -80,12 +80,12 @@ between_benches = 1.0
 name = "A"
 instruments = [
   { name = "Store", capacity = "storage", processing_time = 2.0 },
-  { name = "LiqA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "SpinA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
 ]
 [[bench]]
 name = "B"
 instruments = [
-  { name = "LiqB",   capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "SpinB",   capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Imager", capacity = "single", duration = "long",  processing_time = 1.0 },
   { name = "Bin", capacity = "trash" },
 ]
@@ -95,17 +95,17 @@ instruments = [
 pub struct Twin {
     /// The instrument still running the long job when the probe reached its step.
     pub busy: String,
-    /// The other handler, idle at that moment.
+    /// The other centrifuge, idle at that moment.
     pub idle: String,
-    /// Where the probe's liquid step ran, and how long it waited there.
+    /// Where the probe's spin step ran, and how long it waited there.
     pub chose: String,
     pub wait: f64,
 }
 
 /// The twin scenario, `shift` minutes earlier than the audit's late-week version. Four
-/// one-step liquid experiments; `long` (0 or 1) is the index of the long one, submitted at
+/// one-step spin experiments; `long` (0 or 1) is the index of the long one, submitted at
 /// t=0 or t=1. Late (shift 0): a 9500-min job; a 10-min job at 7990; the probe at 8990, when
-/// the long job has ~515 min left and the other handler has been idle ~980 min. Every time
+/// the long job has ~515 min left and the other centrifuge has been idle ~980 min. Every time
 /// and the long duration move by `shift`, so the RELATIVE state at the probe is identical.
 pub fn twin(rule: &str, long: usize, shift: f64) -> Twin {
     let d = |i: usize| if i == long { 9500.0 - shift } else { 10.0 };
@@ -120,23 +120,23 @@ pub fn twin(rule: &str, long: usize, shift: f64) -> Twin {
 }
 
 /// Reads [`Twin`] off the timetable and asserts the scenario's preconditions: the long job
-/// is still running when the probe arrives at its step, and the other handler is idle then.
+/// is still running when the probe arrives at its step, and the other centrifuge is idle then.
 fn twin_state(r: &Run, long: usize) -> Twin {
-    let probe = r.of(3).into_iter().find(|v| v.instrument.as_deref().is_some_and(|n| n.starts_with("Liq"))).expect("probe liquid step");
+    let probe = r.of(3).into_iter().find(|v| v.instrument.as_deref().is_some_and(|n| n.starts_with("Spin"))).expect("probe spin step");
     let job = r.of(long).into_iter().find(|v| v.end - v.start > 1000.0).expect("long job visit");
     let busy = job.instrument.clone().unwrap_or_default();
-    let idle = if busy == "LiqA" { "LiqB" } else { "LiqA" }.to_string();
+    let idle = if busy == "SpinA" { "SpinB" } else { "SpinA" }.to_string();
     assert!(job.end > probe.arrive + 400.0, "precondition: the long job is still running ~500 min past the probe's arrival");
     let others_done = r.at(&idle).iter().filter(|v| v.experiment_id != 3).all(|v| v.end <= probe.arrive - 900.0);
     assert!(others_done, "precondition: {idle} has been idle ~1000 min when the probe arrives");
     Twin { busy, idle, chose: probe.instrument.clone().unwrap_or_default(), wait: probe.start - probe.arrive }
 }
 
-/// One bench, one store, a 100-min and a 10-min liquid handler, one imager; 1 min transit.
-/// `slow_first` lists SlowLiquid before FastLiquid.
+/// One bench, one store, a 100-min and a 10-min centrifuge, one imager; 1 min transit.
+/// `slow_first` lists SlowSpin before FastSpin.
 pub fn slow_fast(slow_first: bool) -> String {
-    let slow = r#"{ name = "SlowLiquid", capacity = "multi", duration = "short", processing_time = 100.0 },"#;
-    let fast = r#"{ name = "FastLiquid", capacity = "multi", duration = "short", processing_time = 10.0 },"#;
+    let slow = r#"{ name = "SlowSpin", capacity = "multi", duration = "short", processing_time = 100.0 },"#;
+    let fast = r#"{ name = "FastSpin", capacity = "multi", duration = "short", processing_time = 10.0 },"#;
     let (a, b) = if slow_first { (slow, fast) } else { (fast, slow) };
     format!(
         "[lab]\nname = \"slow and fast\"\n[transit]\nwithin_bench = 1.0\nbetween_benches = 1.0\n[[bench]]\nname = \"A\"\ninstruments = [\n\

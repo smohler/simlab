@@ -3,18 +3,18 @@
 //! transit; a retrieval is 3 min, a return 1.
 
 use super::fleet::Failing;
-use super::lab::{assert_sane, run_local, run_on, scenario, Ran, LIQUID, STORE};
+use super::lab::{assert_sane, run_local, run_on, scenario, Ran, CENTRIFUGE, STORE};
 use simlab::parameters::Parameters;
 use simlab::protocol;
 use simlab::paths::Busy;
 use simlab::scheduler::{from_name, names, Fcfs};
 
-/// `(name, class duration, own time, type)` Single/Long instruments beside one Store and one Liquid.
+/// `(name, class duration, own time, type)` Single/Long instruments beside one Store and one Centrifuge.
 fn lab(long: &[(&str, f64, Option<&str>)]) -> String {
     let typed = |t: &Option<&str>| t.map_or(String::new(), |t| format!("type = \"{t}\", "));
     let row = |(n, t, ty): &(&str, f64, Option<&str>)| format!("  {{ name = \"{n}\", capacity = \"single\", duration = \"long\", {}processing_time = {t:?} }},\n", typed(ty));
     let rows: String = long.iter().map(row).collect();
-    super::lab::lab(&[STORE, LIQUID]).replace("  { name = \"Bin\"", &format!("{rows}  {{ name = \"Bin\""))
+    super::lab::lab(&[STORE, CENTRIFUGE]).replace("  { name = \"Bin\"", &format!("{rows}  {{ name = \"Bin\""))
 }
 
 /// `n` one-plate experiments at 0, each incubating `minutes` on `needs`, then read on `reads`.

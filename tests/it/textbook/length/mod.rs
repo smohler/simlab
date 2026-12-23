@@ -2,7 +2,7 @@
 //! remaining-work rules (srtf, lrtf, llf), each through the full engine.
 //!
 //! Every scenario runs on [`LAB`]: one storage hotel, ONE Single/Long incubator `Inc` and
-//! two identical Multi/Short handlers `LiqA`/`LiqB`, with zero transit. Facts the arithmetic
+//! two identical Multi/Short centrifuges `SpinA`/`SpinB`, with zero transit. Facts the arithmetic
 //! in every doc comment uses (each checked in today's timetables):
 //! - retrieval is `STAGING_TIME` 2 + the hotel's 2 = 4 min, and the hotel serves one plate
 //!   at a time, so experiments submitted together become ready 4 min apart;
@@ -17,7 +17,7 @@
 //! boundaries off the timetable rather than hard-coding them. Q5/Q6 (what counts as work,
 //! and its granularity) are left open: every scenario keeps its margins wide enough that
 //! total work, imminent step and remaining work, with or without the fixed stages, agree.
-//! Q7: `LiqA`/`LiqB` serve one plate group at a time today; the tests that use them check
+//! Q7: `SpinA`/`SpinB` serve one plate group at a time today; the tests that use them check
 //! that as a precondition.
 
 use crate::harness::{Run, run_with};
@@ -31,11 +31,11 @@ mod lrtf;
 mod sjf;
 mod srtf;
 
-/// One hotel, one incubator (which also measures, in 1 min), two identical handlers.
+/// One hotel, one incubator (which also measures, in 1 min), two identical centrifuges.
 /// The bin is never visited; a lab without one is refused.
 pub const LAB: &str = r#"
 [lab]
-name = "one incubator, twin handlers"
+name = "one incubator, twin centrifuges"
 [transit]
 within_bench = 0.0
 between_benches = 0.0
@@ -44,8 +44,8 @@ name = "A"
 instruments = [
   { name = "Hotel", capacity = "storage", processing_time = 2.0 },
   { name = "Inc",   capacity = "single", duration = "long",  processing_time = 1.0 },
-  { name = "LiqA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
-  { name = "LiqB",  capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "SpinA",  capacity = "multi",  duration = "short", processing_time = 10.0 },
+  { name = "SpinB",  capacity = "multi",  duration = "short", processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
 "#;
@@ -94,10 +94,10 @@ pub fn step<'a>(r: &'a Run, name: &str, experiment: usize) -> &'a Row {
     found.unwrap_or_else(|| panic!("E{experiment} has no declared step on {name}"))
 }
 
-/// When `experiment`'s liquid step (on either handler) ended.
-pub fn liquid_end(r: &Run, experiment: usize) -> f64 {
-    let on_liq = |v: &&Row| v.instrument.as_deref().is_some_and(|n| n.starts_with("Liq"));
-    r.of(experiment).into_iter().find(on_liq).unwrap_or_else(|| panic!("E{experiment} has no liquid step")).end
+/// When `experiment`'s spin step (on either centrifuge) ended.
+pub fn spin_end(r: &Run, experiment: usize) -> f64 {
+    let on_spin = |v: &&Row| v.instrument.as_deref().is_some_and(|n| n.starts_with("Spin"));
+    r.of(experiment).into_iter().find(on_spin).unwrap_or_else(|| panic!("E{experiment} has no spin step")).end
 }
 
 /// Whether `name` is occupied by some visit at instant `t`.

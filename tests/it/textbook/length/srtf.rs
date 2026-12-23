@@ -13,7 +13,7 @@
 //! within a pass, and walks book ahead, so the cut-in point follows the pass count, not
 //! simulated time: the short job finished at 447 (here 417) for every arrival from 10 to 300.
 
-use super::{assert_waiting, liquid_end, run, step, steps_at};
+use super::{assert_waiting, run, spin_end, step, steps_at};
 use crate::harness::{Run, chain};
 
 /// L = E0: six 100-min steps from t=0. S = E1: one 10-min step submitted at `at`.
@@ -59,7 +59,7 @@ fn a_short_arrival_takes_the_instrument_at_the_next_step_boundary() {
 /// little left beats a fresh job whose total is smaller than the first job's total.
 ///
 /// Scenario: blocker E0 (300 min) holds `Inc` 4-304. M = E1: one 60-min incubation,
-/// submitted 1, waiting at `Inc` from 8. L = E2: a 200-min liquid step (LiqA 12-212), then
+/// submitted 1, waiting at `Inc` from 8. L = E2: a 200-min spin step (SpinA 12-212), then
 /// a 10-min incubation, waiting at `Inc` from 212. Different instruments, so Q3 is moot.
 ///
 /// By hand at 304: remaining(L) = 10 (13 with measure and return), remaining(M) = 60 (63),
@@ -74,7 +74,7 @@ fn the_least_remaining_work_goes_next_not_the_least_total() {
     let r = run("srtf", jobs);
     let free = step(&r, "Inc", 0).end;
     assert_eq!(free, 304.0, "precondition: the blocker frees Inc at 304");
-    assert!(liquid_end(&r, 2) <= free, "precondition: L's 200-min liquid step is done before 304");
+    assert!(spin_end(&r, 2) <= free, "precondition: L's 200-min spin step is done before 304");
     assert_waiting(&r, "Inc", &[1, 2], free);
     let (m, l) = (step(&r, "Inc", 1).start, step(&r, "Inc", 2).start);
     assert!(l < m, "SRTF: L (10 min remaining) must take Inc before M (60 min remaining); got L at {l}, M at {m}");

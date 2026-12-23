@@ -30,7 +30,7 @@ between_benches = 0.5
 name = "A"
 instruments = [
   { name = "Hotel",     capacity = "storage", processing_time = 2.0 },
-  { name = "Liquid",    capacity = "multi",  duration = "short", processing_time = 5.0 },
+  { name = "Centrifuge", capacity = "multi",  duration = "short", processing_time = 5.0 },
   { name = "Incubator", capacity = "single", duration = "long",  processing_time = 10.0 },
   { name = "Bin", capacity = "trash" },
 ]
