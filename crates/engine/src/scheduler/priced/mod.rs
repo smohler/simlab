@@ -16,6 +16,10 @@ mod reach;
 pub use ewr::Ewr;
 pub use ldr::Ldr;
 pub use prw::Prw;
+/// What `mixed` (`carrier/mixed.rs`) reuses: prw's order, the keys, and ewr's cost of a candidate.
+pub(crate) use ewr::cost as ewr_cost;
+pub(crate) use pools::Keys;
+pub(crate) use prw::PricedOrder;
 
 #[cfg(test)]
 mod ewrtests;

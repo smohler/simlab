@@ -14,11 +14,11 @@ fn table_names() -> std::collections::BTreeSet<&'static str> {
     TABLES.iter().flat_map(|t| t.iter()).map(|(n, _)| *n).collect()
 }
 
-/// `names()` is what `--scheduler` prints on a bad value, so it must be the 34
+/// `names()` is what `--scheduler` prints on a bad value, so it must be the 35
 /// table entries exactly once, and each must resolve by name.
 #[test]
 fn every_name_is_reachable_exactly_once() {
-    assert_eq!(names().len(), 34);
+    assert_eq!(names().len(), 35, "34 rules and mixed (#148)");
     assert_eq!(names().iter().copied().collect::<std::collections::BTreeSet<_>>(), table_names());
     for name in names() {
         try_from_name(name).unwrap_or_else(|e| panic!("{name}: {e}"));

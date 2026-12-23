@@ -3,7 +3,7 @@ import { fastestRule, rankRows, rankingJobs, refusedRows, rulesThatRan, toCells,
 import { SCHEDULER_NAMES } from "../../../lib/settings/schedulers.js";
 import { base, summary } from "./fixtures.js";
 
-describe("ranking all 34 rules", () => {
+describe("ranking all 35 rules", () => {
   it("runs the same week once under every rule", () => {
     const jobs = rankingJobs(base());
     expect(jobs.map((j) => j.params.scheduler_type)).toEqual(SCHEDULER_NAMES);
@@ -15,7 +15,7 @@ describe("ranking all 34 rules", () => {
     outs[1] = { error: "no" } as never;
     outs[2] = summary({ completed: 0 });
     const r = toRanking(outs);
-    expect(Object.keys(r)).toHaveLength(32);
+    expect(Object.keys(r)).toHaveLength(SCHEDULER_NAMES.length - 2);
     expect(r.random).toBe(100);
     expect("fcfs" in r).toBe(false);
   });
@@ -48,7 +48,7 @@ describe("ranking all 34 rules", () => {
     expect(left).toEqual({ edf: why, [SCHEDULER_NAMES[2]]: "finished no experiment this week" });
     expect("edf" in toRanking(outs)).toBe(false);
     expect(refusedRows(left).find((r) => r.rule === "edf")).toEqual({ rule: "edf", name: "EDF", why });
-    expect(rulesThatRan(left)).toBe("the 32 rules that ran");
+    expect(rulesThatRan(left)).toBe("the 33 rules that ran");
   });
 
   it("says a ranking covers every rule only when every rule ran", () => {

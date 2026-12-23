@@ -107,7 +107,7 @@ fn ready(m: &MoveView, ctx: &CarryCtx) -> f64 {
 /// Has `node`'s stack a place for `plates` more: the plates waiting there, without those a unit
 /// holds at its door, leave room? A hotel's places are its slots its finished plates do not take.
 /// Any number when it states neither.
-fn has_room(lab: &LabState, node: NodeId, plates: u16) -> bool {
+pub(super) fn has_room(lab: &LabState, node: NodeId, plates: u16) -> bool {
     let (ops, shelved) = (&lab.graph.nodes[node].ops, usize::from(lab.servers.list[node].shelved));
     let Some(stack) = ops.hotel.map(|h| h.slots.saturating_sub(shelved)).or(ops.stack) else { return true };
     let queued: usize = lab.servers.list[node].queue.iter().map(|e| usize::from(e.plates)).sum();

@@ -58,7 +58,7 @@ impl Scheduler for Car {
 
 /// Where each plate last joined a queue, and where it is stored: learnt from the commits.
 #[derive(Debug, Default, Clone)]
-struct Places {
+pub(super) struct Places {
     at: Map<(ExpId, u16), NodeId>,
     home: Map<(ExpId, u16), NodeId>,
 }
@@ -106,7 +106,7 @@ impl Session for Places {
 
 impl Places {
     /// Where the plates of the routed step stand: each one's last queue, or the context's origin.
-    fn origins(&self, ctx: &RouteCtx) -> Vec<NodeId> {
+    pub(super) fn origins(&self, ctx: &RouteCtx) -> Vec<NodeId> {
         let plates = &ctx.exp.plan.steps[ctx.step as usize].plates;
         let mut v: Vec<NodeId> = if ctx.plates > 1 { plates.iter().filter_map(|&p| self.at.get(&(ctx.exp.id, p)).copied()).collect() } else { Vec::new() };
         v.push(ctx.origin);
@@ -116,13 +116,11 @@ impl Places {
     }
 
     /// The step's cost on `c` (see the module's documentation).
-    fn cost(&self, ctx: &RouteCtx, c: &Candidate, origins: &[NodeId]) -> f64 {
+    pub(super) fn cost(&self, ctx: &RouteCtx, c: &Candidate, origins: &[NodeId]) -> f64 {
         let lab = ctx.lab;
         let moved = origins.iter().any(|&o| o != c.node);
         let nodes: Vec<NodeId> = origins.iter().copied().chain([c.node]).collect();
-        let far = *origins.iter().max_by(|a, b| lab.layout.transit(**a, c.node).total_cmp(&lab.layout.transit(**b, c.node))).expect("one origin");
-        let arrive = if moved { reach(lab, ctx.now, &nodes, far).unwrap_or(ctx.now).max(ctx.now) + c.transit } else { ctx.now };
-        let mut start = arrive.max(c.start_est);
+        let mut start = arrival(ctx, c, origins).max(c.start_est);
         if lab.servers.list[c.node].held > 0 {
             start = start.max(reach(lab, ctx.now, &[c.node], c.node).unwrap_or(ctx.now));
         }
@@ -137,4 +135,17 @@ impl Places {
         let first = ctx.exp.plan.steps[ctx.step as usize].plates.first().copied().unwrap_or(0);
         self.home.get(&(ctx.exp.id, first)).copied().unwrap_or(ctx.origin)
     }
+}
+
+/// When the routed step's plates, standing at `origins`, could be at `c`: `g`, the earliest a unit
+/// serving both ends can reach the farthest origin (now when no kind serves them, as without
+/// carriers), plus the loaded leg; now when every plate already stands at `c`.
+pub(super) fn arrival(ctx: &RouteCtx, c: &Candidate, origins: &[NodeId]) -> f64 {
+    let lab = ctx.lab;
+    if origins.iter().all(|&o| o == c.node) {
+        return ctx.now;
+    }
+    let nodes: Vec<NodeId> = origins.iter().copied().chain([c.node]).collect();
+    let far = *origins.iter().max_by(|a, b| lab.layout.transit(**a, c.node).total_cmp(&lab.layout.transit(**b, c.node))).expect("one origin");
+    reach(lab, ctx.now, &nodes, far).unwrap_or(ctx.now).max(ctx.now) + c.transit
 }

@@ -6,6 +6,8 @@
 //! and its return. A retrieval is `STAGING_TIME` 2 + the Store's own 1 minute.
 
 mod car;
+mod mixed;
+mod mixedsame;
 mod ucf;
 
 use crate::harness::{run_with, Run};

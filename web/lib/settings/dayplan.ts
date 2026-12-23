@@ -52,7 +52,7 @@ export function ruleOf(p: DayPlan): string {
   return FORMS[p.repair] + (p.planner === "cpsat" ? CPSAT : p.rule);
 }
 
-/** Is `name` a rule this page can run: one of the 34, planned or not, or CP-SAT where the app has it. */
+/** Is `name` a rule this page can run: one of the 35, planned or not, or CP-SAT where the app has it. */
 export function isKnownRule(name: string): boolean {
   const p = splitRule(name);
   return p.planner === "cpsat" ? hasCpSat() : SCHEDULER_NAMES.includes(p.rule);

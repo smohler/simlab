@@ -1,7 +1,7 @@
 // The Rules picker's one-line labels against the command line's (crates/analysis/src/report/descs.rs).
 // Both say what each rule does today rather than what its name promises, so the two copies
 // must read the same: a label fixed in one and not the other would put the old claim back.
-// descs.rs has 29: exactly the offered rules (greedy and critical are load-only aliases).
+// descs.rs has 35: exactly the offered rules (greedy and critical are load-only aliases).
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -16,12 +16,12 @@ function rustLabels(): Map<string, string> {
 describe("rule labels", () => {
   it("label every rule exactly as the command line does", () => {
     const rust = rustLabels();
-    expect(rust.size).toBe(34);
+    expect(rust.size).toBe(35);
     const differ = SCHEDULER_NAMES.filter((n) => ruleLabel(n) !== rust.get(n));
     expect(differ, `labels that differ from descs.rs: ${differ.join(", ")}`).toEqual([]);
   });
 
-  // Every one of the 34 rules runs as its algorithm (or its stated
+  // Every one of the 35 rules runs as its algorithm (or its stated
   // simlab heuristic) on the event core, so no label may hedge with "Not yet" or "Today:".
   const GENUINE = SCHEDULER_NAMES;
 

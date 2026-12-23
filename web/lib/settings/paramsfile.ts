@@ -88,7 +88,7 @@ function checkMix(s: Setting, v: unknown): Value | ParamsError {
 function checkScheduler(s: Setting, v: unknown): Value | ParamsError {
   const known = typeof v === "string" && isKnownRule(v);
   const cpsat = typeof v === "string" && needsServer(v) ? " (CP-SAT plans only in the desktop app and the command line)" : "";
-  return known ? v : fail(s, `is ${shown(v)}, not one of the 34 rule names, planned:<rule>, replanned:<rule>, reinserted:<rule>, planned-nd:<rule> or reinserted-nd:<rule>${cpsat}`);
+  return known ? v : fail(s, `is ${shown(v)}, not one of the 35 rule names, planned:<rule>, replanned:<rule>, reinserted:<rule>, planned-nd:<rule> or reinserted-nd:<rule>${cpsat}`);
 }
 
 // One of the setting's options (`plan_objective`), as the engine checks it.

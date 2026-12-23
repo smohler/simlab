@@ -1,4 +1,4 @@
-// The 34 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
+// The 35 scheduler names, grouped as in the Rust registry (crates/engine/src/scheduler/registry.rs), and
 // the plain name each is shown under. `from_name` falls back to fcfs on any name it does not
 // recognise, so a drift here is silent — the count assertion in
 // __tests__/unit/settings/registry.test.ts is what catches it. Moved from
@@ -11,7 +11,7 @@ export const SCHEDULER_GROUPS = {
   Basic: ["random", "fcfs", "lcfs", "balanced", "roundrobin", "shortestqueue"],
   Priority: ["priority", "multilevel", "mlfq", "lottery", "stride", "cfs", "adaptive", "lookahead", "momentum"],
   Timing: ["sjf", "srtf", "edf", "llf", "rms", "dms", "ljf", "lrtf", "hrrn", "wfq", "coffman", "prw"],
-  Advanced: ["mct", "heft", "benchaware", "ewr", "ldr", "ucf", "car"],
+  Advanced: ["mct", "heft", "benchaware", "ewr", "ldr", "ucf", "car", "mixed"],
 } as const;
 
 export const SCHEDULER_NAMES: string[] = Object.values(SCHEDULER_GROUPS).flat();
@@ -27,6 +27,7 @@ const DISPLAY: Record<string, string> = {
   momentum: "Momentum", sjf: "SJF", srtf: "SRTF", edf: "EDF", llf: "LLF", rms: "RMS", dms: "DMS",
   ljf: "LJF", lrtf: "LRTF", hrrn: "HRRN", wfq: "WFQ", coffman: "Coffman-Graham", prw: "Priced remaining work", mct: "MCT",
   heft: "HEFT", benchaware: "Bench-aware", ewr: "Experiment-weighted routing", ldr: "Lasting-delay routing", ucf: "Unblock, cheapest first", car: "Carrier-aware routing",
+  mixed: "Mixed hotels",
 };
 
 /** The name a rule is shown under; an unknown one is shown as given. */
@@ -45,7 +46,7 @@ const PLANNED_AS: Record<string, string> = {
 
 /** Said once wherever a rule is chosen or ranked: every rule is the algorithm its name says,
  * except adaptive, benchaware and momentum, which are simlab's own heuristics and say so. */
-export const RULES_STATUS = "31 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
+export const RULES_STATUS = "32 rules are the algorithms they name; adaptive, benchaware and momentum are simlab's own heuristics.";
 
 // What each rule does, one line each. The same lines as the command line's
 // (crates/analysis/src/report/descs.rs); __tests__/unit/settings/rulelabels.test.ts pins the two.
@@ -118,6 +119,8 @@ const LABELS: Record<string, string> = {
     "Unblock, then cheapest first: a carrier order for labs that state carriers. When free carriers can take several waiting moves, first one that empties an instrument at whose door a carrier holds a plate (it frees both); then the move that costs the carriers least time: the empty leg of the nearest free carrier, the loaded leg, and the time it would hold the plate at a full destination, estimated from the rest of the service there, 5 minutes for a pickup if a finished plate is inside, the waiting steps with no more work left, and the moves already on their way there that were asked for earlier; then the experiment with least work left; ties to the oldest move. Instruments serve the least work left (srtf); storage admits by least work left; each step goes where it could start soonest. The 5 minutes are a tuned estimate. Without carriers nothing waits for one, and it is srtf.",
   car:
     "Carrier-aware routing, for labs that state carriers: each step goes where it would finish first once a carrier can bring it: when the first carrier able to serve both ends can reach the plate (free now, at the end of its trip, when the service at the door where it holds ends, or when its shift opens) plus the loaded leg, or the instrument's planned free time if later, and no earlier than a carrier can take out a finished plate inside; then its minutes, plus 30 if only a person can make the move, plus half the wait after the step for a carrier able to take the plate on to its storage. An experiment's plates are stored on the bench with least planned work per instrument, plus 60 for each of its steps whose type the bench lacks. Carriers take moves in ucf's order; instruments serve the least work left (srtf); storage admits by least work left. The 30, 1/2 and 60 are tuned values. Without carriers it routes by earliest finish and places storage the same way.",
+  mixed:
+    "Mixed hotels, for labs where some instruments have a plate hotel and others none: each instrument is priced by whether a plate can wait at its door. Where the hotel has a free place for the step's plates (slots not taken now by finished plates or by plates waiting to go in), by ewr's cost: its start there in prw's order, never before the first carrier able to serve both ends can bring it, plus its minutes, plus its minutes x the sum of its key over the key of each step it would overtake. Elsewhere by car's cost: when a carrier can bring it or the instrument is free, plus its minutes, 30 if only a person can make the move and half the wait after the step for a carrier. The step goes to the least; ties to the earliest start when every tied instrument has a free hotel place, else to the lower instrument. An instrument with a hotel serves the waiting step of least key, the priced remaining work prw orders by; any other, storage included, serves the least work left (srtf). Carriers take moves in ucf's order, storage admits by least work left and plates are stored as car stores them. With no hotel anywhere it is car.",
 };
 
 /** What a rule does; an unknown name has no label. A planned day says how it is planned and
