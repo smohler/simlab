@@ -50,7 +50,7 @@ members = [
 
 # Package fields every member inherits (`<field>.workspace = true`), so the 15 cannot drift.
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0-alpha.1"
 edition = "2024"
 # The toolchain `mise.toml` pins. Declared so resolver 3 picks dependency versions this
 # toolchain can build. 1.94, not the 1.89 before it: sqlx 0.9 needs 1.94, and sqlx 0.8's
