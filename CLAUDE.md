@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) in this repository. The durable docume
 
 ## Project
 
-**simlab** is a discrete-event simulator of plates moving through an automated laboratory: a week (10,080 simulated minutes) of experiments, each routed storage → processing → measurement under one of 34 scheduling rules (any of which can also plan a day in advance: `planned:<rule>`, `replanned:<rule>`), with failures that reroute work. Simulated minutes are the unit of every timing parameter.
+**simlab** is a discrete-event simulator of plates moving through an automated laboratory: a week (10,080 simulated minutes) of experiments, each routed storage → processing → measurement under one of 35 scheduling rules (any of which can also plan a day in advance: `planned:<rule>`, `replanned:<rule>`), with failures that reroute work. Simulated minutes are the unit of every timing parameter.
 
 The CLI (for agents), the web page (for people running a lab) and the desktop app (for engineers designing one) are presentation layers over ONE engine. **The test for new work: would another layer need this too? Then it goes in the shared core (`crates/`, or `src/serverlib` for what is served), not in a layer.** A real lab behind them (instruments as containers, live telemetry) is far off and must not be described as working. Known gaps are GitHub issues, never lists in this file.
 
