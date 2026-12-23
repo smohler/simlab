@@ -76,6 +76,11 @@ The first public release, to be tagged `v1.0.0-alpha.1`.
 - `storage_time`, storage's own time (default 5 minutes), apart from `single_short_time`, which
   now times Single/Short processing only. A parameters file without `storage_time` times storage
   by its `single_short_time`, the time the two shared, so it runs as it did.
+- Rule `mixed`, for labs where some instruments have a plate hotel and others none: a ready
+  step is priced by `ewr`'s cost where the hotel has a free place (the arrival when a carrier
+  can bring it, as `car` computes it) and by `car`'s cost elsewhere; an instrument with a hotel
+  serves in `prw`'s order; carrier order, admission and storage placement are `car`'s. With no
+  hotel anywhere it is `car`.
 
 ### Changed
 

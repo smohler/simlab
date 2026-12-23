@@ -2,10 +2,10 @@
 //! `report.rs` (C7).
 //!
 //! Each line says what the rule does, and says so plainly when it is a simlab heuristic: the 2026-11-28
-//! scheduler audit found that none of the 30 was the algorithm it is named after. All 34 rules now
+//! scheduler audit found that none of the 30 was the algorithm it is named after. All 35 rules now
 //! run natively on the event core, and each line below says what its rule does (adaptive, benchaware and momentum are simlab's own heuristics and say so). The
 //! web Rules picker shows the same lines (`web/lib/settings/schedulers.ts`), and a web test
-//! pins the two copies together. 34 entries: exactly `scheduler::names()`. `greedy` (renamed
+//! pins the two copies together. 35 entries: exactly `scheduler::names()`. `greedy` (renamed
 //! `random`, slice 1) and `critical` (merged into `heft`, slice 10) are load-only aliases with no line.
 
 pub(crate) fn scheduler_desc(name: &str) -> Option<&'static str> {
@@ -181,6 +181,10 @@ const SCHEDULER_DESCS: &[(&str, &str)] = &[
     (
         "car",
         "Carrier-aware routing, for labs that state carriers: each step goes where it would finish first once a carrier can bring it: when the first carrier able to serve both ends can reach the plate (free now, at the end of its trip, when the service at the door where it holds ends, or when its shift opens) plus the loaded leg, or the instrument's planned free time if later, and no earlier than a carrier can take out a finished plate inside; then its minutes, plus 30 if only a person can make the move, plus half the wait after the step for a carrier able to take the plate on to its storage. An experiment's plates are stored on the bench with least planned work per instrument, plus 60 for each of its steps whose type the bench lacks. Carriers take moves in ucf's order; instruments serve the least work left (srtf); storage admits by least work left. The 30, 1/2 and 60 are tuned values. Without carriers it routes by earliest finish and places storage the same way.",
+    ),
+    (
+        "mixed",
+        "Mixed hotels, for labs where some instruments have a plate hotel and others none: each instrument is priced by whether a plate can wait at its door. Where the hotel has a free place for the step's plates (slots not taken now by finished plates or by plates waiting to go in), by ewr's cost: its start there in prw's order, never before the first carrier able to serve both ends can bring it, plus its minutes, plus its minutes x the sum of its key over the key of each step it would overtake. Elsewhere by car's cost: when a carrier can bring it or the instrument is free, plus its minutes, 30 if only a person can make the move and half the wait after the step for a carrier. The step goes to the least; ties to the earliest start when every tied instrument has a free hotel place, else to the lower instrument. An instrument with a hotel serves the waiting step of least key, the priced remaining work prw orders by; any other, storage included, serves the least work left (srtf). Carriers take moves in ucf's order, storage admits by least work left and plates are stored as car stores them. With no hotel anywhere it is car.",
     ),
     (
         "coffman",

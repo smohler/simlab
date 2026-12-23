@@ -162,7 +162,7 @@ fn test_single_scheduler(
 
 /// S-151: each scheduler gets demand generated with ITSELF selected, so the streams it ranks
 /// on are live. Arrival times and complexity are invariant to the stream settings (each stream
-/// draws from its own salt), so all 34 still face the same facility load — only the extra
+/// draws from its own salt), so all 35 still face the same facility load — only the extra
 /// fields differ, which is what makes the comparison a comparison.
 fn own_demand(selected: &Parameters, seed: u64, limit: usize) -> Vec<crate::demand::DemandEvent> {
     let events = crate::demand::generate(selected, seed);

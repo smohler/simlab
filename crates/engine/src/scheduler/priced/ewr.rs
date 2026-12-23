@@ -39,14 +39,7 @@ impl Session for Weighted {
     fn route(&self, ctx: &RouteCtx, _rng: &mut dyn RngCore) -> NodeId {
         let keys = Keys::new(self.0.pools.prices(ctx.lab, ctx.now), ctx.exps);
         let mine = keys.prices().key(ctx.exp);
-        let cost = |c: &Candidate| {
-            let server = &ctx.lab.servers.list[c.node];
-            let mut queue: Vec<(f64, f64)> = server.queue.iter().map(|e| (keys.of(e.exp), e.minutes)).collect();
-            queue.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let free = ctx.now + c.residual + server.inbound_minutes;
-            insertion(&queue, free, ctx.now + c.transit, (mine, c.minutes)).cost
-        };
-        least(ctx.candidates, cost)
+        least(ctx.candidates, |c| cost(&keys, mine, ctx, c, ctx.now + c.transit))
     }
 
     fn pick(&self, ctx: &PickCtx, _rng: &mut dyn RngCore) -> usize {
@@ -56,6 +49,17 @@ impl Session for Weighted {
     fn admit(&self, ctx: &AdmitCtx, _rng: &mut dyn RngCore) -> usize {
         self.0.least_work(ctx)
     }
+}
+
+/// ewr's cost of the routed step (key `mine` at `keys`' prices) on `c`, the step arriving there
+/// at `arrive` (ewr's own routing: `now + transit`): its insertion into `c`'s queue in prw's
+/// order, after what is in service and what travels there (see [`insertion`]).
+pub(crate) fn cost(keys: &Keys, mine: f64, ctx: &RouteCtx, c: &Candidate, arrive: f64) -> f64 {
+    let server = &ctx.lab.servers.list[c.node];
+    let mut queue: Vec<(f64, f64)> = server.queue.iter().map(|e| (keys.of(e.exp), e.minutes)).collect();
+    queue.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let free = ctx.now + c.residual + server.inbound_minutes;
+    insertion(&queue, free, arrive, (mine, c.minutes)).cost
 }
 
 /// The candidate of least `cost`; ties to the earliest start, then the lowest id.

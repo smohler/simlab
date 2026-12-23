@@ -32,7 +32,7 @@ impl Scheduler for Prw {
 
 /// The priced order, which the priced routers share.
 #[derive(Clone)]
-pub(super) struct PricedOrder {
+pub(crate) struct PricedOrder {
     pub pools: Pools,
 }
 

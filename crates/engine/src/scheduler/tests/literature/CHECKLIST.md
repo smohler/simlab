@@ -1,6 +1,6 @@
 # Scheduler Validation Checklist
 
-**Status: all 34 rules run natively on the event core, 31 as the algorithm their name says and 3
+**Status: all 35 rules run natively on the event core, 32 as the algorithm their name says and 3
 (adaptive, benchaware, momentum) as stated simlab heuristics.** `critical` is a load-only alias of
 heft (entry 29), `greedy` of random (entry 3). The 2026-11-28 scheduler audit
 (`target/audit/REPORT.md`) had found that each check this file used to carry was false: the tests
@@ -216,6 +216,11 @@ counts its time against efficiency like transit).
   - Implementation: `car.rs` (the cost; the plates' places from `on_enqueue`, their storage from `on_route`), `place.rs` (placement), `units.rs` (reach, shifts). Stated: the constants 30, 1/2, 60 are tuned; a plate already at the candidate needs no unit; without carriers `g` is now, no move is a person's and `z` is 0, so it routes by earliest finish.
   - L2: `tests/it/textbook/carrier/car.rs`: a person-only move is avoided when the arm's alternative finishes within 30 minutes and taken beyond (hand-worked against earliest start); placement keeps each experiment on the bench with its type, with or without carriers; without carriers it waits for a fast busy instrument where earliest start takes the slow idle one.
 
+- [x] [x] **36. mixed** (`carrier/mixed.rs`, native `Mixed`): implemented to its definition (issue #148).
+  - Definition: carrier order, admission and storage placement as car. An instrument with a hotel serves the waiting entry of least prw key `K_x`; any other (storage included) as car (srtf). When entry `e` is ready at `o` at `t`, each candidate `i`: if `i` has a hotel with a free place for `e`'s plates now (slots less finished plates less plates waiting in it, as ucf counts room), `Delta_i` = ewr's `S_i + p_ie + p_ie x sum over J_i of K_e / K_x` with the arrival `t + tau_i` replaced by `g_i + tau_oi` (`g_i` as car computes it); else `Delta_i = Gamma_i`, car's cost. Route to the least `Delta_i`; ties ewr's (earliest start, then lowest id) when every tied candidate is priced by ewr's cost, else car's (first in candidate order).
+  - Implementation: `mixed.rs` holds car's own session (`car::Places`: its places, order, admission, carrier order, placement, `Places::cost` for `Gamma_i`, `car::arrival` for `g_i + tau_oi`) and prw's `PricedOrder` (`least_key`, the pools' prices); `priced::ewr_cost` is ewr's per-candidate cost with the arrival as a parameter (ewr passes `now + transit`); `ucf::has_room` the free place. Stated: plates routed to a hotel and still travelling take no place in it.
+  - L2: `tests/it/textbook/carrier/mixed.rs`: a free-hotel instrument priced by ewr against a bare one by car, the arrival waiting for the person's shift, a hotel place free while its instrument works and a full hotel priced as bare (hand-worked). `mixedsame.rs`: with no hotel anywhere its seeded weeks (small lab with and without `stack = 0`, workcells with `stack = 0`) are car's timetable; with a free hotel place everywhere and carriers never binding they are those of ewr's routing with prw's dispatch at the hoteled instruments (a test-only composition of the shipped sessions).
+
 ---
 
-## Progress: 34 rules native on the event core (31 named algorithms, 3 stated simlab heuristics); critical is merged into heft
+## Progress: 35 rules native on the event core (32 named algorithms, 3 stated simlab heuristics); critical is merged into heft

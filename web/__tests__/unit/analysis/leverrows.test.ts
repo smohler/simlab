@@ -38,7 +38,7 @@ describe("the lever table", () => {
   it("says the approved verdict and closing line from those numbers", () => {
     const rows = approvedRows();
     expect(leverVerdict(rows)).toBe("No single change adds more than 2.2 points.");
-    expect(leverClosing(rows)).toMatchObject({ text: "The scheduling rule is the biggest lever here.", label: "Rank all 34 rules", act: { kind: "rank" } });
+    expect(leverClosing(rows)).toMatchObject({ text: "The scheduling rule is the biggest lever here.", label: "Rank all 35 rules", act: { kind: "rank" } });
   });
 
   it("names the lever when one raises utilization by three points or more", () => {
